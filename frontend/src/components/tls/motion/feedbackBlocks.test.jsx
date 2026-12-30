@@ -42,6 +42,26 @@ describe("SavedCheck", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Profil gespeichert");
   });
 
+  test("ein Anstoß bei `saved` aus spielt nichts nach, wenn der Haken später ohne neuen Anstoß erscheint", () => {
+    const { rerender, container } = render(<SavedCheck saved trigger={1} />);
+    rerender(<SavedCheck saved trigger={2} />);
+    expect(container.querySelector(".tls-saved-check")).toHaveAttribute("data-play", "on");
+    rerender(<SavedCheck saved={false} trigger={3} />);
+    rerender(<SavedCheck saved trigger={3} />);
+    expect(container.querySelector(".tls-saved-check")).not.toHaveAttribute("data-play");
+    rerender(<SavedCheck saved trigger={4} />);
+    expect(container.querySelector(".tls-saved-check")).toHaveAttribute("data-play", "on");
+  });
+
+  test("jedes Speichern setzt den Text der Live-Region neu ein - so sagt der Screenreader es wieder an", () => {
+    const { rerender } = render(<SavedCheck trigger={1} />);
+    const first = screen.getByText("Gespeichert");
+    rerender(<SavedCheck trigger={2} />);
+    const second = screen.getByText("Gespeichert");
+    expect(second).not.toBe(first);
+    expect(screen.getByRole("status")).toContainElement(second);
+  });
+
   test("„Bewegung reduzieren“: der Haken steht sofort da, ohne Animation", () => {
     const restore = reduceMotion();
     try {
@@ -90,6 +110,16 @@ describe("Shake", () => {
     rerender(<Shake trigger="" data-testid="feld"><input aria-label="Name" /></Shake>);
     expect(screen.getByTestId("feld")).not.toHaveAttribute("data-shake");
     rerender(<Shake trigger="Pflichtfeld" data-testid="feld"><input aria-label="Name" /></Shake>);
+    expect(screen.getByTestId("feld")).toHaveAttribute("data-shake", "again");
+  });
+
+  test("ein Fehlerzähler, der auf 0 zurückfällt, schüttelt nicht; der nächste Fehler schon", () => {
+    const { rerender } = render(<Shake trigger={0} data-testid="feld" />);
+    rerender(<Shake trigger={1} data-testid="feld" />);
+    expect(screen.getByTestId("feld")).toHaveAttribute("data-shake", "on");
+    rerender(<Shake trigger={0} data-testid="feld" />);
+    expect(screen.getByTestId("feld")).not.toHaveAttribute("data-shake");
+    rerender(<Shake trigger={1} data-testid="feld" />);
     expect(screen.getByTestId("feld")).toHaveAttribute("data-shake", "again");
   });
 

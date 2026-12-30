@@ -8,7 +8,7 @@ import { useReplay } from "./useReplay";
 
 // Baustein „Like springt“ (#1680, wie LikePop im Web): legt sich um Herz, Daumen oder Zähler und federt einmal (118 %,
 // 420 ms), wenn `active` auf an springt - beim Zurücknehmen nicht, beim Laden nicht. `haptic` gibt einen leichten Stoß
-// dazu. Die Farbe des Zustands setzt der Inhalt selbst; „Bewegung reduzieren“: nur dieser Farbwechsel, kein Sprung.
+// dazu - liegt der Like in einem `Press` mit eigenem `haptic`, nur eines von beiden einschalten, sonst vibriert es doppelt. Die Farbe des Zustands setzt der Inhalt selbst; „Bewegung reduzieren“: nur dieser Farbwechsel, kein Sprung.
 
 export const LIKE_POP_SCALE = 1.18;
 const ease = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);

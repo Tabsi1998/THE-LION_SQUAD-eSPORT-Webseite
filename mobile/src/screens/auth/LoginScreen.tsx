@@ -5,6 +5,7 @@ import { BrandLogo } from "../../components/BrandLogo";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { FormInput } from "../../components/FormInput";
+import { Shake } from "../../components/motion";
 import { Screen } from "../../components/Screen";
 import { Body, Muted } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
@@ -36,6 +37,8 @@ export function LoginScreen({ navigation }: Props) {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(rememberSession);
   const [error, setError] = useState("");
+  // Abgelehnte Anmeldungen zählen (#1680): jede neue schüttelt das Passwortfeld kurz, mit Fehler-Vibration.
+  const [rejected, setRejected] = useState(0);
   const [mfaTicket, setMfaTicket] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   // MFA (#995): der Code aus der Authenticator-App (Ziffern) oder ein Wiederherstellungscode (Buchstaben und Ziffern).
@@ -104,6 +107,7 @@ export function LoginScreen({ navigation }: Props) {
       }
       setVerificationNeeded(!mfaTicket && needsEmailVerification(err));
       setError(errorMessage(err, "Anmeldung fehlgeschlagen."));
+      setRejected((count) => count + 1);
     } finally {
       setSubmitting(false);
     }
@@ -210,14 +214,16 @@ export function LoginScreen({ navigation }: Props) {
                   textContentType="emailAddress"
                   autoComplete="email"
                 />
-                <FormInput
-                  label="Passwort"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  textContentType="password"
-                  autoComplete="password"
-                />
+                <Shake trigger={rejected} haptic testID="login-password-shake">
+                  <FormInput
+                    label="Passwort"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                    textContentType="password"
+                    autoComplete="password"
+                  />
+                </Shake>
               </>
             )}
             <View style={styles.rememberRow}>

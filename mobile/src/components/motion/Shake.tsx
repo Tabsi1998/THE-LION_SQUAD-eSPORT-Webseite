@@ -24,7 +24,8 @@ export function Shake({ trigger, haptic = false, style, testID, children }: {
 }) {
   const reduce = useReduceMotion();
   const offset = useSharedValue(0);
-  useReplay(trigger, () => {
+  // Wie im Web: ein leerer Anstoß (auch ein Fehlerzähler, der auf 0 zurückfällt) zählt als „kein Fehler“.
+  useReplay(trigger || null, () => {
     if (haptic) errorFeedback();
     if (reduce) return undefined;
     const step = (to: number) => withTiming(to, { duration: STEP_MS, easing: ease });

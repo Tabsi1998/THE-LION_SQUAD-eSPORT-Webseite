@@ -54,8 +54,14 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
   Die Farben setzt der Inhalt selbst.
 - Vibration nur über `lib/vibration` (`tapFeedback`, `successFeedback`, `errorFeedback`): Schalter „Vibration“ in den
   Einstellungen, das Handy entscheidet über seine eigene Einstellung. Sie bleibt auch bei „Bewegung reduzieren“.
-- `SavedCheck` meldet sich Screenreadern als „Gespeichert“ (`label`). Derselbe Fehler noch einmal: zwischendurch leeren
-  oder einen Zähler als `trigger` nehmen.
+- `SavedCheck` sagt Screenreadern bei jedem Speichern „Gespeichert“ an (`label`; im Web über eine Live-Region, deren
+  Text je Runde neu eingesetzt wird, in der App über `announceForAccessibility` – auch unter iOS). Ein Anstoß, während
+  `saved` aus ist, spielt nichts, auch nicht, wenn der Haken danach erscheint. Derselbe Fehler noch einmal: zwischendurch
+  leeren oder einen Zähler als `trigger` nehmen (0 zählt als leer).
+- `LikePop` mit `haptic` gibt selbst den leichten Stoß. Liegt er in einem `Press` mit eigenem `haptic`, nur eines von
+  beiden einschalten, sonst vibriert es doppelt.
+- Im Einsatz: Haken nach dem Speichern der Schicht-Wünsche (Web) und des Profils (App), Schütteln des Passwortfelds nach
+  einer abgelehnten Anmeldung (Web und App). Einen Like-Knopf gibt es noch nirgends – `LikePop` wartet auf den ersten.
 
 ### Wann einsetzen
 

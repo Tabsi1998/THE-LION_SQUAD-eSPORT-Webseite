@@ -48,15 +48,30 @@ describe("SavedCheck", () => {
     expect(timing).toHaveBeenCalled();
   });
 
-  test("`saved` aus: ein neuer `trigger` spielt nicht und vibriert nicht, die Live-Region steht trotzdem", async () => {
+  test("`saved` aus: ein neuer `trigger` spielt nicht, vibriert nicht und sagt nichts an - auch nicht, wenn `saved` danach angeht", async () => {
     reduceAtStart(false);
     const timing = jest.spyOn(reanimated, "withTiming");
-    const { toJSON } = await render(<SavedCheck haptic saved={false} trigger="10:00" testID="ok" />);
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    announce.mockClear();
+    await render(<SavedCheck haptic saved={false} trigger="10:00" testID="ok" />);
     await screen.rerender(<SavedCheck haptic saved={false} trigger="10:01" testID="ok" />);
+    expect(screen.queryByTestId("ok")).toBeNull();
+    await screen.rerender(<SavedCheck haptic saved trigger="10:01" testID="ok" />);
+    expect(screen.getByTestId("ok")).toBeTruthy();
     expect(timing).not.toHaveBeenCalled();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("ok")).toBeNull();
-    expect(JSON.stringify(toJSON())).toContain("accessibilityLiveRegion");
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  test("jedes Speichern sagt „Gespeichert“ an (Android und iOS), nicht schon beim ersten Zeichnen", async () => {
+    reduceAtStart(false);
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    announce.mockClear();
+    await render(<SavedCheck trigger={1} testID="ok" />);
+    expect(announce).not.toHaveBeenCalled();
+    await screen.rerender(<SavedCheck trigger={2} testID="ok" />);
+    await screen.rerender(<SavedCheck trigger={3} testID="ok" />);
+    expect(announce.mock.calls).toEqual([["Gespeichert"], ["Gespeichert"]]);
   });
 
   test("„Bewegung reduzieren“: der Haken steht sofort, die Vibration bleibt", async () => {
@@ -93,6 +108,17 @@ describe("LikePop", () => {
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   });
 
+  test("schon gelikt beim Laden: kein Sprung und kein Stoß, auch ohne „Bewegung reduzieren“", async () => {
+    reduceAtStart(false);
+    const timing = jest.spyOn(reanimated, "withTiming");
+    const sequence = jest.spyOn(reanimated, "withSequence");
+    await render(<LikePop haptic active testID="like"><Text>♥</Text></LikePop>);
+    await screen.rerender(<LikePop haptic active testID="like"><Text>♥</Text></LikePop>);
+    expect(timing).not.toHaveBeenCalled();
+    expect(sequence).not.toHaveBeenCalled();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+  });
+
   test("schon gelikt beim Laden: kein Sprung; „Bewegung reduzieren“: nur der Stoß", async () => {
     reduceAtStart(true);
     const timing = jest.spyOn(reanimated, "withTiming");
@@ -116,6 +142,21 @@ describe("Shake", () => {
     expect(timing.mock.calls.map(([to]) => to)).toEqual([-4, 4, -4, 4, 0]);
     expect(timing.mock.calls.reduce((sum, [, config]) => sum + (config as { duration: number }).duration, 0)).toBe(420);
     expect(Haptics.notificationAsync).toHaveBeenCalledWith("error");
+  });
+
+  test("ein Fehlerzähler, der auf 0 zurückfällt, schüttelt und vibriert nicht (wie im Web); der nächste Fehler schon", async () => {
+    reduceAtStart(false);
+    const timing = jest.spyOn(reanimated, "withTiming");
+    await render(<Shake haptic trigger={0} testID="feld" />);
+    await screen.rerender(<Shake haptic trigger={1} testID="feld" />);
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    timing.mockClear();
+    await screen.rerender(<Shake haptic trigger={0} testID="feld" />);
+    expect(timing).not.toHaveBeenCalled();
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    await screen.rerender(<Shake haptic trigger={1} testID="feld" />);
+    expect(timing).toHaveBeenCalled();
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(2);
   });
 
   test("„Bewegung reduzieren“: kein Schütteln, die Vibration bleibt", async () => {

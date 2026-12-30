@@ -1,5 +1,5 @@
 import React from "react";
-import { View } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 import { colors, motion } from "../../theme";
@@ -33,6 +33,9 @@ export function SavedCheck({ saved = true, trigger, haptic = false, label = "Ges
   useReplay(trigger === undefined ? saved : trigger, () => {
     // Ohne sichtbaren Haken keine Erfolgs-Vibration (etwa `trigger` wechselt, während `saved` aus ist).
     if (!saved) return undefined;
+    // Ansage bei jedem Speichern, unter Android und iOS - eine Live-Region meldet nur geänderten Text und gilt nur unter
+    // Android.
+    AccessibilityInfo.announceForAccessibility?.(label);
     if (haptic) successFeedback();
     if (reduce) return undefined;
     ring.value = 0;
@@ -50,20 +53,15 @@ export function SavedCheck({ saved = true, trigger, haptic = false, label = "Ges
 
   const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value, transform: [{ scale: 0.6 + 0.4 * ring.value }] }));
   const markProps = useAnimatedProps(() => ({ strokeDashoffset: MARK_LENGTH * (1 - mark.value) }));
-  // Die Live-Region steht immer (auch ohne Haken): Android sagt eine Region, die erst mit dem Haken entsteht, oft
-  // nicht an - so wird „Gespeichert“ verlässlich vorgelesen, sobald der Haken erscheint.
+  if (!saved) return null;
   return (
-    <View accessibilityLiveRegion="polite">
-      {saved ? (
-        <View accessible accessibilityRole="text" accessibilityLabel={label} testID={testID}>
-          <Animated.View style={ringStyle}>
-            <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-              <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={1.5} opacity={0.45} />
-              <AnimatedPath d="M7.5 12.5l3 3 6-6.5" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={MARK_LENGTH} animatedProps={markProps} />
-            </Svg>
-          </Animated.View>
-        </View>
-      ) : null}
+    <View accessible accessibilityRole="text" accessibilityLabel={label} testID={testID}>
+      <Animated.View style={ringStyle}>
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={1.5} opacity={0.45} />
+          <AnimatedPath d="M7.5 12.5l3 3 6-6.5" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={MARK_LENGTH} animatedProps={markProps} />
+        </Svg>
+      </Animated.View>
     </View>
   );
 }
