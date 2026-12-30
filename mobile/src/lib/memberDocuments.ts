@@ -47,7 +47,7 @@ export function documentsLine(documents: MemberDocument[] | null | undefined): s
   if (!list.length) return "";
   const newest = list.map((doc) => doc.created_at || doc.updated_at || "").filter(Boolean).sort().pop();
   const count = list.length === 1 ? "1 Dokument" : `${list.length} Dokumente`;
-  return newest ? `${count} · neuestes vom ${formatDate(newest)}` : count;
+  return newest ? `${count} · neuestes vom ${formatDate(newest, { relative: false })}` : count;
 }
 
 export const CATEGORY_LABELS: Record<string, string> = {

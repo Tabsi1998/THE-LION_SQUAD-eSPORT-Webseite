@@ -6,7 +6,8 @@ import { Card } from "../Card";
 import { Body, Heading, Muted } from "../Text";
 import { api, errorMessage } from "../../lib/api";
 import { lineupLabel, presenceLine, starterLabel, type TeamDay } from "../../lib/teamDay";
-import { viennaDateTime, viennaTime } from "../../lib/vienna";
+import { formatWhen } from "../../lib/format";
+import { viennaTime } from "../../lib/vienna";
 import { colors, radius, numeric, typeScale } from "../../theme";
 
 // Team am Spieltag (#1192) - wie im Web in „Dein Stand“: Teamleitung oder Co-Leitung wählt, wer spielt (genau so viele
@@ -102,7 +103,7 @@ export function TeamDayCard({ tournamentId }: { tournamentId: string }) {
       {data.can_edit ? (
         <>
           <Button label="Aufstellung speichern" onPress={save} disabled={draft === null || !valid || busy} testID="team-lineup-save" />
-          {data.editable_until ? <Muted>Änderbar bis {viennaDateTime(data.editable_until, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</Muted> : null}
+          {data.editable_until ? <Muted>Änderbar bis {formatWhen(data.editable_until)}</Muted> : null}
         </>
       ) : null}
 
