@@ -24,6 +24,7 @@ Aufbau nach Apples PassKit-Format: ZIP aus ``pass.json``, Bildern, ``manifest.js
 from __future__ import annotations
 
 import base64
+import functools
 import binascii
 import hashlib
 import io
@@ -46,7 +47,9 @@ from services.member_card import card_details
 logger = logging.getLogger(__name__)
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets" / "apple_wallet"
-WWDR_FILE = ASSETS / "AppleWWDRCAG4.pem"
+# Öffentliches Apple-WWDR-Zwischenzertifikat G4 (DER, von apple.com/certificateauthority, gültig bis 10.12.2030).
+# Als .cer, weil .gitignore alle *.pem ausschließt.
+WWDR_FILE = ASSETS / "AppleWWDRCAG4.cer"
 # Aus den Wallet-Bildern von #3205 (Löwe 660×660, Banner 1032×336) in Apples Größen gerechnet.
 IMAGES = ("icon.png", "icon@2x.png", "icon@3x.png", "logo.png", "logo@2x.png", "logo@3x.png", "strip.png", "strip@2x.png")
 CARD_PATH = "/einstellungen/mitgliedschaft#mitgliedskarte"
@@ -72,8 +75,9 @@ def _decode(raw: str) -> bytes | None:
         return None
 
 
+@functools.lru_cache(maxsize=1)
 def _wwdr() -> x509.Certificate:
-    return x509.load_pem_x509_certificate(WWDR_FILE.read_bytes())
+    return x509.load_der_x509_certificate(WWDR_FILE.read_bytes())
 
 
 def _uid(cert: x509.Certificate) -> str:
