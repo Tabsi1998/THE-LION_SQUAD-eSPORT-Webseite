@@ -10,7 +10,7 @@ const authState = { user: null, isClubMember: false };
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (v) => v || "" }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <div>{children}</div> }));
-vi.mock("@/components/tls/LevelAvatarFrame", () => ({ LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrownFor: () => null }));
+vi.mock("@/components/tls/LevelAvatarFrame", async (importOriginal) => ({ ...(await importOriginal()), LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrownFor: () => null }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 
@@ -111,6 +111,16 @@ describe("AchievementsShowcasePage (#619, #1229)", () => {
     expect(await screen.findByTestId("leaderboard-row-4")).toHaveTextContent("1 Erfolg");
     expect(screen.getByTestId("leaderboard-row-4")).not.toHaveTextContent("1 Erfolge");
     expect(screen.getByTestId("podium-1")).toHaveTextContent("2 Erfolge");
+  });
+
+  it("zeigt Prestige am Namen in Podest und Bestenliste aus entry.prestige (#2755)", async () => {
+    const rest = [3, 4].map((rank) => ({ user_id: `u${rank}`, username: `p${rank}`, display_name: `P${rank}`, count: 1, points: 1, level: 1, prestige: rank === 4 ? 5 : 0, rank }));
+    mockApi({ board: [...BOARD, ...rest] });
+    renderPage();
+    const row = await screen.findByTestId("leaderboard-row-4");
+    expect(row.querySelector(".tls-pname")).toHaveAttribute("data-prestige", "5");
+    expect(screen.getByTestId("podium-1").querySelector(".tls-pname")).toHaveAttribute("data-prestige", "1");
+    expect(screen.getByTestId("podium-2").querySelector(".tls-pname")).not.toHaveAttribute("data-prestige");
   });
 
   it("lädt beim Öffnen nur Übersicht und Bestenliste - kein ganzer Katalog, keine Abzeichen", async () => {

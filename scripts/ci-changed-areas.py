@@ -62,6 +62,8 @@ MARKDOWN_READERS = {
     "frontend/PERFORMANCE_BUDGETS.md": {"prueftor"},
     "docs/BETRIEB.md": {"backend"},
     "docs/SHOP.md": {"backend"},
+    # screenMatrix.test.ts (#1021) gleicht das Inventar der Screens mit der Registry der App ab.
+    "docs/entwicklung/app-screenmatrix.md": {"mobile"},
 }
 
 # Querverweise (#2668): Tests eines Bereichs lesen Dateien eines anderen, damit beide Seiten gleich bleiben. Ändert

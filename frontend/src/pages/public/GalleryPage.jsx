@@ -38,7 +38,7 @@ export default function GalleryPage() {
 
   return (
     <PublicLayout>
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section className="max-w-7xl min-[1920px]:max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <span className="tls-type-label text-brand">RUDEL-IMPRESSIONEN</span>
         <h1 className="mt-2 tls-type-title"><ShortCaps>Galerie</ShortCaps></h1>
         <p className="mt-3 text-white/60 max-w-2xl">
@@ -58,7 +58,7 @@ export default function GalleryPage() {
             className="mt-10"
           />
         ) : (
-          <Reveal className="tls-reveal-grid mt-10 grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-5">
+          <Reveal className="tls-reveal-grid mt-10 grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[1920px]:grid-cols-6 gap-5">
             {albums.map((a) => <AlbumCard key={a.id} a={a} />)}
           </Reveal>
         )}

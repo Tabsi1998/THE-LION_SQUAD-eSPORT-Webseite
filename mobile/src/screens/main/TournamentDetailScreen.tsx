@@ -38,6 +38,7 @@ import { ResultShareCard } from "../../components/ResultShareCard";
 import { offerPaymentNote, ownPayOnsite, ownPriceLine, startFeeSummary } from "../../lib/startFee";
 import { isGuestUser } from "../../live";
 import { FriendsAtEventCard } from "../../components/FriendsAtEventCard";
+import { LiveQueuePlayerCard } from "../../components/live/LiveQueuePlayerCard";
 import { offerFriendsHint } from "../../lib/friendsHint";
 import { offerCalendarHint } from "../../lib/calendarHint";
 import { afterOwnRegistration, registrationKey } from "../../notifications/pushPrompt";
@@ -390,6 +391,16 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
     }
   }, [busy, load, tournament]);
 
+  // „Jetzt einchecken“ aus der Benachrichtigung (#1165): die Seite checkt einmal je Tipp ein, sobald sie den Knopf zeigen
+  // würde. Entscheidung vom 07.12.2026: nicht vom Sperrbildschirm - mit App-Sperre steht die Seite erst nach dem Entsperren.
+  const checkinWish = route.params.checkinAt;
+  const handledCheckinWish = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!checkinWish || handledCheckinWish.current === checkinWish || !canCheckIn || busy) return;
+    handledCheckinWish.current = checkinWish;
+    void checkIn();
+  }, [busy, canCheckIn, checkIn, checkinWish]);
+
   const unregister = useCallback(async () => {
     if (!tournament || !ownRegistration?.id || busy) return;
     Alert.alert("Vom Turnier abmelden?", "Deine Turnier-Anmeldung wird entfernt.", [
@@ -602,6 +613,8 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
                 />
               ) : null}
             </Card>
+            {/* Vor Ort (#1637): „Jetzt / Als Nächstes“ je Station und die eigene Zeile - online oder ohne Station nichts. */}
+            <LiveQueuePlayerCard tournamentId={tournament.slug || tournament.id} signedIn={Boolean(signedInId)} />
             {/* Team am Spieltag (#1192): Aufstellung und „Wer ist da“ - nur angemeldete Teams bei Team-Turnieren. */}
             {registered && isTeamTournament && !guest ? <TeamDayCard tournamentId={tournament.id} /> : null}
             {/* Map-Pool des Turniers und seiner Phasen (#1616) - nur mit Spiel und Pool. */}
