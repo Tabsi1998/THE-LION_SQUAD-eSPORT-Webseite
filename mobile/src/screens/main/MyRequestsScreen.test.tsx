@@ -50,6 +50,18 @@ test("leer heißt „Noch keine Anfragen“, ein Ladefehler nicht", async () => 
   await render(<MyRequestsScreen navigation={navigation} route={route} />);
   await waitFor(() => expect(screen.getByTestId("my-requests-error")).toBeTruthy());
   expect(screen.queryByTestId("my-requests-empty")).toBeNull();
+  mockGet.mockResolvedValueOnce({ data: { items: [CLOSED] } });
+  await fireEvent.press(screen.getByTestId("my-requests-error-retry"));
+  await waitFor(() => expect(screen.getByTestId("my-request-c-2")).toBeTruthy());
+  expect(screen.queryByTestId("my-requests-error")).toBeNull();
+});
+
+test("ein geschlossenes Ticket mit Link bekommt keinen Knopf in den Discord", async () => {
+  const closedRoom = { ...CLOSED, ticket: { state: "closed", url: "https://discord.com/channels/1/3", claimed_by_name: "", deleted_at: null } };
+  mockGet.mockResolvedValue({ data: { items: [closedRoom] } });
+  await render(<MyRequestsScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("my-request-room-c-2")).toHaveTextContent(/geschlossen/));
+  expect(screen.queryByTestId("my-request-open-c-2")).toBeNull();
 });
 
 test("Texte: Stand und Raum wie im Web", () => {

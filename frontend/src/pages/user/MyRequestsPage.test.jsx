@@ -38,6 +38,14 @@ test("zeigt Stand, Verlauf und den Weg ins offene Ticket", async () => {
   expect(screen.queryByTestId("my-request-room-c-2")).toBeNull();
 });
 
+test("ein geschlossenes Ticket zeigt seinen Stand, aber keinen Knopf in den Discord", async () => {
+  const closedRoom = { ...CLOSED, ticket: { id: "t-2", state: "closed", url: "https://discord.com/channels/1/3", claimed_by_name: "", deleted_at: null } };
+  apiMock.get.mockResolvedValue({ data: { items: [closedRoom] } });
+  renderPage();
+  expect(await screen.findByTestId("my-request-room-c-2")).toHaveTextContent("geschlossen");
+  expect(screen.queryByRole("link", { name: /Im Discord öffnen/ })).toBeNull();
+});
+
 test("leer heißt „Noch keine Anfragen“", async () => {
   apiMock.get.mockResolvedValue({ data: { items: [] } });
   renderPage();

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { EmptyState, SkeletonList } from "../../components/ListState";
+import { EmptyState, ErrorState, PartialLoadNotice, SkeletonList, loadProblem, type LoadProblem } from "../../components/ListState";
 import { Screen } from "../../components/Screen";
 import { Body, Heading, Muted } from "../../components/Text";
 import { api } from "../../lib/api";
@@ -48,17 +48,17 @@ export function roomText(ticket: OwnRequest["ticket"]): string | null {
 
 export function MyRequestsScreen(_props: Props) {
   const [items, setItems] = useState<OwnRequest[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<LoadProblem | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const { data } = await api.get<{ items?: OwnRequest[] }>("/tickets/mine");
       setItems(Array.isArray(data?.items) ? data.items : []);
-      setFailed(false);
-    } catch {
-      // Ein Ladefehler ist keine leere Liste: der alte Stand bleibt, darüber der Hinweis.
-      setFailed(true);
+      setProblem(null);
+    } catch (error) {
+      // Ein Ladefehler ist keine leere Liste: der alte Stand bleibt, darüber der Hinweis mit „Nochmal versuchen“.
+      setProblem(loadProblem(error));
       setItems((current) => current ?? []);
     } finally {
       setRefreshing(false);
@@ -66,6 +66,10 @@ export function MyRequestsScreen(_props: Props) {
   }, []);
 
   useEffect(() => {
+    void load();
+  }, [load]);
+
+  const retry = useCallback(() => {
     void load();
   }, [load]);
 
@@ -87,7 +91,8 @@ export function MyRequestsScreen(_props: Props) {
           <Heading>Meine Anfragen</Heading>
           <Muted>Deine Anfragen an das Team – aus dem Kontaktformular und mit /ticket im Discord. Antworten stehen hier, im Ticket im Discord oder kommen per Mail.</Muted>
         </View>
-        {failed ? <Muted style={styles.error} testID="my-requests-error">Deine Anfragen konnten nicht geladen werden. Zum Aktualisieren nach unten ziehen.</Muted> : null}
+        {problem && items.length ? <PartialLoadNotice problem={problem} onRetry={retry} testID="my-requests-error" /> : null}
+        {problem && !items.length ? <ErrorState problem={problem} onRetry={retry} testID="my-requests-error" /> : null}
 
         {items.length ? items.map((item) => {
           const room = roomText(item.ticket);
@@ -118,7 +123,7 @@ export function MyRequestsScreen(_props: Props) {
               ) : null}
             </View>
           );
-        }) : failed ? null : (
+        }) : problem ? null : (
           <View testID="my-requests-empty">
             <EmptyState title="Noch keine Anfragen" detail="Eine Frage an das Team? Schreib uns über das Kontaktformular auf der Website oder mit /ticket im Discord." />
           </View>
@@ -136,6 +141,5 @@ const styles = StyleSheet.create({
   reply: { borderLeftColor: colors.border, borderLeftWidth: 2, gap: 2, paddingLeft: 10 },
   open: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 6, minHeight: 44 },
   openText: { color: colors.cyan, fontWeight: "700" },
-  error: { color: colors.live },
   pressed: { opacity: 0.72 },
 });
