@@ -1,48 +1,44 @@
 # Changelog
 
-## [1.170.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.169.0...v1.170.0) (2026-12-30)
-
+## 1.170.0 (30.12.2026)
 
 ### Neu
 
-* Discord verknüpfen bewerben mit angepinntem Hinweis, Bestätigung und „zuletzt verknüpft“ ([#3263](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3263)) ([48d0361](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/48d0361b73a4a724b0241cafbe381bf4ab628890))
-* eigene Anfragen und Tickets in den Einstellungen (Web und App) ([#3292](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3292)) ([65029ff](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/65029ff6642404f7fe5f20a26dcdfc864b5f9181))
-* ein Datumsformat in der App („Sa 23. Mai · 18:00“) ([#3273](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3273)) ([1a2854f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1a2854f3c1c8b4aebc052837d5c4cb51344a738b))
-* Erinnerung am Tag vor dem Event mit Packliste je Spiel und Anfahrt ([#3282](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3282)) ([259914d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/259914d395040c6b974a55205e2a7c36c3d776b5))
-* Jetzt einchecken aus der Check-in-Meldung, vor Ort ohne Knopf ([#3272](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3272)) ([bff24bf](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/bff24bf01bd712749cf888c2f6a0766ac6c938f2))
-* Kasse und Bestellung an der linken Kante (letzter Teil von [#1309](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1309)) ([#3274](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3274)) ([b446acf](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b446acf636b1024765bf7dfb2f2c5b0557a54c60))
-* Live-Abstimmung am Event-Abend mit TV-Balken und Abzeichen ([#3280](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3280)) ([7453668](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/74536680af68eae14b87590c629c69b9fcce7c04))
-* Live-Warteschlange und Fast-Lap-Schnelleingabe in der App ([#3275](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3275)) ([28a10ca](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/28a10caab0f528b346552c013798f04ce5f0937b))
-* Löwen-Ring in Kopf, Seitenleiste der Einstellungen und Chatliste ([#3295](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3295)) ([6616831](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/66168316c8f689dab2f1f49a0362e1273c6b0835))
-* Mikro-Feedback-Bausteine für Web und App ([#3285](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3285)) ([fd1bb00](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/fd1bb0045322e4a2cc6165e56883dcd729c9ff05))
-* öffentlicher Link mit Ablaufdatum für das Mediadaten-Blatt ([#3260](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3260)) ([3bcde60](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3bcde60dbd161574a07282454b95505a6d8cd87f))
-* Platzhalter beim Laden ohne Springen ([#3284](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3284)) ([13cf380](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/13cf380b3fca0ae6ded9278a4ac4b1aba7603e6c))
-* Prestige am Namen in Chat, Listen und Start zeigen ([#3294](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3294)) ([6741942](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6741942537e9f2c571187e13fc332c286a3a050e))
-* Screenmatrix der App und Tastatur beim Anmelden unter Android ([#3271](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3271)) ([d2243fb](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d2243fb0c20027055f953828a099101951c8028e))
-* Selbst-Check-in an der Station per QR-Code (Option je Turnier) ([#3279](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3279)) ([a51b04c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/a51b04cd46e28d43dce68d920031a45584028683))
-* Sendung mit Tracking-Link und Versandtag in der eigenen Bestellung zeigen ([#3256](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3256)) ([0e427f5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/0e427f503409298d688cf1c97f068b7393876531))
-* Spiel-Ränge mit Emblem im öffentlichen Profil, abschaltbar ([#3261](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3261)) ([e8be81a](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e8be81adcd82e380da3f089dc5861e6b658bba5e))
-* Sponsor-Klicks aus der App und über QR-Codes als eigene Quelle zählen ([#3265](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3265)) ([2281399](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/22813992aad1002549f19f4253cac3aab31ecce1))
-* Strukturierte Daten für Fast Lap und Bildmaße in der Teilen-Vorschau ([#3287](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3287)) ([ec10787](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/ec1078755fa17df6eedf19e861065c8432ad043b))
-* Turnierbaum und Galerie wachsen auf breiten Bildschirmen mit ([#3264](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3264)) ([7a3cf4c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7a3cf4cb7c094c95815d459c5ecf7689bd2fc563))
-* Übungsturnier mit Tour für Helfer ([#3286](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3286)) ([8d8d2bb](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8d8d2bbbb3b42c77c5062c309779281a1834bd91))
-* Wochen-Aufgaben für den Löwen-Rang ([#3278](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3278)) ([35f4a3e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/35f4a3eda253d40f834719e730a2d6046672c631))
-
+* Discord verknüpfen bewerben mit angepinntem Hinweis, Bestätigung und „zuletzt verknüpft“ (#3263)
+* eigene Anfragen und Tickets in den Einstellungen (Web und App) (#3292)
+* ein Datumsformat in der App („Sa 23. Mai · 18:00“) (#3273)
+* Erinnerung am Tag vor dem Event mit Packliste je Spiel und Anfahrt (#3282)
+* Jetzt einchecken aus der Check-in-Meldung, vor Ort ohne Knopf (#3272)
+* Kasse und Bestellung an der linken Kante (letzter Teil von [#1309](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1309)) (#3274)
+* Live-Abstimmung am Event-Abend mit TV-Balken und Abzeichen (#3280)
+* Live-Warteschlange und Fast-Lap-Schnelleingabe in der App (#3275)
+* Löwen-Ring in Kopf, Seitenleiste der Einstellungen und Chatliste (#3295)
+* Mikro-Feedback-Bausteine für Web und App (#3285)
+* öffentlicher Link mit Ablaufdatum für das Mediadaten-Blatt (#3260)
+* Platzhalter beim Laden ohne Springen (#3284)
+* Prestige am Namen in Chat, Listen und Start zeigen (#3294)
+* Screenmatrix der App und Tastatur beim Anmelden unter Android (#3271)
+* Selbst-Check-in an der Station per QR-Code (Option je Turnier) (#3279)
+* Sendung mit Tracking-Link und Versandtag in der eigenen Bestellung zeigen (#3256)
+* Spiel-Ränge mit Emblem im öffentlichen Profil, abschaltbar (#3261)
+* Sponsor-Klicks aus der App und über QR-Codes als eigene Quelle zählen (#3265)
+* Strukturierte Daten für Fast Lap und Bildmaße in der Teilen-Vorschau (#3287)
+* Turnierbaum und Galerie wachsen auf breiten Bildschirmen mit (#3264)
+* Übungsturnier mit Tour für Helfer (#3286)
+* Wochen-Aufgaben für den Löwen-Rang (#3278)
 
 ### Fehlerbehebungen
 
-* assetlinks.json auf www ohne Weiterleitung ausliefern ([#3270](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3270)) ([690e837](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/690e8374fd8dbcad9d42d85fd8574e0dc7548455))
-* Wochentag im Auto-Update-Test von der Uhr des Skripts lesen ([#3252](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3252)) ([c7f7352](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c7f73529b6d0e34ea17c6d07208aaff14b1de65c))
-
+* assetlinks.json auf www ohne Weiterleitung ausliefern (#3270)
+* Wochentag im Auto-Update-Test von der Uhr des Skripts lesen (#3252)
 
 ### Schneller
 
-* Middlewares als reine ASGI-Schichten statt BaseHTTPMiddleware ([#3293](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3293)) ([e098a16](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/e098a1625ea8e191b8838392a623003ce65362f7))
-
+* Middlewares als reine ASGI-Schichten statt BaseHTTPMiddleware (#3293)
 
 ### Dokumentation
 
-* Bestandsaufnahme, Entscheidungen und Vorher/Nachher-Bilder zur Markenlinie der Website ([#3262](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3262)) ([7195241](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/719524174f9b53cdb1d2c7436f11b0287982bc36))
+* Bestandsaufnahme, Entscheidungen und Vorher/Nachher-Bilder zur Markenlinie der Website (#3262)
 
 ## 1.169.0 (18.12.2026)
 
