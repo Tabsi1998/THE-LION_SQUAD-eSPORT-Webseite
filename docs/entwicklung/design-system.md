@@ -37,6 +37,32 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - **`Press`** – Karten heben sich unter der Maus um 2 px und geben beim Drücken nach (97 %); `lift={false}` für Chips.
   Knöpfe (`tls-btn`) haben das schon.
 
+### Mikro-Rückmeldung (#1680)
+
+Kleine Antworten auf eine Handlung – im Web in `components/tls/motion/`, in der App gleichnamig in
+`mobile/src/components/motion/`. Alle spielen nur bei einer **Änderung**, nie beim ersten Zeichnen und nie für einen
+leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zählen hoch: `CountUp`.
+
+| Baustein | Anstoß | Bewegung | App-Vibration (`haptic`) |
+|---|---|---|---|
+| `SavedCheck` | `trigger` (z. B. Zeit des Speicherns) oder `saved` an | Kreis blendet ein (240 ms), Haken zeichnet sich (150 ms versetzt) | Erfolg |
+| `LikePop` | `active` springt auf an | einmal auf 118 % und zurück (420 ms) | leichter Stoß |
+| `Shake` | `trigger` meldet einen Fehler (Text, Zähler) | ±4 px, dreimal hin und her (420 ms) | Fehler |
+
+- Bewegt wird nur `transform` und `opacity`; der Haken zeichnet sich über seinen Strich (`stroke-dashoffset`).
+- „Bewegung reduzieren“: sofort der Endzustand – Haken sichtbar, Like nur in seiner Farbe, Fehler nur rot umrandet.
+  Die Farben setzt der Inhalt selbst.
+- Vibration nur über `lib/vibration` (`tapFeedback`, `successFeedback`, `errorFeedback`): Schalter „Vibration“ in den
+  Einstellungen, das Handy entscheidet über seine eigene Einstellung. Sie bleibt auch bei „Bewegung reduzieren“.
+- `SavedCheck` sagt Screenreadern bei jedem Speichern „Gespeichert“ an (`label`; im Web über eine Live-Region, deren
+  Text je Runde neu eingesetzt wird, in der App über `announceForAccessibility` – auch unter iOS). Ein Anstoß, während
+  `saved` aus ist, spielt nichts, auch nicht, wenn der Haken danach erscheint. Derselbe Fehler noch einmal: zwischendurch
+  leeren oder einen Zähler als `trigger` nehmen (0 zählt als leer).
+- `LikePop` mit `haptic` gibt selbst den leichten Stoß. Liegt er in einem `Press` mit eigenem `haptic`, nur eines von
+  beiden einschalten, sonst vibriert es doppelt.
+- Im Einsatz: Haken nach dem Speichern der Schicht-Wünsche (Web) und des Profils (App), Schütteln des Passwortfelds nach
+  einer abgelehnten Anmeldung (Web und App). Einen Like-Knopf gibt es noch nirgends – `LikePop` wartet auf den ersten.
+
 ### Wann einsetzen
 
 - Zahlen, die etwas erzählen (Punkte, Plätze, Zeiten, Kennzahlen) – nicht in Formularen und kaum in der Verwaltung.

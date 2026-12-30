@@ -16,6 +16,7 @@ import { nextQuery, safeNextPath } from "@/lib/returnPath";
 import { useReturnPurpose } from "@/hooks/useReturnPurpose";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { useLatestRef } from "@/hooks/useLatestRef";
+import { Shake } from "@/components/tls/motion/Shake";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,6 +44,8 @@ export default function LoginPage() {
   const { submitting: loading, submitOnce } = useSubmissionGuard();
   const [err, setErr] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
+  // Abgelehnte Anmeldungen zählen (#1680): jede neue schüttelt das Passwortfeld einmal kurz.
+  const [rejected, setRejected] = useState(0);
   const [verificationRequired, setVerificationRequired] = useState(false);
   // Passkeys an dieser Website: "unknown" bis der Server antwortet, dann "on" oder "off".
   const [passkeyStatus, setPasskeyStatus] = useState(() => (passkeysSupported() ? "unknown" : "off"));
@@ -243,6 +246,7 @@ export default function LoginPage() {
       await afterPasswordLogin();
     } else {
       setErr(res.error);
+      setRejected((count) => count + 1);
       setVerificationRequired(!!res.verificationRequired);
       // Das Passwort hat nicht gereicht: der Browser darf seine Passkeys wieder vorschlagen.
       setAutofillRound((round) => round + 1);
@@ -315,18 +319,20 @@ export default function LoginPage() {
             error={fieldErrors["login-email"]}
             testId="login-email"
           />
-          <AuthPasswordField
-            id="login-password"
-            label="Passwort"
-            value={pw}
-            onChange={setField("login-password", setPw)}
-            show={showPw}
-            onToggle={() => setShowPw((value) => !value)}
-            required
-            autoComplete="current-password"
-            error={fieldErrors["login-password"]}
-            testId="login-password"
-          />
+          <Shake trigger={rejected} data-testid="login-password-shake">
+            <AuthPasswordField
+              id="login-password"
+              label="Passwort"
+              value={pw}
+              onChange={setField("login-password", setPw)}
+              show={showPw}
+              onToggle={() => setShowPw((value) => !value)}
+              required
+              autoComplete="current-password"
+              error={fieldErrors["login-password"]}
+              testId="login-password"
+            />
+          </Shake>
           <label className="flex items-start gap-2 tls-type-small text-white/75" htmlFor="login-remember">
             <input id="login-remember" type="checkbox" checked={remember} onChange={(e) => changeRemember(e.target.checked)} data-testid="login-remember" className="mt-0.5 accent-brand" />
             <span>Angemeldet bleiben <span className="block tls-type-small text-white/45">{remember ? "Auf diesem Gerät bleibst du angemeldet, solange du es alle paar Wochen benutzt." : "Du wirst abgemeldet, sobald du den Browser schließt – richtig für fremde Geräte."}</span></span>
