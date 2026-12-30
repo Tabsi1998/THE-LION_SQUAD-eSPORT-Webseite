@@ -71,7 +71,8 @@ async def test_a_rewritten_body_keeps_status_and_every_header_with_the_new_lengt
     start = [message for message in sent if message["type"] == "http.response.start"][0]
     assert start["status"] == 201
     headers = headers_of(sent)
-    assert [value for key, value in headers if key == b"set-cookie"] == [value for key, value in response.raw_headers if key == b"set-cookie"]
+    cookies = [value for key, value in headers if key == b"set-cookie"]
+    assert cookies == [value for key, value in response.raw_headers if key == b"set-cookie"]
     assert [value for key, value in headers if key == b"content-length"] == [str(len(body)).encode()]
 
 
