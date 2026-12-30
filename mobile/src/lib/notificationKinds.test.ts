@@ -78,6 +78,11 @@ test("event_poll_reminder heißt „Abstimmung“ (#2618)", () => {
   expect(notificationKindLabel("EVENT_POLL_REMINDER")).toBe("Abstimmung");
 });
 
+// Erinnerung am Tag vorher (#1676): eigenes Wort statt „Turnier-Updates“.
+test("event_day_before heißt „Event-Erinnerung“ (#1676)", () => {
+  expect(notificationKindLabel("event_day_before", { category: "tournament_updates" })).toBe("Event-Erinnerung");
+});
+
 // Dienstplan (#2635): eine Art für veröffentlicht, geändert, entfällt und „gilt wieder“ - nie „Hinweis“.
 test("duty_roster heißt „Dienstplan“ (#2635)", () => {
   expect(notificationKindLabel("duty_roster")).toBe("Dienstplan");

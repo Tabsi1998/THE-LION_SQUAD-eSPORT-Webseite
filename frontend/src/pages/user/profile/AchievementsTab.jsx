@@ -9,6 +9,8 @@ import {
   AchievementFilters, AchievementLevelHeader, AchievementStatsRow, CategoryShowcase, MAX_PINS, NextUpPanel, PinnedPanel,
 } from "./AchievementPanels";
 import { SeasonFindsPanel } from "./SeasonFindsPanel";
+import { WeeklyTasks } from "@/components/tls/WeeklyTasks";
+import { rankCount } from "@/lib/weeklyTasks";
 
 // Reiter „Achievements“ (#619): Kopf (Level, Titel, Prestige, XP), Zahlen, „Als Nächstes“, Angeheftete,
 // Saison-Fundstücke (#678), Vitrinen je Kategorie, Filter (Status, Material) und darunter der Katalog mit
@@ -66,6 +68,20 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
     }
   }, [onAchDataChange, savingForm]);
 
+  // Wochen-Aufgabe geschafft (#1669): den Rang neu laden und die XP vom alten Stand hochzählen lassen.
+  const [rankCountState, setRankCount] = useState(null);
+  const onWeeklyAwarded = useCallback(async (fresh) => {
+    try {
+      const { data } = await api.get("/achievements/me");
+      if (!data) return;
+      const after = Number(data?.level?.xp);
+      setRankCount(rankCount(after - fresh, after, Date.now()));
+      onAchDataChange?.(() => data);
+    } catch {
+      // Still: der alte Stand bleibt stehen, beim nächsten Laden stimmt er wieder.
+    }
+  }, [onAchDataChange]);
+
   const publicSwitch = achData && achData.privacy_achievements_public === false;
   // Teilen (#619): je erreichter Stufe die Vergabe-Kennung; private Erfolge lassen sich nicht teilen, geheime auch nicht -
   // die Teilen-Seite verriete Namen und Hinweis an alle, die sie nicht gefunden haben.
@@ -82,11 +98,14 @@ export function AchievementsTab({ achData, achInsights, completeness, evaluateAc
 
   return (
     <div className="space-y-6" data-testid="profile-achievements-tab">
-      <AchievementLevelHeader level={achData?.level} earnedPercent={achInsights?.earnedPercent ?? completeness?.score ?? 0} onLevelChange={onLevelChange}>
+      <AchievementLevelHeader level={achData?.level} earnedPercent={achInsights?.earnedPercent ?? completeness?.score ?? 0} onLevelChange={onLevelChange} count={rankCountState}>
         <button type="button" onClick={evaluateAchievements} disabled={evaluatingAchievements} data-testid="profile-achievements-evaluate" className="inline-flex items-center gap-2 px-4 py-2 border border-[#A855F7]/50 text-[#c084fc] tls-type-label rounded-sm hover:bg-[#A855F7]/10 disabled:opacity-50">
           <RefreshCw className={`w-3.5 h-3.5 ${evaluatingAchievements ? "animate-spin" : ""}`} /> Aktualisieren
         </button>
       </AchievementLevelHeader>
+
+      {/* Wochen-Aufgaben (#1669): Fortschritt und Extra-XP direkt unter dem Löwen-Rang. */}
+      <WeeklyTasks onAwarded={onWeeklyAwarded} />
 
       {achData && (
         <div className={`flex items-center gap-2 tls-type-small px-4 py-2.5 border rounded-sm ${publicSwitch ? "border-honor/40 text-honor/90 bg-honor/5" : "border-white/10 text-white/50"}`} data-testid="achievement-visibility-note">

@@ -105,13 +105,22 @@ async def reopen_ticket_room(cid: str, me: dict = Depends(require_area("club")))
     return tickets.public_ticket(result["ticket"])
 
 
+def _own_room(room: Optional[dict]) -> Optional[dict]:
+    """Der Discord-Raum aus Sicht der Person: Stand, Link und wer übernommen hat - ohne Fehlertext für das Team und Löschfrist."""
+    public = tickets.public_ticket(room)
+    if not public:
+        return None
+    return {key: public[key] for key in ("id", "state", "url", "claimed_by_name", "created_at", "closed_at", "deleted_at")}
+
+
 def _own_view(doc: dict, room: Optional[dict]) -> dict:
-    """Was die Person von ihrer Anfrage sieht: Thema, Text, Antworten mit Namen der Schreibenden - keine Notiz, keine Zuständigkeit."""
+    """Was die Person von ihrer Anfrage sieht: Thema, Text, Antworten mit Namen der Schreibenden und wer das Ticket im Discord
+    übernommen hat - keine Notiz, keine Zuweisung in der Inbox, kein Fehlertext für das Team."""
     replies = [{"text": row.get("text"), "at": row.get("at"), "team": row.get("team", True), "author": row.get("author") or ("Team" if row.get("team", True) else "Du")}
                for row in doc.get("replies") or []]
     return {"id": doc["id"], "topic": doc.get("topic"), "topic_label": tickets.topic_label(doc.get("topic")), "subject": doc.get("subject"),
             "message": doc.get("message"), "status": doc.get("status"), "created_at": doc.get("created_at"), "replies": replies,
-            "ticket": tickets.public_ticket(room)}
+            "ticket": _own_room(room)}
 
 
 @router.get("/mine")

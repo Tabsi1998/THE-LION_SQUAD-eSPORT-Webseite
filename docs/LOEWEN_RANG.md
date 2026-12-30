@@ -43,6 +43,45 @@ Neu geplant (#2755): ein Rahmen überall, Rang-Aufstieg mit Schmieden, Prestige 
   Überstand frei (Liste 7, Podest 5 Punkte). Das Schild wächst mit großer Schrift höchstens 1,3-fach und wird sonst
   kleiner statt breiter als die Fläche.
 
+## Wochen-Aufgaben (#1669)
+
+- Backend: `backend/services/weekly_tasks.py`. Vorrat in `weekly_tasks`, die Ziehung je Wiener Kalenderwoche in
+  `weekly_task_weeks` (eine Abschrift der drei Aufgaben, fest für die Woche, je Quelle höchstens eine). Der Fortschritt
+  zählt die `xp_events` der Woche mit der Quelle der Aufgabe; die Extra-XP sind eine XP-Gutschrift `weekly_task` mit dem
+  Bezug `<Woche>:<Aufgabe>` - der eindeutige Index macht sie einmalig. Nach jeder passenden Gutschrift prüft `xp.grant`
+  (über `xp.on_grant`, ohne Import-Kreis) gleich mit und zieht die Woche, falls das noch niemand tat - die Extra-XP
+  kommen also auch ohne Blick auf Home oder Profil. Pflege unter `/api/admin/weekly-tasks` (Bereich `content`); ihr
+  Abruf liest die Woche nur (`selection(create=False)`) und zieht sie nicht. `TASK_SOURCES` enthält nur Quellen mit
+  echtem `xp.grant`-Aufrufer (`personal_best`, `vote`, `helper_hour` fehlen bewusst) - `test_jede_quelle_einer_aufgabe_hat_eine_echte_gutschrift`
+  hält das fest. Web und App laden die Aufgaben mit der Seite nach (`useApiInvalidation`, `reloadKey` auf App-Start).
+- Startvorrat (Beschluss des Obmanns, 07.12.2026): ein Spiel spielen (`match_played`), eine Zeit einreichen
+  (`lap_valid`), ein Event besuchen (`event_attended`), je einmal und je 25 XP (Mitglieder mit Vereinsbonus). Mit drei
+  Aufgaben aus drei Quellen stehen jede Woche genau diese drei an; legt die Redaktion mehr an, wird gezogen.
+- Woher die Quellen kommen: `match_played`/`match_won` schreibt `services/match_xp.py` mit jeder Ergebnis-Meldung
+  (`match_notifications.notify_match_result_confirmed`: bestätigt, Leitung, kampflos, Dispute, Korrektur), im Turnier wie
+  in der Liga-Staffel. Was als Spiel zählt, regelt `services/match_winner.py` wie bei den Spiel-Erfolgen (kein Freilos,
+  wer nicht antrat, bekommt nichts, Unentschieden ist kein Sieg). Eine Korrektur nimmt Sieg- bzw. Spiel-XP zurück, wo sie
+  nicht mehr stimmen. Gilt ein Ergebnis gar nicht mehr („Rückgängig“ in `result_hold._revert_published`, ein Folgespiel,
+  das eine Korrektur zurücksetzt), nimmt `match_xp.revoke_match_xp` alle Spiel- und Sieg-XP dieses Spiels zurück. Die
+  Personen eines Spiels laufen nebeneinander (`MATCH_XP_PARALLEL`), damit große Lobbys die Meldung nicht aufhalten.
+  `lap_valid` kommt aus `badges.on_lap_submitted`, `event_attended` aus `services/event_rewards.py`.
+  Die Tests in `test_weekly_tasks_flow.py` erfüllen jede Startaufgabe über diese echten Wege.
+- Abnahme: `scripts/abnahme_wochen_aufgaben.py` am lokalen Abnahme-Stand. Es erfüllt „Ein Spiel spielen“ mit einem
+  bestätigten Testspiel über `notify_match_result_confirmed` und prüft Extra-XP genau einmal sowie den Rang.
+- Rücknahme: nimmt `xp.revoke` eine zählende Gutschrift zurück (Turnier-Abmeldung, zurückgenommener Check-in) und fällt
+  die Aufgabe jener Woche damit unter ihr Ziel, gehen auch ihre Extra-XP zurück (`weekly_tasks.after_revoke`). Wer sie
+  danach wieder erfüllt, bekommt sie erneut. So lässt sich keine Aufgabe mit Anmelden und Abmelden erfüllen.
+- Web: `frontend/src/components/tls/WeeklyTasks.jsx` (Home und Profil, Reiter Erfolge), Rechnung in
+  `frontend/src/lib/weeklyTasks.js`, Verwaltung im Reiter „Wochen-Aufgaben“ unter `/admin/achievements?tab=weekly`.
+  Der Ring füllt sich Bogen für Bogen nur über die Deckkraft. Der Abschluss-Moment spielt nur, wenn der Abruf die
+  Aufgabe gerade gutgeschrieben hat (`just_awarded`): der Haken setzt sich über transform/opacity, die Extra-XP zählen
+  mit `CountUp` hoch, und der Rang (Profilkopf bzw. Level auf Home) lädt nach und zählt vom alten XP-Stand hoch. Sonst
+  steht der Haken ohne Bewegung da. Mit „Bewegung reduzieren“ steht alles sofort da.
+- App: `mobile/src/components/WeeklyTasksCard.tsx` auf Start und im Profil (über dem Reiter Erfolge), Rechnung in
+  `mobile/src/lib/weeklyTasks.ts` wie im Web. Die erreichten Bögen blenden ein, ein frischer Abschluss setzt den Haken
+  (Deckkraft und Größe) und zählt die Extra-XP mit `CountUp` hoch; im Profil lädt danach der Rang nach. Mit „Bewegung
+  reduzieren“ steht alles still. Start zeigt in der App keinen Rang, dort steht nur die Karte.
+
 ## Rahmen-Grafiken
 
 Herkunft: Die 12 Rahmen hat der Verein THE LION SQUAD für sich erzeugt (KI-Bildwerkzeug nach eigenen Vorgaben, Farben
@@ -110,6 +149,14 @@ Entwurf und Drehbuch: `docs/entwicklung/loewen-rang-2755.md` (Bauregeln mit Bild
   Ring unter 40 px. Alle mit dunkler Ziffer mindestens 4,5 : 1 (Test).
 - **Ring unter 40 px:** `<LevelAvatarFrame size="ring" ringPx={32}>` zeigt keine Grafik, sondern einen geschlossenen
   Ring in Rangfarbe (8 %, mindestens 2 px) und die Level-Zahl unten rechts. Der Ring ist kein Fortschritt.
+  Mit Profilbild oder Anfangsbuchstaben kommt er aus `frontend/src/components/tls/LoewenRing.jsx` (#2753) – im Kopf
+  (Benutzermenü, 28 px), in der Seitenleiste der Einstellungen (38 px) und in der Chatliste bei Direktnachrichten
+  (36 px). Das eigene Level liefert `/api/auth/me` als `achievement_level: {level, prestige}`, ebenso jede Antwort
+  der Anmeldung (Passwort, MFA, Passkey, Google, Registrierung). Die Chatliste gibt je Direktnachricht `level` und
+  `prestige` – nur, wo sie auch Name und Bild zeigt, und nie für anonymisierte Konten. Fehlt das Level, steht ein
+  neutraler Ring ohne Zahl da. Achtung: `achievement_level` aus
+  `/api/auth/me` ist bewusst schlank und enthält **kein** `progress` – den Fortschritt liefert nur der volle
+  Level-Stand (`level_view`, z. B. öffentliches Profil oder Dashboard).
 - **Rang-Aufstieg mit Schmieden:** `frontend/src/components/tls/LoewenSchmiede.jsx` (eigener Chunk, lädt erst beim
   Rangwechsel in der Verleihung), Rechnung in `frontend/src/lib/loewenSchmiede.js`, Shader in `loewenSchmiedeGL.js`.
   Dauer 1500 ms + Rang × 182 ms. Ab Rang 4 Funken, ab 7 Stoß, ab 9 Anhalten und Strahlen, Löwenkönig Buchstabe für
@@ -128,6 +175,13 @@ Entwurf und Drehbuch: `docs/entwicklung/loewen-rang-2755.md` (Bauregeln mit Bild
   | 5 Legende | Legenden-Aura | Legenden-Verlauf |
 
   Bewegung nur im Profilkopf (Kranz glitzert, Nordlicht wogt, Aura dreht in 20 s), mit „Bewegung reduzieren“ still.
+
+  `PrestigeName` steht in Spielerliste, Bestenliste und Podest der Erfolge, auf dem Start und im Gruppenchat (Team,
+  Turnier, Match). Die Chats liefern dafür `author.prestige` (`services/xp_view.prestige_map`, eine Abfrage). Regel wie
+  beim Bild: im Turnier- und Matchchat nur bei gelistetem Profil und am eigenen Konto (die Turnierleitung sieht im
+  Turnierchat alle), Zuschauer im Matchchat bekommen keins. Der Teamchat zeigt es allen Mitgliedern ohne Profil-Regel –
+  ihn lesen nur Mitglieder, die einander ohnehin sehen. FAQ: „Was zeigt der Rahmen um mein
+  Profilbild?“ und „Was bringt mir Prestige?“.
 
 ## Kronen der Punktewertung (#1458)
 
