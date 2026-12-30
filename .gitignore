@@ -14,7 +14,6 @@ docker-compose.override.yml
 !.env.abnahme.example
 *.env
 *.pem
-!backend/assets/apple_wallet/AppleWWDRCAG4.pem
 *.key
 *.token.json
 *token.json*

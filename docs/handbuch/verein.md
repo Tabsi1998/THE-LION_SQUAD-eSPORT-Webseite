@@ -210,9 +210,9 @@ Der Code gilt fünf Minuten und erneuert sich, ein Foto davon nützt nichts. **A
 ins Album; ohne Netz zeigt die Seite die zuletzt geladene Karte mit „Stand“. Die Karte gilt, solange die Mitgliedschaft aktiv ist.
 Hat der Verein Google Wallet eingerichtet, legt **Zu Google Wallet hinzufügen** die Karte als Pass aufs Handy – ohne Foto
 und ohne Prüfcode; „Prüfcode öffnen“ im Pass führt zur Karte. Nach einem Austritt wird der Pass ungültig. Hat der Verein
-Apple Wallet eingerichtet, lädt **Zu Apple Wallet hinzufügen** am iPhone (Safari) denselben Pass. Er ändert sich danach nicht
-von selbst: Ändert sich „Gültig bis“, die Karte einfach neu hinzufügen; nach „Gültig bis“ zeigt Wallet ihn als abgelaufen,
-nach einem Austritt gibt es keinen neuen. Mehr: [Dolibarr](../DOLIBARR.md).
+Apple Wallet eingerichtet, lädt **Zu Apple Wallet hinzufügen** am iPhone, iPad oder Mac (Safari) denselben Pass. Er ändert
+sich danach nicht von selbst: Ändert sich „Gültig bis“, die Karte einfach neu hinzufügen. Ein offener Beitrag lässt den Pass
+nicht ablaufen; ist ein Austritt eingetragen, zeigt Wallet ihn danach als abgelaufen, und es gibt keinen neuen. Mehr: [Dolibarr](../DOLIBARR.md).
 
 ### 3.10 Mitgliederverzeichnis und Profile
 

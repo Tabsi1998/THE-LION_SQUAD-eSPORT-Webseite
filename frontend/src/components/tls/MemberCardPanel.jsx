@@ -3,7 +3,7 @@ import { Download, QrCode, RefreshCw, Smartphone, Wallet, WifiOff } from "lucide
 import { toBlob } from "html-to-image";
 import { API, api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { refreshDelayMs, validUntilLine } from "@/lib/memberCard";
+import { hasAppleWallet, refreshDelayMs, validUntilLine } from "@/lib/memberCard";
 import { cardChanged, loadOfflineCard, saveOfflineCard, shareOrDownload, standLine, storeOfflineCardImage } from "@/lib/memberCardOffline";
 import { BrandedQRCode } from "@/components/tls/BrandedQRCode";
 import { MemberCardArt } from "@/components/tls/MemberCardArt";
@@ -14,8 +14,9 @@ import { MemberCardArt } from "@/components/tls/MemberCardArt";
 // geladene Karte mit „Stand“ und statt des Codes „Prüfcode braucht Netz“; das Bild liegt auch für die installierte Website
 // bereit. Abmelden löscht die gespeicherte Karte. Ist Google Wallet eingerichtet (#2692), legt „Zu Google Wallet hinzufügen“
 // den Pass an und öffnet Googles Speichern-Seite; der Pass trägt keinen Prüfcode, sondern verlinkt hierher. Ist Apple Wallet
-// eingerichtet (#3243), ist „Zu Apple Wallet hinzufügen“ ein einfacher Link auf die signierte .pkpass-Datei - Safari öffnet
-// sie direkt in Wallet, ein Download per Skript ginge dort nicht.
+// eingerichtet (#3243), zeigen iPhone, iPad und Mac „Zu Apple Wallet hinzufügen“: ein Link auf die signierte .pkpass-Datei -
+// Safari öffnet sie direkt in Wallet, ein Download per Skript ginge dort nicht. Vorher frischt ein Abruf über den api-Client
+// die Anmeldung auf, sonst zeigte Safari bei abgelaufenem Zugang eine rohe Fehlermeldung statt des Passes.
 
 const IMAGE_OPTIONS = { pixelRatio: 2, cacheBust: true };
 
@@ -116,6 +117,21 @@ export function MemberCardPanel() {
     }
   };
 
+  const appleWalletUrl = `${API}/account/member-card/apple-wallet`;
+  const addToAppleWallet = async (event) => {
+    event.preventDefault();
+    setWalletBusy(true);
+    setWalletError("");
+    try {
+      await api.get("/auth/me");
+      window.location.assign(appleWalletUrl);
+    } catch {
+      setWalletError("Apple Wallet ist gerade nicht erreichbar. Bitte später noch einmal.");
+    } finally {
+      setWalletBusy(false);
+    }
+  };
+
   const art = (props) => (
     <MemberCardArt name={shown.name} number={shown.member_number} since={shown.member_since} typeLabel={shown.type_label} validUntil={shown.valid_until} clubName={shown.club_name} {...props} />
   );
@@ -149,8 +165,8 @@ export function MemberCardPanel() {
                 <Wallet className="w-3.5 h-3.5" /> Zu Google Wallet hinzufügen
               </button>
             ) : null}
-            {!offline && card?.apple_wallet ? (
-              <a href={`${API}/account/member-card/apple-wallet`} data-testid="member-card-apple-wallet" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
+            {!offline && card?.apple_wallet && hasAppleWallet() ? (
+              <a href={appleWalletUrl} onClick={addToAppleWallet} aria-disabled={walletBusy || undefined} data-testid="member-card-apple-wallet" className="tls-btn tls-btn--secondary inline-flex items-center gap-2 px-4 py-2 rounded-sm tls-type-label">
                 <Wallet className="w-3.5 h-3.5" /> Zu Apple Wallet hinzufügen
               </a>
             ) : null}

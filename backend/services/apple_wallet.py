@@ -11,9 +11,10 @@ Fehlt etwas, passt das Zertifikat nicht zur Pass Type ID oder ist es abgelaufen,
 Staging-Stand (``OUTBOUND_DISABLED``) bleibt es wie Google Wallet aus.
 
 Der Pass ist statisch: kein ``webServiceURL``, keine Geräte-Registrierung, nichts wird gespeichert. Jeder Abruf baut ihn
-frisch aus der Karte; nach Austritt oder Sperre gibt die Website keinen mehr heraus. Ein schon gespeicherter Pass trägt
-„Gültig bis“ als ``expirationDate`` - danach zeigt Wallet ihn als abgelaufen. Laufende Änderungen auf dem Gerät brauchen
-den Update-Dienst (Stufe 2).
+frisch aus der Karte; nach Austritt oder Sperre gibt die Website keinen mehr heraus. Ist ein Austritt eingetragen, trägt der
+Pass dessen Tag als ``expirationDate`` - danach zeigt Wallet ihn als abgelaufen. „Bezahlt bis“ beendet die Karte nicht
+(ein fälliger Beitrag ist kein Austritt), also auch nicht den Pass. Ein schon gespeicherter Pass ohne Austrittstag bleibt
+nach Austritt oder Sperre im Wallet; ihn ungültig zu machen braucht den Update-Dienst (Stufe 2).
 
 Im Pass stehen dieselben Daten wie im Google-Pass: Verein, Name, Nummer, Art, gültig bis und der Weg zum Prüfcode. Kein
 Foto, keine E-Mail, kein Barcode (der Prüfcode gilt fünf Minuten, das kann ein statischer Pass nicht).
@@ -24,6 +25,7 @@ Aufbau nach Apples PassKit-Format: ZIP aus ``pass.json``, Bildern, ``manifest.js
 from __future__ import annotations
 
 import base64
+import functools
 import binascii
 import hashlib
 import io
@@ -38,6 +40,7 @@ from zoneinfo import ZoneInfo
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.serialization import pkcs7
 
 from database import get_db
@@ -46,7 +49,9 @@ from services.member_card import card_details
 logger = logging.getLogger(__name__)
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets" / "apple_wallet"
-WWDR_FILE = ASSETS / "AppleWWDRCAG4.pem"
+# Öffentliches Apple-WWDR-Zwischenzertifikat G4 (DER, von apple.com/certificateauthority, gültig bis 10.12.2030).
+# Als .cer, weil .gitignore alle *.pem ausschließt.
+WWDR_FILE = ASSETS / "AppleWWDRCAG4.cer"
 # Aus den Wallet-Bildern von #3205 (Löwe 660×660, Banner 1032×336) in Apples Größen gerechnet.
 IMAGES = ("icon.png", "icon@2x.png", "icon@3x.png", "logo.png", "logo@2x.png", "logo@3x.png", "strip.png", "strip@2x.png")
 CARD_PATH = "/einstellungen/mitgliedschaft#mitgliedskarte"
@@ -72,8 +77,9 @@ def _decode(raw: str) -> bytes | None:
         return None
 
 
+@functools.lru_cache(maxsize=1)
 def _wwdr() -> x509.Certificate:
-    return x509.load_pem_x509_certificate(WWDR_FILE.read_bytes())
+    return x509.load_der_x509_certificate(WWDR_FILE.read_bytes())
 
 
 def _uid(cert: x509.Certificate) -> str:
@@ -81,8 +87,14 @@ def _uid(cert: x509.Certificate) -> str:
     return str(values[0].value) if values else ""
 
 
-def _signer(raw: str, pass_type_id: str, *, now: datetime | None = None):
-    """(Zertifikat, Schlüssel) aus dem PEM - oder ``None`` mit einem Grund im Protokoll."""
+def _spki(public_key) -> bytes:
+    return public_key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+
+
+@functools.lru_cache(maxsize=4)
+def _load(raw: str, pass_type_id: str):
+    """(Zertifikat, Schlüssel) aus dem PEM - oder ``None`` mit einem Grund. Je Umgebungswert nur einmal gelesen, denn die
+    Karte fragt bei jedem Abruf, ob es den Knopf gibt."""
     data = _decode(raw)
     if data is None:
         return None, "APPLE_WALLET_CERTIFICATE ist weder PEM noch base64."
@@ -91,16 +103,33 @@ def _signer(raw: str, pass_type_id: str, *, now: datetime | None = None):
         key = serialization.load_pem_private_key(data, password=None)
     except (ValueError, TypeError):
         return None, "APPLE_WALLET_CERTIFICATE braucht Zertifikat und Schlüssel (ohne Kennwort) als PEM."
-    if cert.public_key().public_numbers() != key.public_key().public_numbers():
+    if not isinstance(key, (rsa.RSAPrivateKey, ec.EllipticCurvePrivateKey)):
+        return None, "Der Schlüssel in APPLE_WALLET_CERTIFICATE muss RSA oder EC sein."
+    if _spki(cert.public_key()) != _spki(key.public_key()):
         return None, "Zertifikat und Schlüssel in APPLE_WALLET_CERTIFICATE gehören nicht zusammen."
     if _uid(cert) != pass_type_id:
         return None, "Das Zertifikat gehört nicht zu APPLE_WALLET_PASS_TYPE_ID."
     if cert.issuer != _wwdr().subject:
         return None, "Das Zertifikat ist nicht vom Apple-WWDR-Zwischenzertifikat G4 ausgestellt."
+    return (cert, key), ""
+
+
+def _signer(raw: str, pass_type_id: str, *, now: datetime | None = None):
+    """Wie ``_load``, dazu die Laufzeit des Zertifikats - die prüft jeder Abruf, weil sie mit der Zeit abläuft."""
+    signer, reason = _load(raw, pass_type_id)
+    if signer is None:
+        return None, reason
+    cert = signer[0]
     moment = now or datetime.now(timezone.utc)
     if not cert.not_valid_before_utc <= moment <= cert.not_valid_after_utc:
         return None, "Das Pass-Zertifikat ist abgelaufen - im Developer-Portal erneuern."
-    return (cert, key), ""
+    return signer, ""
+
+
+@functools.lru_cache(maxsize=16)
+def _warn_once(reason: str) -> None:
+    """Ein Einrichtungsfehler steht einmal je Prozess im Protokoll, nicht bei jedem Abruf jedes Mitglieds."""
+    logger.warning(f"[apple_wallet] {reason} Apple Wallet bleibt aus.")
 
 
 def config():
@@ -111,11 +140,11 @@ def config():
     if not pass_type_id or not team_id or not raw or outbound_disabled():
         return None
     if not PASS_TYPE_ID.fullmatch(pass_type_id) or not TEAM_ID.fullmatch(team_id):
-        logger.warning("[apple_wallet] APPLE_WALLET_PASS_TYPE_ID oder APPLE_WALLET_TEAM_ID hat nicht die Form von Apple - Apple Wallet bleibt aus.")
+        _warn_once("APPLE_WALLET_PASS_TYPE_ID oder APPLE_WALLET_TEAM_ID hat nicht die Form von Apple -")
         return None
     signer, reason = _signer(raw, pass_type_id)
     if signer is None:
-        logger.warning(f"[apple_wallet] {reason} Apple Wallet bleibt aus.")
+        _warn_once(reason)
         return None
     return pass_type_id, team_id, signer[0], signer[1]
 
@@ -137,7 +166,7 @@ def _day(value: str | None) -> str:
 
 
 def _expiration(value: str | None) -> str | None:
-    """Ende des Wiener Tages „Gültig bis“ als ISO-Zeit - ab dann zeigt Wallet den Pass als abgelaufen."""
+    """Ende des Wiener Austrittstages als ISO-Zeit - ab dann zeigt Wallet den Pass als abgelaufen."""
     match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", str(value or "")[:10])
     if not match:
         return None
@@ -182,7 +211,7 @@ def pass_json(pass_type_id: str, team_id: str, user_id: str, card: dict) -> dict
             ],
         },
     }
-    expires = _expiration(card.get("valid_until"))
+    expires = _expiration(card.get("membership_ends"))   # nur ein Austritt, nie „bezahlt bis“
     if expires:
         body["expirationDate"] = expires
     return body
