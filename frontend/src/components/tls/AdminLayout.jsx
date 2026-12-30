@@ -211,7 +211,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/media": ["uploads", "dateien", "bilder"],
   "/admin/email-templates": ["email", "e-mail", "vorlagen", "templates", "betreff", "mail-text", "testmail"],
   "/admin/nav": ["menue", "navigation"],
-  "/admin/achievements": ["badges", "punkte", "level", "erfolge", "xp", "massenvergabe", "saison-mvp", "zeremonie", "prestige"],
+  "/admin/achievements": ["badges", "punkte", "level", "erfolge", "xp", "massenvergabe", "saison-mvp", "zeremonie", "prestige", "wochen-aufgaben"],
   "/admin/stickers": ["chat", "emoji", "fluent"],
   "/admin/was-ist-neu": ["update", "neuigkeiten", "neuerungen", "release", "version", "changelog"],
   "/admin/advent": ["advent", "adventkalender", "türchen", "tuerchen", "weihnachten", "verlosung", "gewinnspiel", "ziehung", "quiz", "kalender"],

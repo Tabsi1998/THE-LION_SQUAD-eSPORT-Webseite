@@ -1,4 +1,4 @@
-import { viennaDateTime } from "./vienna";
+import { formatWhen } from "./format";
 import type { LeagueCurrentRow } from "./leagueCurrent";
 
 // Team-Seite (#1191): dieselben Zeilen wie im Web (frontend/src/lib/teamPage.js) - Termine, letzte Spiele und der
@@ -47,8 +47,8 @@ export function recentLine(row?: TeamRecent | null): string {
 
 export function upcomingLine(row?: TeamUpcoming | null): string {
   const t = row?.tournament || {};
-  const when = t.start_date ? viennaDateTime(t.start_date, { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-  return [t.event_name, when ? when.replace(", ", " · ") : "", !t.event_name ? t.game_name : ""].filter(Boolean).join(" · ");
+  const when = formatWhen(t.start_date);
+  return [t.event_name, when, !t.event_name ? t.game_name : ""].filter(Boolean).join(" · ");
 }
 
 // Wappen-Kopf (#1347): Rollen in Alltagsworten unter den Gesichtern - wie im Web.

@@ -90,3 +90,48 @@ async def test_hint_needs_sign_in(flow):
     assert response.status_code == 401
     closing = await flow.post(f"{HINT}/close")
     assert closing.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_after_linking_a_one_time_confirmation(flow):
+    """Eben verknüpft (#2240): statt der Karte einmal die Bestätigung - weggeklickt ist sie weg, ohne 30-Tage-Pause."""
+    await _discord_ready(flow)
+    user = await flow.add_user()
+    flow.act_as(user)
+    await flow.db.platform_links.insert_one({"user_id": user["id"], "platform": "discord", "external_id": "123456789012345678", "handle": "paula"})
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"discord_link_confirm_pending": True}})
+    shown = await flow.get(HINT)
+    assert shown.json() == {"show": False, "confirm": True}
+
+    closed = await flow.post(f"{HINT}/close")
+    assert closed.json() == {"show": False}
+    stored = await flow.db.users.find_one({"id": user["id"]}, {"_id": 0})
+    assert "discord_link_confirm_pending" not in stored and "discord_link_hint_closed_at" not in stored
+    again = await flow.get(HINT)
+    assert again.json() == {"show": False}
+
+
+@pytest.mark.asyncio
+async def test_confirmation_waits_for_the_link_itself(flow):
+    """Steht die Markierung, fehlt aber die Verknüpfung (getrennt), gilt wieder die Karte."""
+    await _discord_ready(flow)
+    user = await flow.add_user()
+    flow.act_as(user)
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"discord_link_confirm_pending": True}})
+    shown = await flow.get(HINT)
+    assert shown.json() == {"show": True}
+
+
+@pytest.mark.asyncio
+async def test_close_with_stale_confirmation_still_pauses_the_card(flow):
+    """Markierung steht noch, Discord ist aber wieder getrennt: Ausblenden startet trotzdem die 30-Tage-Pause."""
+    await _discord_ready(flow)
+    user = await flow.add_user()
+    flow.act_as(user)
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"discord_link_confirm_pending": True}})
+    closed = await flow.post(HINT + "/close")
+    assert closed.json() == {"show": False}
+    stored = await flow.db.users.find_one({"id": user["id"]})
+    assert stored.get("discord_link_hint_closed_at") and "discord_link_confirm_pending" not in stored
+    again = await flow.get(HINT)
+    assert again.json() == {"show": False}

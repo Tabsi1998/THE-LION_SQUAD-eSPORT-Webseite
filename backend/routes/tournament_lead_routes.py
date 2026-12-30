@@ -21,7 +21,7 @@ from database import get_db
 from models import new_id, now_utc
 from routes.tournament_common import _ensure_tournament_unlocked, _resolve_tid, _serialized_tournament_write
 from routes.tournament_router import router
-from services import checkin_rules, tournament_onsite_fees
+from services import checkin_rules, station_checkin, tournament_onsite_fees
 from services.league_permissions import READ, require_no_conflict
 from services.match_forfeit import apply_forfeit
 from services.league_scope import is_league_staffel
@@ -212,6 +212,8 @@ class NoShowDecision(BaseModel):
     minutes: int = Field(default=5, ge=1, le=60)
     # Notausnahme des Superadmins bei Befangenheit (#2203).
     conflict_reason: str | None = Field(default=None, max_length=500)
+    # Selbst-Check-in (#1654): die Seite ist per QR angetreten, die Leitung sieht sie trotzdem nicht - nach Rückfrage.
+    despite_qr: bool = False
 
 
 def _parse(value) -> datetime | None:
@@ -300,6 +302,10 @@ async def decide_no_show(tid: str, match_id: str, body: NoShowDecision, me: dict
     if proposal.get("rule") == "check_in" and body.registration_id not in (proposal.get("missing_registration_ids") or []):
         # Kampflos verliert nur, wer nicht eingecheckt hat - nie die Seite, die da war.
         raise HTTPException(status_code=422, detail="Diese Seite hat eingecheckt. Kampflos verlieren kann nur die Seite ohne Check-in.")
+    qr_appeared = station_checkin.enabled(tournament) and body.registration_id in station_checkin.appeared_ids(match)
+    if qr_appeared and not body.despite_qr:
+        # Selbst-Check-in an der Station (#1654): ein Scan heißt meist „da“ - die Leitung entscheidet trotzdem, nur mit Rückfrage.
+        raise HTTPException(status_code=409, detail=station_checkin.DESPITE_QR_DETAIL)
     minutes = int(proposal.get("minutes") or 0)
     if proposal.get("rule") == "check_in":
         # Liga-Check-in (D.2, #1652): die Seite hat bis zum Ende des Fensters nicht eingecheckt - die Leitung entscheidet.
@@ -330,5 +336,6 @@ async def decide_no_show(tid: str, match_id: str, body: NoShowDecision, me: dict
             "no_show_proposal.decided_at": now.isoformat(),
         }})
     await _audit(db, "match.no_show.confirmed", match, me["id"],
-                 {"proposal_id": proposal.get("id"), "registration_id": body.registration_id})
+                 {"proposal_id": proposal.get("id"), "registration_id": body.registration_id,
+                  **({"despite_qr": True} if qr_appeared else {})})
     return {"ok": True, "match_id": match_id, "status": decided.get("status"), "idempotent_replay": False}

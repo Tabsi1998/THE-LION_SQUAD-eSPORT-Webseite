@@ -318,6 +318,16 @@ button.tls-bracket-row[aria-pressed="true"] { background-color: rgb(var(--tls-br
 .tls-bracket-canvas[data-more="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 /* Zeigen passiert oft: schnell ein- und ausblenden, nie träge. */
 .tls-bracket-canvas .tls-bracket-line[data-demand="1"] { transition-duration: var(--tls-motion-fast); }
+/* Breitbild (#1247): auf der Turnierbaum-Seite wachsen die Spalten ab 1920 px mit der Leinwand (232 bis 420 px), Schrift
+   und Bilder in den Karten werden eine Stufe größer. Darunter, auf Liga-Seiten und im TV bleibt alles bei 232 px. */
+@media (min-width: 1920px) {
+  .tls-bracket-wide .tls-bracket-canvas { container-type: inline-size; }
+  .tls-bracket-wide [data-bracket-cols] {
+    --tls-bracket-col: clamp(232px, calc((100cqw - var(--tls-bracket-gaps, 0) * 48px - 4px) / var(--tls-bracket-cols, 1)), 420px);
+  }
+  .tls-bracket-wide .tls-bracket-node { --tls-type-small-size: 1rem; --tls-type-label-size: 0.875rem; --tls-type-card-size: 1.375rem; }
+  .tls-bracket-wide .tls-bracket-node .tls-bracket-avatar { width: 1.75rem; height: 1.75rem; }
+}
 .tls-bracket-canvas .tls-bracket-line--stub { stroke: rgb(var(--tls-quiet-rgb) / 0.6); stroke-width: 1.5px; }
 .tls-bracket-canvas .tls-bracket-marker { fill: var(--tls-surface-0); stroke: rgb(var(--tls-quiet-rgb) / 0.75); stroke-width: 1.5px; transition: opacity var(--tls-motion-mid) var(--tls-ease), stroke var(--tls-motion-mid) var(--tls-ease); }
 .tls-bracket-canvas .tls-bracket-marker[data-path="off"] { opacity: 0.35; }
@@ -2314,16 +2324,30 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
 
 /* Dynamik-Block (#224, #225, #226): Skelette, Änderungs-Leuchten, Seiten-Einblenden.
    Alles endlich; mit „Bewegung reduzieren“ bleibt nur die Hervorhebung ohne Bewegung. */
-/* Laden im Vereinsstil (#1324): ein weicher Schimmer läuft über die Skelette statt Pulsieren. */
+/* Laden im Vereinsstil (#1324): ein weicher Schimmer läuft über die Skelette statt Pulsieren. Seit #1679 wandert ein
+   eigenes Band nur per transform - das läuft auf der Grafikkarte, ohne Neuzeichnen und ohne Layout. Langsam und zart. */
 .tls-skeleton {
-  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.07) 50%, transparent 70%);
-  background-size: 250% 100%;
-  background-repeat: no-repeat;
-  animation: tls-skeleton-shimmer 1.6s ease-in-out infinite;
+  position: relative;
+  overflow: hidden;
+}
+.tls-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.07) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: tls-skeleton-shimmer 2.2s ease-in-out infinite;
+  pointer-events: none;
 }
 @keyframes tls-skeleton-shimmer {
-  from { background-position: 150% 0; }
-  to { background-position: -50% 0; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+/* Der Inhalt ersetzt das Skelett weich (#1679): nur Deckkraft, kein Weg - so verschiebt sich nichts. */
+.tls-content-enter { animation: tls-content-enter var(--tls-motion-mid) var(--tls-ease) both; }
+@keyframes tls-content-enter {
+  from { opacity: 0.001; }
+  to { opacity: 1; }
 }
 /* Die dünne cyane Linie unter dem Kopf, solange eine Seite lädt (RouteProgress) - mit „Bewegung reduzieren“ steht sie
    still als ganze Linie. */
@@ -2406,7 +2430,8 @@ input.no-spin::-webkit-outer-spin-button, input.no-spin::-webkit-inner-spin-butt
   font-size: var(--tls-type-label-size); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tls-skeleton, .tls-page-enter, .tls-changed, .tls-changed-row { animation: none !important; }
+  .tls-skeleton, .tls-page-enter, .tls-content-enter, .tls-changed, .tls-changed-row { animation: none !important; }
+  .tls-skeleton::after { animation: none !important; display: none; }
   .tls-route-progress::before, .tls-start-splash__bar::before { animation: none !important; width: 100%; transform: none; }
   .tls-changed { box-shadow: 0 0 0 2px rgb(var(--tls-brand-rgb) / 0.6); }
   .tls-changed-row { background-color: rgb(var(--tls-brand-rgb) / 0.18); }

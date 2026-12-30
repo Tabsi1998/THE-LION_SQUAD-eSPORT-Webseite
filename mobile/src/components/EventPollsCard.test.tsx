@@ -191,3 +191,18 @@ test("mit Zugang aus dem Link: Abstimmen und Neuladen tragen ihn", async () => {
   await waitFor(() => expect(mockPut).toHaveBeenCalledWith("/events/e1/polls/p1/vote", { choices: ["salami"] }, { params: { access: "Zugang_Test-123" } }));
   await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/events/e1/polls", { params: { access: "Zugang_Test-123" } }));
 });
+
+test("Nachladen mit neuen Objekten lässt die angetippte Antwort stehen, eine neue eigene Stimme übernimmt sie", async () => {
+  const view = await render(<EventPollsCard eventId="e1" polls={[OPEN]} signedIn onSignIn={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId("event-poll-p1-option-funghi"));
+  // Live-Abstimmung (#1670): Alle paar Sekunden kommt der Stand neu - als neue Objekte mit derselben eigenen Stimme.
+  await view.rerender(<EventPollsCard eventId="e1" polls={[structuredClone(OPEN)]} signedIn onSignIn={jest.fn()} />);
+  await view.rerender(<EventPollsCard eventId="e1" polls={[structuredClone(OPEN)]} signedIn onSignIn={jest.fn()} />);
+  expect(screen.getByTestId("event-poll-p1-option-funghi").props.accessibilityState).toMatchObject({ checked: true });
+  expect(screen.getByTestId("event-poll-p1-submit").props.accessibilityState).toMatchObject({ disabled: false });
+  // Hat die Person inzwischen anderswo abgestimmt, zeigt die Karte diese Stimme.
+  const elsewhere = { ...OPEN, rights: [{ ...OPEN.rights[0], state: "used", choices: ["salami"] }] };
+  await view.rerender(<EventPollsCard eventId="e1" polls={[elsewhere]} signedIn onSignIn={jest.fn()} />);
+  expect(screen.getByTestId("event-poll-p1-option-salami").props.accessibilityState).toMatchObject({ checked: true });
+  expect(screen.getByTestId("event-poll-p1-option-funghi").props.accessibilityState).toMatchObject({ checked: false });
+});
