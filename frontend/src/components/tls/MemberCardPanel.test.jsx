@@ -124,18 +124,49 @@ test("Google Wallet (#2692): Knopf nur, wenn eingerichtet; er öffnet Googles Sp
   vi.unstubAllGlobals();
 });
 
-test("Apple Wallet (#3243): Knopf nur, wenn eingerichtet; er ist ein Link auf die .pkpass-Datei", async () => {
+test("Apple Wallet (#3243): Knopf nur, wenn eingerichtet und auf einem Apple-Gerät; er ist ein Link auf die .pkpass-Datei", async () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  const android = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
+  const agent = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(iphone);
   apiMock.get.mockResolvedValue({ data: card(5 * 60 * 1000) });
-  const { unmount } = render(<MemberCardPanel />);
+  let view = render(<MemberCardPanel />);
   await screen.findByTestId("member-card");
   expect(screen.queryByTestId("member-card-apple-wallet")).toBeNull();
-  unmount();
+  view.unmount();
 
   apiMock.get.mockResolvedValue({ data: { ...card(5 * 60 * 1000), apple_wallet: true } });
+  agent.mockReturnValue(android);
+  view = render(<MemberCardPanel />);
+  await screen.findByTestId("member-card");
+  expect(screen.queryByTestId("member-card-apple-wallet")).toBeNull();
+  view.unmount();
+
+  agent.mockReturnValue(iphone);
   render(<MemberCardPanel />);
   const link = await screen.findByTestId("member-card-apple-wallet");
   expect(link.tagName).toBe("A");
   expect(link).toHaveAttribute("href", "/api/account/member-card/apple-wallet");
   expect(link).toHaveTextContent("Zu Apple Wallet hinzufügen");
   expect(screen.queryByTestId("member-card-google-wallet")).toBeNull();
+  agent.mockRestore();
+});
+
+test("Apple Wallet (#3243): vor dem Öffnen frischt der api-Client die Anmeldung auf", async () => {
+  const agent = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Safari/605.1.15");
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  apiMock.get.mockResolvedValue({ data: { ...card(5 * 60 * 1000), apple_wallet: true } });
+  render(<MemberCardPanel />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByTestId("member-card-apple-wallet"));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith("/api/account/member-card/apple-wallet"));
+  expect(apiMock.get).toHaveBeenCalledWith("/auth/me");
+
+  assign.mockClear();
+  apiMock.get.mockRejectedValueOnce({ response: { status: 401 } });
+  await user.click(screen.getByTestId("member-card-apple-wallet"));
+  expect(await screen.findByTestId("member-card-google-wallet-error")).toHaveTextContent("Apple Wallet ist gerade nicht erreichbar");
+  expect(assign).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+  agent.mockRestore();
 });

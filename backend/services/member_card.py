@@ -79,6 +79,8 @@ async def card_details(user: dict, db=None) -> dict:
         "type_label": _type_label(membership),
         "member_since": membership.get("member_since"),
         "valid_until": _valid_until(membership),
+        # Nur ein eingetragener Austritt beendet die Karte; „bezahlt bis“ nicht (Apple-Pass: expirationDate, #3243).
+        "membership_ends": (membership.get("dolibarr") or {}).get("membership_ends") or None,
         "accent_color": brand_or_default(branding.get("primary_color"), "#FFD700"),
     }
 

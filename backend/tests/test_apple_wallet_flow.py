@@ -18,7 +18,7 @@ import pytest
 import pytest_asyncio
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
 from cryptography.hazmat.primitives.serialization import pkcs7
 from cryptography.x509.oid import NameOID
 
@@ -47,9 +47,9 @@ def ca():
     return key, name, _issue(key, name, key, name, ca=True)
 
 
-def _bundle(ca, uid=PASS_TYPE, *, days=365, start=None, other_key=False):
+def _bundle(ca, uid=PASS_TYPE, *, days=365, start=None, other_key=False, ed=False):
     ca_key, ca_name, _ = ca
-    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    key = ed25519.Ed25519PrivateKey.generate() if ed else rsa.generate_private_key(public_exponent=65537, key_size=2048)
     subject = x509.Name([x509.NameAttribute(NameOID.USER_ID, uid), x509.NameAttribute(NameOID.COMMON_NAME, f"Pass Type ID: {uid}")])
     cert = _issue(key, subject, ca_key, ca_name, days=days, start=start)
     if other_key:
@@ -120,6 +120,7 @@ def test_setup_needs_a_matching_valid_certificate(monkeypatch, ca, configured):
         "Schlüssel passt nicht": _bundle(ca, other_key=True),
         "kein PEM": base64.b64encode(b"kein zertifikat").decode(),
         "kein base64": "%%%",
+        "Ed25519 statt RSA oder EC": _bundle(ca, ed=True),
     }
     for reason, value in bad.items():
         monkeypatch.setenv("APPLE_WALLET_CERTIFICATE", value)
@@ -132,6 +133,16 @@ def test_setup_needs_a_matching_valid_certificate(monkeypatch, ca, configured):
     assert apple_wallet.enabled(), "PEM direkt geht auch"
 
 
+def test_a_broken_setup_is_logged_once_not_on_every_call(monkeypatch, configured, caplog):
+    apple_wallet._warn_once.cache_clear()
+    monkeypatch.setenv("APPLE_WALLET_CERTIFICATE", "%%%")
+    with caplog.at_level("WARNING", logger="services.apple_wallet"):
+        for _ in range(5):
+            assert not apple_wallet.enabled()
+    assert [r.getMessage() for r in caplog.records].count(
+        "[apple_wallet] APPLE_WALLET_CERTIFICATE ist weder PEM noch base64. Apple Wallet bleibt aus.") == 1
+
+
 def test_the_pass_shows_the_card_without_photo_email_or_code():
     card = {"status": "valid", "club_name": "THE LION SQUAD - eSPORTS", "base_url": "https://lionsquad.example", "name": "Paula B.",
             "member_number": "TLS-7", "type_label": "Ordentliches Mitglied", "valid_until": "2027-03-31", "accent_color": "#FFD700"}
@@ -142,12 +153,34 @@ def test_the_pass_shows_the_card_without_photo_email_or_code():
     assert body["storeCard"]["backFields"][0]["value"] == "https://lionsquad.example/einstellungen/mitgliedschaft#mitgliedskarte"
     for absent in ("barcode", "barcodes", "webServiceURL", "authenticationToken", "nfc"):
         assert absent not in body, absent
-    assert body["expirationDate"] == "2027-03-31T23:59:59+02:00", "Ende des Wiener Tages"
+    assert "expirationDate" not in body, "„bezahlt bis“ ist kein Austritt - der Pass läuft damit nicht ab"
     assert body["backgroundColor"] == "rgb(10, 10, 10)" and body["labelColor"] == "rgb(255, 215, 0)"
     assert body["sharingProhibited"] is True
+    leaving = apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1", {**card, "membership_ends": "2027-03-31"})
+    assert leaving["expirationDate"] == "2027-03-31T23:59:59+02:00", "Ende des Wiener Austrittstages"
     open_ended = apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1", {**card, "valid_until": None})
     assert "expirationDate" not in open_ended and open_ended["storeCard"]["secondaryFields"][1]["value"] == "unbefristet"
-    assert apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1", {**card, "valid_until": "2027-01-15"})["expirationDate"].endswith("+01:00")
+    winter = apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1", {**card, "membership_ends": "2027-01-15"})
+    assert winter["expirationDate"].endswith("+01:00")
+
+
+@pytest.mark.asyncio
+async def test_a_due_fee_keeps_the_pass_valid_and_only_leaving_sets_an_end(flow, configured):
+    """Bezahlt bis gestern, Beitrag noch offen: die Karte gilt, also läuft auch der Pass nicht ab (wie Google Wallet)."""
+    from services.member_card import card_details
+
+    paula = await member(flow)
+    await flow.db.memberships.update_one({"user_id": paula["id"]}, {"$set": {"dolibarr": {"paid_until": "2026-01-01"}}})
+    assert (await card_details(paula, flow.db))["status"] == "valid"
+    result = await apple_wallet.pkpass_for(paula, flow.db)
+    assert result["status"] == "ok"
+    body = json.loads(_open(result["data"])["pass.json"])
+    assert "expirationDate" not in body, "ein fälliger Beitrag macht den Pass nicht abgelaufen"
+
+    await flow.db.memberships.update_one({"user_id": paula["id"]}, {"$set": {
+        "dolibarr": {"paid_until": "2026-01-01", "membership_ends": "2099-06-30"}}})
+    body = json.loads(_open((await apple_wallet.pkpass_for(paula, flow.db))["data"])["pass.json"])
+    assert body["expirationDate"] == "2099-06-30T23:59:59+02:00", "ein eingetragener Austritt endet den Pass"
 
 
 @pytest.mark.asyncio
@@ -196,10 +229,12 @@ async def test_the_route_delivers_a_signed_pass_and_none_after_leaving(flow, con
 async def test_banned_guests_and_strangers_get_no_pass(flow, configured):
     paula = await member(flow)
     await flow.db.users.update_one({"id": paula["id"]}, {"$set": {"is_banned": True}})
-    flow.act_as(paula)
-    assert (await flow.get("/api/account/member-card/apple-wallet")).status_code in (403, 409), "gesperrt: kein Pass"
+    # Die Anmeldung lehnt beide Konten schon ab; der Dienst prüft es trotzdem selbst - hier direkt aufgerufen.
+    assert (await apple_wallet.pkpass_for(paula, flow.db)) == {"status": "none"}, "gesperrt: kein Pass"
     await flow.db.users.update_one({"id": paula["id"]}, {"$set": {"is_banned": False, "is_active": False}})
-    assert (await flow.get("/api/account/member-card/apple-wallet")).status_code in (403, 409), "deaktiviert: kein Pass"
+    assert (await apple_wallet.pkpass_for(paula, flow.db)) == {"status": "none"}, "deaktiviert: kein Pass"
+    await flow.db.users.update_one({"id": paula["id"]}, {"$set": {"is_active": True}})
+    assert (await apple_wallet.pkpass_for(paula, flow.db))["status"] == "ok", "wieder frei: Pass"
     gast = await flow.add_user(role="player", name="gast")
     flow.act_as(gast)
     assert (await flow.get("/api/account/member-card/apple-wallet")).status_code == 409
