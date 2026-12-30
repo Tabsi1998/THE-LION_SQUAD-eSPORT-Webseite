@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { api, errorMessage } from "../lib/api";
-import { viennaDateTime } from "../lib/vienna";
+import { formatAgo } from "../lib/format";
 import { colors, radius, typeScale } from "../theme";
 import { Card } from "./Card";
 import { Body, Muted } from "./Text";
@@ -84,7 +84,7 @@ export function HelperCallCard({ confirmCall = defaultConfirmCall }: { confirmCa
             <Body style={styles.strong}>{event.label}</Body>
             {event.source === "plan" ? <Muted style={styles.plan} testID={`helper-call-plan-${event.id}`}>Dienstplan</Muted> : null}
             <Muted testID={`helper-call-text-${event.id}`}>{event.text || (event.open_shifts?.length ? `Noch ${event.open_places} freie Plätze.` : "Alle Schichten sind besetzt.")}</Muted>
-            {event.last_call_at ? <Muted style={styles.small}>Zuletzt gerufen: {viennaDateTime(event.last_call_at, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</Muted> : null}
+            {event.last_call_at ? <Muted style={styles.small}>Zuletzt gerufen: {formatAgo(event.last_call_at)}</Muted> : null}
           </View>
           <Button
             compact

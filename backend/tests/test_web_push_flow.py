@@ -177,7 +177,8 @@ async def test_versand_nach_themen_und_kanal_browser(flow, keys, push_service):
     await subscribe(flow, browser, push_service)
 
     created = await create_user_notification(user["id"], "Check-in offen", "Bis 18:00 einchecken",
-                                             url="/tournaments/cup", kind="tournament_checkin", meta={"tournament_id": "t1"})
+                                             url="/tournaments/cup", kind="tournament_checkin",
+                                             meta={"tournament_id": "t1", "checkin_action": True})
     assert created["browser_sent_count"] == 1
     url, payload, headers = push_service["received"][0]
     assert url == browser.endpoint

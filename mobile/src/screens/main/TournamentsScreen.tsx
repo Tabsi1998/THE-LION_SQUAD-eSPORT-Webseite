@@ -21,14 +21,14 @@ import {
   LIST_MODE_KEY, buildCards, childSummary, listMode, mineState, ownLabel, playLabel,
   type GroupCard, type GroupFilter, type GroupKind, type GroupRow, type ListMode, type MineMap,
 } from "../../lib/eventGroups";
-import { formatEventType, formatTournamentDisplay, placeParts } from "../../lib/format";
+import { formatEventType, formatTournamentDisplay, formatWhen, placeParts } from "../../lib/format";
 import { isInternal } from "../../lib/memberArea";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { TournamentStackParamList } from "../../navigation/types";
 import { colors, kindColors, radius } from "../../theme";
 import type { ClubEvent, F1Challenge, Tournament } from "../../types";
-import { dayNoon, viennaDate, viennaDateTime, viennaDay, viennaTime } from "../../lib/vienna";
+import { dayNoon, viennaDate, viennaDay, viennaTime } from "../../lib/vienna";
 import { useAuth } from "../../auth/AuthContext";
 import { isGuestUser } from "../../live";
 import { navigateToUrl } from "../../navigation/rootNavigation";
@@ -502,7 +502,7 @@ function EntryCard({ entry, onOpen, opened, onToggle }: { entry: Entry; onOpen: 
 }
 
 function ChildRow({ item, row, onPress }: { item: HubItem; row: GroupRow<AnyDoc>; onPress: () => void }) {
-  const when = item.date ? viennaDateTime(item.date, { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "Termin folgt";
+  const when = formatWhen(item.date, { fallback: "Termin folgt" });
   const play = playLabel(row.kind, row.item as Tournament);
   return (
     <Pressable

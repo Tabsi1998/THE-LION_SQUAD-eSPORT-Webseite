@@ -1,6 +1,7 @@
 import type { CalendarItem, CalendarKind } from "./calendar";
 import { subscribeUrls } from "./calendar";
-import { asInstant, dayNoon, viennaDate, viennaDay, viennaTime } from "./vienna";
+import { formatRange, formatWhen } from "./format";
+import { asInstant, dayNoon, viennaDay } from "./vienna";
 
 // „Mein Kalender“ (#1788): die eigenen Termine ohne Abo. Welche es sind, rechnet der Server an einer Stelle
 // (GET /api/calendar/me = dieselbe Liste wie der persönliche Feed); hier nur, wie sie gruppiert und beschriftet werden -
@@ -185,18 +186,19 @@ export function kindLabel(item: Pick<MyCalendarItem, "kind" | "club_kind" | "mar
   return KIND_LABELS[item.kind] || "";
 }
 
-const DATE_SHORT: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" };
-
-/** Wann: „Sa., 24. Okt. · 18:00“, ganztägig „So., 25. Okt. · ganztägig“, mehrtägig „Sa., 24. Okt. – Mo., 26. Okt.“. */
-export function whenLabel(item: MyCalendarItem): string {
+/**
+ * Wann, wie spanLabel im Web (#1307): „Sa 24. Oktober · 18:00“ oder „heute 18:00“, ganztägig „So 25. Oktober ·
+ * ganztägig“, mehrtägig „Sa 24. – Mo 26. Oktober“.
+ */
+export function whenLabel(item: MyCalendarItem, now: Date = new Date()): string {
   const start = parse(item.start);
   if (!start) return "";
-  if (item.all_day) return `${viennaDate(item.day ? dayNoon(item.day) : start, DATE_SHORT)} · ganztägig`;
+  if (item.all_day) return `${formatRange(item.day ? dayNoon(item.day) : start, null, { now })} · ganztägig`;
   const end = parse(item.end);
   if (end && viennaDay(end) !== viennaDay(start) && end.getTime() - start.getTime() >= DAY_MS) {
-    return `${viennaDate(start, DATE_SHORT)} – ${viennaDate(end, DATE_SHORT)}`;
+    return formatRange(start, end, { now });
   }
-  return `${viennaDate(start, DATE_SHORT)} · ${viennaTime(start, { hour: "2-digit", minute: "2-digit" })}`;
+  return formatWhen(start, { now });
 }
 
 /** Für die Monatsansicht: die Tage eines Events teilen sich eine Kennung, damit sie ein Balken werden. */

@@ -14,8 +14,9 @@ test("letzte Spiele: Ergebnis mit Gegner, bei Durchgängen der Platz", () => {
 test("kommende Turniere: Event, Tag und Uhrzeit in Wien", () => {
   const line = upcomingLine({ registration_id: "r", tournament: { event_name: "Herbst-LAN", start_date: "2026-10-17T14:00:00Z" } });
   expect(line).toContain("Herbst-LAN");
-  expect(line).toContain("17.10.");
-  expect(line).toContain("16:00");
+  // Die eine Schreibweise (#1307): „Sa 17. Oktober · 16:00“ (das Jahr nur außerhalb von 2026).
+  expect(line).toContain("Sa 17. Oktober");
+  expect(line).toContain(" · 16:00");
   expect(INVITE_PARAM).toBe("einladung");
 });
 

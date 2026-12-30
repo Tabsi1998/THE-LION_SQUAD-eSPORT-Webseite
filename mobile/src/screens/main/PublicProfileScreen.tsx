@@ -561,7 +561,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
               title="Öffentliche Infos"
               rows={[
                 ["Mitglied seit", formatDate(shown.created_at)],
-                ["Geburtstag", shown.birth_date ? formatDate(shown.birth_date) : ""],
+                ["Geburtstag", shown.birth_date ? formatDate(shown.birth_date, { relative: false }) : ""],
                 ["Ort", [shown.city, shown.country].filter(Boolean).join(", ")],
                 ["Mitgliedschaft", membershipLabel(shown)],
               ]}

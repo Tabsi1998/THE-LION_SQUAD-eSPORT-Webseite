@@ -8,7 +8,7 @@ const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (value) => value || "" }));
 vi.mock("@/components/tls/PublicLayout", () => ({ PublicLayout: ({ children }) => <main>{children}</main> }));
 vi.mock("@/components/tls/Reveal", () => ({ Reveal: ({ children, className }) => <div className={className}>{children}</div> }));
-vi.mock("@/components/tls/LevelAvatarFrame", () => ({ LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrowns: () => ({}) }));
+vi.mock("@/components/tls/LevelAvatarFrame", async (importOriginal) => ({ ...(await importOriginal()), LevelAvatarFrame: ({ children }) => <div>{children}</div>, useCrowns: () => ({}) }));
 vi.mock("@/pages/user/profile/FriendsPanel", () => ({ FriendsPanel: () => null }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
@@ -66,4 +66,14 @@ test("erfolgreich ohne Treffer: „Keine Spieler gefunden.“", async () => {
   apiMock.get.mockImplementation((url) => Promise.resolve(url === "/membership/public" ? { data: [] } : page()));
   renderPage();
   expect(await screen.findByText("Keine Spieler gefunden.")).toBeInTheDocument();
+});
+
+test("Prestige am Namen (#2755): die Stufe aus achievement_level.prestige, ohne Prestige kein Zeichen", async () => {
+  apiMock.get.mockImplementation((url) => Promise.resolve(url === "/membership/public" ? { data: [] } : { data: { items: [
+    { id: "u-sternwolf", username: "sternwolf", display_name: "Sternwolf", achievement_level: { level: 12, prestige: 3 } },
+    { id: "u-neuling", username: "neuling", display_name: "Neuling", achievement_level: { level: 2, prestige: 0 } },
+  ], total: 2 } }));
+  renderPage();
+  expect(await screen.findByTestId("player-name-sternwolf")).toHaveAttribute("data-prestige", "3");
+  expect(screen.getByTestId("player-name-neuling")).not.toHaveAttribute("data-prestige");
 });

@@ -15,7 +15,7 @@ import { Body, Heading, Muted } from "../../components/Text";
 import { API_BASE_URL } from "../../config";
 import { canAdmit } from "../../lib/admission";
 import { api } from "../../lib/api";
-import { formatDate } from "../../lib/format";
+import { formatDate, formatMemberSince } from "../../lib/format";
 import {
   areaCard, boardContacts, feeAmount, feeBadge, feesStandLine, memberNews, tileNote,
   type AreaSummary, type BoardContact, type DolibarrView, type FeeBadge, type PublicFees,
@@ -41,7 +41,7 @@ type Props = NativeStackScreenProps<AppStackParamList, "VereinHub">;
 // Wer noch nicht Mitglied ist, landet auf der Beitrittsseite der Website (#340).
 export const JOIN_URL = `${API_BASE_URL}/membership/join`;
 
-type Membership = { member_number?: string | null; member_since?: string | null; member_status?: string | null; membership_type?: string | null } | null;
+type Membership = { member_number?: string | null; member_since?: string | null; member_since_precision?: string | null; member_status?: string | null; membership_type?: string | null } | null;
 // „Gerade in Steam“ (#584): nur Mitglieder mit verknüpftem Konto und Opt-in, nur der aktuelle Stand.
 type SteamPlayer = { user_id: string; username?: string | null; display_name?: string | null; avatar_url?: string | null; state: "playing" | "online"; state_text: string; game?: string | null };
 type SteamPresence = { available: boolean; stale?: boolean; online_count: number; players: SteamPlayer[]; me?: { linked?: boolean; opted_in?: boolean } };
@@ -233,7 +233,7 @@ export function VereinScreen({ navigation }: Props) {
             <View style={styles.greeting}>
               <Muted style={styles.memberEyebrow}>Mitgliederbereich</Muted>
               <Heading testID="verein-member-greeting">Hallo, {user?.display_name || user?.username}</Heading>
-              {membership?.member_since ? <Muted testID="verein-member-since">Mitglied seit {formatDate(membership.member_since)}</Muted> : null}
+              {membership?.member_since ? <Muted testID="verein-member-since">Mitglied seit {formatMemberSince(membership.member_since, membership.member_since_precision)}</Muted> : null}
               {badge ? <FeeBadgeView badge={badge} /> : null}
             </View>
             <View style={styles.tiles}>

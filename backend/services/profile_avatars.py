@@ -64,6 +64,7 @@ import os
 from collections.abc import Iterable
 
 from services.achievement_visibility import listed_accounts_query
+from services.xp_view import prestige_map
 
 # Präfix der Ersatzkennungen - so verwechselt sie niemand mit der Kennung eines Kontos.
 STAND_IN_PREFIX = "anon-"
@@ -153,7 +154,8 @@ def stand_in_id(scope: str, user_id: str) -> str:
     return f"{STAND_IN_PREFIX}{digest}"
 
 
-async def shown_authors(db, scope: str, user_ids: Iterable[str | None], viewer: dict | None, *, lead: bool) -> dict[str, dict]:
+async def shown_authors(db, scope: str, user_ids: Iterable[str | None], viewer: dict | None, *, lead: bool,
+                        with_prestige: bool = True) -> dict[str, dict]:
     """Kennung → Autor eines Gruppenchats, wie ``viewer`` ihn sieht (Turnier-Chat, #2700 Runde 5): Wer leitet (``lead``),
     sieht alle wie bisher, jede Person sich selbst ebenso; sonst ein gelistetes Profil wie bisher und alle anderen unter
     ``hidden_person_name`` - ohne Bild, ohne ``username`` und mit einer Ersatzkennung je ``scope`` (``tournament:<id>``)."""
@@ -166,12 +168,16 @@ async def shown_authors(db, scope: str, user_ids: Iterable[str | None], viewer: 
     own = (viewer or {}).get("id")
     open_ids = set(ids) if lead else await listed_accounts(db, ids) | ({own} & ids)
     names = await hidden_names(db, ids - open_ids)
+    # Prestige am Namen (#2755) nur bei offenem Profil - verborgene Personen bleiben ohne. Die Vorschau der Chatliste zeigt
+    # es nicht und spart sich mit ``with_prestige=False`` die Abfrage.
+    prestige = await prestige_map(db, open_ids) if with_prestige else {}
     out = {}
     for uid in ids:
         user = users.get(uid) or {}
         if uid in open_ids:
             out[uid] = {"id": uid, "username": user.get("username"), "avatar_url": avatars.get(uid),
-                        "display_name": user.get("display_name") or user.get("username") or "Benutzer"}
+                        "display_name": user.get("display_name") or user.get("username") or "Benutzer",
+                        **({"prestige": prestige.get(uid, 0)} if with_prestige else {})}
         else:
             out[uid] = {"id": stand_in_id(scope, uid), "username": None, "avatar_url": None,
                         "display_name": names.get(uid) or HIDDEN_PERSON_NAME}

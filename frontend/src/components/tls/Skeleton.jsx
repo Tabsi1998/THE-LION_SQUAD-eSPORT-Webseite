@@ -154,3 +154,28 @@ export function SkeletonDetailPage({ className = "", label = "Lade Seite", bare 
   if (bare) return <div className={`space-y-8 ${className}`} aria-hidden="true">{body}</div>;
   return <Busy label={label} className={`space-y-8 ${className}`} testId="skeleton-detail">{body}</Busy>;
 }
+
+const ratios = { video: "aspect-video", square: "aspect-square", wide: "aspect-[21/9]", portrait: "aspect-[3/4]" };
+
+/**
+ * Bild-Platzhalter (#1679): hält die Fläche des späteren Bildes über das Seitenverhältnis frei - kommt das Bild, springt
+ * nichts. `ratio`: video (16:9), square, wide (21:9) oder portrait (3:4).
+ */
+export function SkeletonImage({ ratio = "video", className = "", label = "Lade Bild" }) {
+  return (
+    <Busy label={label} className={className} testId="skeleton-image">
+      <Bone className={`w-full ${ratios[ratio] || ratios.video}`} />
+    </Busy>
+  );
+}
+
+/**
+ * Weicher Wechsel vom Skelett zum Inhalt (#1679): solange `loading`, steht das Skelett (`fallback`); danach blendet der
+ * Inhalt nur über die Deckkraft ein (`tls-content-enter`, mit „Bewegung reduzieren“ sofort). Fehler und Leerzustand
+ * gehören nicht hierher - die zeigt die Seite selbst (LoadState), damit Laden nie wie „nichts da“ aussieht. Ohne
+ * `loading` blendet er nur ein - für Seiten, die ihr Skelett schon vorher selbst zurückgeben (PublicProfilePage).
+ */
+export function SkeletonReveal({ loading = false, fallback = null, children, className = "", testId = "skeleton-reveal" }) {
+  if (loading) return fallback;
+  return <div className={`tls-content-enter ${className}`.trim()} data-testid={testId}>{children}</div>;
+}

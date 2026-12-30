@@ -75,7 +75,7 @@ test("Mitglied: oben Karte, Gruß und Beitrag, dann sechs Kacheln mit Zahlen und
   // Die Karte wie auf der Website (#1336): Name, Nummer, Art und gültig bis; daneben Gruß, „Mitglied seit“ und Beitrag.
   expect(screen.getByTestId("verein-member-card-art")).toHaveProp("accessibilityLabel", "Mitgliedskarte NeonFalke, Nr. TLS-0007 · seit 2023, Ordentliches Mitglied · gültig bis 31.12.2026");
   expect(screen.getByTestId("verein-member-greeting")).toHaveTextContent("Hallo, NeonFalke");
-  expect(screen.getByTestId("verein-member-since")).toHaveTextContent("Mitglied seit 01.03.2023");
+  expect(screen.getByTestId("verein-member-since")).toHaveTextContent("Mitglied seit Mi 1. März 2023");
   expect(screen.getByTestId("verein-member-fee")).toHaveTextContent("Beitrag bezahlt");
   expect(screen.queryByText("Für alle")).toBeNull();
   // Dieselben Zahlen wie im Mitgliederbereich der Website (#1257); ohne Offenes keine Zahl.
@@ -185,10 +185,12 @@ test("Symbole je Kanal, Unbekanntes als Link; Discord-Server-Zeile", () => {
 
 test("Mitglied ohne Mitgliederverwaltung: Gruß ohne Schild; ohne gültige Mitgliedschaft keine Karte", async () => {
   const original = responses["/membership/me"];
-  responses["/membership/me"] = { membership: { member_since: "2023-03-01", member_status: "pending" } };
+  responses["/membership/me"] = { membership: { member_since: "2023-01-01", member_since_precision: "year", member_status: "pending" } };
   try {
     await render(<VereinScreen navigation={navigation} route={route} />);
     await waitFor(() => expect(screen.getByTestId("verein-member-since")).toBeTruthy());
+    // Nur das Jahr ist bekannt: kein erfundener Tag (#1307).
+    expect(screen.getByTestId("verein-member-since")).toHaveTextContent("Mitglied seit 2023");
     expect(screen.getByTestId("verein-member-greeting")).toHaveTextContent("Hallo, NeonFalke");
     expect(screen.queryByTestId("verein-member-fee")).toBeNull();
     expect(screen.queryByTestId("verein-member-card")).toBeNull();
