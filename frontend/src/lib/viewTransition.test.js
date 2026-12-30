@@ -1,4 +1,4 @@
-import { backLink, clickTarget, isBackward, MORPH_NAME, morphKey, morphSource, navigateWithTransition, quietPath, routeCommitted, routeKey, takeTransitionShown, transitionPending, transitionsAvailable, waitForRoute } from "./viewTransition";
+import { clickTarget, isBackward, MORPH_NAME, morphSource, navigateWithTransition, quietPath, routeCommitted, routeKey, takeTransitionShown, transitionPending, transitionsAvailable, waitForRoute } from "./viewTransition";
 
 // Seitenwechsel (#1073): welcher Klick einen Übergang bekommt, wie lange der Browser auf die neue Seite wartet, und
 // dass ohne Übergangs-Funktion einfach navigiert wird.
@@ -138,19 +138,16 @@ test("isBackward: der Weg nach oben läuft rückwärts, die Startseite nicht", (
   expect(isBackward("/news", "/news")).toBe(false);
 });
 
-test("morphKey und backLink: Schlüssel am Link oder darin, Zurück ausdrücklich", () => {
-  const plain = click("/teams");
-  expect(morphKey(plain)).toBeNull();
-  expect(backLink(plain)).toBe(false);
-  const own = click("/u/leo", { attrs: { "data-vt-morph": "player-leo", "data-vt-back": "" } });
-  expect(morphKey(own)).toBe("player-leo");
-  expect(backLink(own)).toBe(true);
+test("morphSource: das geteilte Element ist der Link selbst oder steckt darin", () => {
+  expect(morphSource(click("/teams"))).toBeNull();
+  const own = click("/u/leo", { attrs: { "data-vt-morph": "player-leo" } });
+  expect(morphSource(own)).toBe(own.target.closest("a"));
   const inner = click("/tournaments/cup");
   const media = document.createElement("div");
   media.setAttribute("data-vt-morph", "tournament-cup");
   inner.target.closest("a").appendChild(media);
-  expect(morphKey(inner)).toBe("tournament-cup");
-  expect(morphKey(null)).toBeNull();
+  expect(morphSource(inner)).toBe(media);
+  expect(morphSource(null)).toBeNull();
 });
 
 test("navigateWithTransition: das geteilte Element wandert vom Link ins Ziel, danach ist alles aufgeräumt", async () => {

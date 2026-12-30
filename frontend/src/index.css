@@ -2581,7 +2581,7 @@ html.tls-vt .tls-header { view-transition-name: tls-header; }
 html.tls-vt .tls-bottom-nav { view-transition-name: tls-bottom-nav; }
 
 /* Flüssige Seitenübergänge (#1678): der neue Inhalt gleitet ein kurzes Stück herein, der alte ein Stück hinaus - nach
-   vorn von rechts, zurück (Weg nach oben, `data-vt-back`) von links. Nur Deckkraft und Verschiebung. Das geteilte
+   vorn von rechts, zurück (Weg nach oben) von links. Nur Deckkraft und Verschiebung. Das geteilte
    Element (`data-vt-morph`, lib/viewTransition.js) wächst mit der Bewegungs-Kurve von der Karte in den Kopf. Mit
    „Bewegung reduzieren“ läuft kein Übergang (nur das kurze Einblenden von .tls-route), --tls-motion-on hält still. */
 @keyframes tls-vt-out { to { opacity: 0; transform: translateX(calc(-12px * var(--tls-vt-dir, 1) * var(--tls-motion-on))); } }

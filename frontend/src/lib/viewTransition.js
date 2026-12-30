@@ -11,12 +11,16 @@
 // Geteilte Elemente (#1678): trägt der angeklickte Link ein Element mit `data-vt-morph="<schlüssel>"` und die neue
 // Seite eines mit demselben Schlüssel, wächst das eine ins andere (Karte → Turnierkopf, Spielerbild → Profilbild).
 // Fehlt das Ziel (Seite lädt noch), bleibt es beim Überblenden. Geht der Weg nach oben (/tournaments/x →
-// /tournaments) oder trägt der Link `data-vt-back`, läuft der Wechsel rückwärts. Ein neuer Klick mitten im
-// Übergang bricht den laufenden sauber ab (`skipTransition`): Namen und Klassen werden aufgeräumt.
+// /tournaments), läuft der Wechsel rückwärts. Ein neuer Klick mitten im Übergang bricht den laufenden sauber ab
+// (`skipTransition`): Namen und Klassen werden aufgeräumt.
 
 export const WAIT_MS = 400;
-/** So lange sucht der Übergang nach dem Ziel des geteilten Elements, wenn die neue Seite schon steht. */
-export const MORPH_WAIT_MS = 160;
+/**
+ * So lange sucht der Übergang nach dem Ziel des geteilten Elements, wenn die neue Seite schon steht. Turnier und Profil
+ * laden ihre Daten erst nach dem Wechsel - mit 160 ms kam der Kopf fast nie rechtzeitig. 400 ms wie WAIT_MS: so lange
+ * steht höchstens das alte Bild, dann bleibt es beim Überblenden.
+ */
+export const MORPH_WAIT_MS = WAIT_MS;
 export const MORPH_NAME = "tls-morph";
 const QUIET = /^\/(?:admin|display|setup|tv)(?:\/|$)/;
 
@@ -79,18 +83,6 @@ export function morphSource(event) {
   if (anchor.getAttribute("data-vt-morph")) return anchor;
   const inner = typeof anchor.querySelector === "function" ? anchor.querySelector("[data-vt-morph]") : null;
   return inner && inner.getAttribute("data-vt-morph") ? inner : null;
-}
-
-/** Schlüssel des geteilten Elements im angeklickten Link; null ohne. */
-export function morphKey(event) {
-  const node = morphSource(event);
-  return node ? node.getAttribute("data-vt-morph") : null;
-}
-
-/** Ausdrücklich als Zurück markierter Link (`data-vt-back`)? */
-export function backLink(event) {
-  const anchor = event && event.target && typeof event.target.closest === "function" ? event.target.closest("a[href]") : null;
-  return Boolean(anchor && anchor.hasAttribute("data-vt-back"));
 }
 
 function findMorph(doc, key, except = null) {

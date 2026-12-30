@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect } from "react";
 import { UNSAFE_NavigationContext, useLocation } from "react-router-dom";
 import { wrapNavigator } from "@/lib/wrapNavigator";
-import { backLink, clickTarget, isBackward, morphSource, navigateWithTransition, routeCommitted, routeKey, transitionsAvailable } from "@/lib/viewTransition";
+import { clickTarget, isBackward, morphSource, navigateWithTransition, routeCommitted, routeKey, transitionsAvailable } from "@/lib/viewTransition";
 
 // Seitenwechsel mit der eingebauten Übergangs-Funktion (#1073), siehe lib/viewTransition.js.
 //
@@ -33,7 +33,7 @@ export function ViewTransitions() {
             at: Date.now(),
             source,
             morph: source ? source.getAttribute("data-vt-morph") : null,
-            back: backLink(event) || isBackward(window.location.pathname, key),
+            back: isBackward(window.location.pathname, key),
           }
         : null;
     };
