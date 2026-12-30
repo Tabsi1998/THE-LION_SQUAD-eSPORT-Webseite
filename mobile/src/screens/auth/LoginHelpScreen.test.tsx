@@ -4,6 +4,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { WEB_BASE_URL } from "../../lib/siteUrls";
 import { LoginHelpScreen } from "./LoginHelpScreen";
 
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021). Der Ersatz reicht die Props durch, damit der Test die
+// Tastatur-Behandlung sieht.
+jest.mock("react-native-keyboard-controller", () => {
+  const { createElement } = jest.requireActual("react");
+  const { View } = jest.requireActual("react-native");
+  return { KeyboardAvoidingView: (props: object) => createElement(View, { ...props, testID: "keyboard-avoiding" }) };
+});
+
 // Passwort vergessen und Bestätigungs-Mail (#996): die App fordert die Mail über denselben Server-Weg an wie die Website.
 // Der Link in der Mail öffnet die Website; danach geht es zurück in die App zum Anmelden. Wer lieber gleich im Browser
 // weitermacht, kommt auf die vorhandene Seite der Website.
@@ -77,4 +85,11 @@ test("lieber im Browser: die vorhandenen Seiten der Website", async () => {
   await show("verification");
   await fireEvent.press(screen.getByTestId("login-help-browser"));
   expect(Linking.openURL).toHaveBeenCalledWith(`${WEB_BASE_URL}/verify-email`);
+});
+
+test("die Tastatur schiebt die Fläche auch unter Android hoch (#1021)", async () => {
+  await show("password");
+  const area = screen.getByTestId("keyboard-avoiding");
+  expect(area.props.behavior).toBe("padding");
+  expect(area.props.automaticOffset).toBe(true);
 });

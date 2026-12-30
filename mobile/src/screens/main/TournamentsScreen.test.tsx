@@ -225,6 +225,8 @@ test("ein Turnier der LAN steht aufklappbar in ihrer Karte und nicht noch einmal
   await fireEvent.press(toggle);
   expect(screen.getByTestId("event-child-tournament-t-rocket")).toBeTruthy();
   expect(screen.getByText("Rocket Cup")).toBeTruthy();
+  // Die eine Schreibweise (#1307), nicht mehr „So., 18.10., 14:00“.
+  expect(screen.getByText(/^So 18\. Oktober 2099 · 14:00/)).toBeTruthy();
   await fireEvent.press(screen.getByTestId("event-child-tournament-t-rocket"));
   expect((navigation as unknown as { navigate: jest.Mock }).navigate).toHaveBeenCalledWith("TournamentDetail", { id: "rocket-cup" });
   // Gäste: kein „Nur meine“, kein eigener Stand.

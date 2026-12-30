@@ -3,6 +3,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { Passkey } from "react-native-passkey";
 import { LoginScreen } from "./LoginScreen";
 
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021). Der Ersatz reicht die Props durch, damit der Test die
+// Tastatur-Behandlung sieht.
+jest.mock("react-native-keyboard-controller", () => {
+  const { createElement } = jest.requireActual("react");
+  const { View } = jest.requireActual("react-native");
+  return { KeyboardAvoidingView: (props: object) => createElement(View, { ...props, testID: "keyboard-avoiding" }) };
+});
+
 // Anmelden (#918, #919): kein „Live-Daten ansehen“ mehr - die App läuft ohne Konto. Einen Passkey bietet die Seite beim
 // Öffnen selbst an; ohne Passkey bleibt still das Formular, nach einem Abbruch gibt es einen kleinen Link. Nach der
 // Anmeldung geht es zurück, woher man kam.
@@ -253,4 +261,11 @@ test("Passkey unbekannt oder abgebrochen blockiert die Wege nicht", async () => 
   await waitFor(() => expect(screen.getByText("Passkey-Vorgang abgebrochen.")).toBeTruthy());
   await fireEvent.press(screen.getByText("Keine Bestätigungs-Mail bekommen?"));
   expect(navigation.navigate).toHaveBeenCalledWith("LoginHelp", { kind: "verification", email: "" });
+});
+
+test("die Tastatur schiebt die Fläche auch unter Android hoch (#1021)", async () => {
+  await render(<LoginScreen navigation={navigation} />);
+  const area = screen.getByTestId("keyboard-avoiding");
+  expect(area.props.behavior).toBe("padding");
+  expect(area.props.automaticOffset).toBe(true);
 });

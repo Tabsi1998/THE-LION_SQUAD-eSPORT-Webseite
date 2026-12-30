@@ -4,6 +4,9 @@ import * as Haptics from "expo-haptics";
 import * as reanimated from "react-native-reanimated";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { MemberJerseyNumber } from "./MemberJerseyNumber";
+import { useTestClock } from "../testClock";
+
+useTestClock();
 
 // Meine Nummer in der App (#2050, wie die Web-Karte aus #2034): einmal wählen mit Live-Prüfung und Bestätigung, danach
 // nur über einen Antrag. Geprüft wird per POST (die Nummer gehört nicht in die Adresse).
@@ -219,7 +222,7 @@ test("festgelegt: Nummer groß, Feld fehlt in Dolibarr als ruhiger Satz, Antrag 
   await render(<MemberJerseyNumber />);
   expect(await screen.findByTestId("jersey-number")).toHaveTextContent("7");
   expect(screen.getByTestId("jersey-number").props["data-fresh"]).toBeUndefined();
-  expect(screen.getByTestId("jersey-set-by")).toHaveTextContent(/Von dir gewählt am 26\.10\.2026/);
+  expect(screen.getByTestId("jersey-set-by")).toHaveTextContent(/Von dir gewählt am Mo 26\. Oktober/);
   expect(screen.getByTestId("jersey-sync")).toHaveTextContent(/gesichert/);
   expect(screen.getByTestId("jersey-requests")).toHaveTextContent(/Statt 5: Wunsch 7/);
   expect(screen.queryByTestId("jersey-input")).toBeNull();
@@ -233,7 +236,7 @@ test("festgelegt: Nummer groß, Feld fehlt in Dolibarr als ruhiger Satz, Antrag 
   await waitFor(() => expect(screen.getByTestId("jersey-request-send")).toBeEnabled());
   await fireEvent.press(screen.getByTestId("jersey-request-send"));
   await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/membership/me/jersey-number/requests", { wished: 6, reason: "Die 6 ist meine Glückszahl" }));
-  expect(await screen.findByTestId("jersey-open-request")).toHaveTextContent(/Statt 7: Wunsch 6, eingereicht am 26\.10\.2026/);
+  expect(await screen.findByTestId("jersey-open-request")).toHaveTextContent(/Statt 7: Wunsch 6, eingereicht am Mo 26\. Oktober/);
   expect(screen.getByTestId("jersey-notice")).toHaveTextContent("Antrag gesendet – der Vorstand meldet sich.");
   expect(screen.queryByTestId("jersey-ask")).toBeNull();
 });
@@ -257,7 +260,7 @@ test("Antrag ohne Wunsch: nur der Grund geht mit; Fehler des Servers stehen in d
 test("Antrag offen: der Satz steht da, kein zweiter Antrag", async () => {
   mockGet.mockResolvedValue({ data: { ...fixed, set_by: "board", open_request: { id: "r2", current: 7, wished: null, status: "received", received_at: "2026-10-20T09:00:00+00:00" } } });
   await render(<MemberJerseyNumber />);
-  expect(await screen.findByTestId("jersey-open-request")).toHaveTextContent(/Dein Antrag liegt beim Vorstand \(Statt 7: neu wählen, eingereicht am 20\.10\.2026\)/);
+  expect(await screen.findByTestId("jersey-open-request")).toHaveTextContent(/Dein Antrag liegt beim Vorstand \(Statt 7: neu wählen, eingereicht am Di 20\. Oktober\)/);
   expect(screen.getByTestId("jersey-set-by")).toHaveTextContent(/Vom Vorstand eingetragen/);
   expect(screen.queryByTestId("jersey-ask")).toBeNull();
 });

@@ -83,7 +83,8 @@ test.describe("Laden im Vereinsstil (#1324)", () => {
       const bar = document.querySelector("[data-testid='route-progress']");
       const skeleton = document.querySelector(".tls-skeleton");
       if (!bar || !skeleton) return null;
-      return { line: getComputedStyle(bar, "::before").animationName, skeleton: getComputedStyle(skeleton).animationName };
+      // Der Schimmer liegt seit #1679 auf dem Band ::after, nicht mehr auf dem Skelett selbst.
+      return { line: getComputedStyle(bar, "::before").animationName, skeleton: getComputedStyle(skeleton, "::after").animationName };
     });
     await expect.poll(styles).toEqual({ line: "none", skeleton: "none" });
   });

@@ -45,6 +45,26 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - Nur `transform`, `opacity` und Text bewegen. 60 Zeilen bleiben flüssig: `CountUp` schreibt die Zwischenstände
   direkt in den Text, ohne React-Durchlauf je Bild.
 
+## Laden ohne Springen (#1679)
+
+- Beim Laden steht ein Skelett in der Form des Inhalts, nie ein Kreisel: `components/tls/Skeleton.jsx` (`SkeletonLines`,
+  `SkeletonCards`, `SkeletonList`, `SkeletonTable`, `SkeletonImage`, `SkeletonDetailPage`) bzw. `PublicLoadingState` für
+  ganze Seiten; in der App `SkeletonList`/`SkeletonCard` aus `components/ListState.tsx`.
+- Höhen sind reserviert: Bilder über ihr Seitenverhältnis (`SkeletonImage ratio=…`), ganze Seiten mit mindestens einer
+  Bildschirmhöhe.
+- Der Schimmer ist ein Band, das nur per `transform` wandert (`.tls-skeleton::after`, App: `translateX` auf dem nativen
+  Treiber). Dafür trägt jedes `.tls-skeleton` `position: relative; overflow: hidden` – ein Skelett, das selbst absolut
+  sitzen soll, braucht einen Rahmen darum (das Skelett innen, `absolute` außen). Der Inhalt blendet nur über die Deckkraft ein (`SkeletonReveal` bzw. `.tls-content-enter`, App: `FadeIn`).
+  Mit „Bewegung reduzieren“ fehlt der Schimmer, der Inhalt steht sofort da.
+- Fehler und Leerzustand sind eigene Ansichten (`LoadState`, App: `ErrorState`/`EmptyState`) – das Skelett heißt nur
+  „lädt noch“. Wächter: `components/tls/Skeleton.reveal.test.jsx`, `mobile/src/components/ListState.test.tsx`.
+- Abnahme: `e2e/skeleton-reveal.spec.js` lädt Startseite, Turnier, Vereinsmitglied und Spielerprofil über eine langsame
+  Verbindung (1,5 s) bei 390 und 1440 px und misst den Layout-Sprung (CLS unter 0,05). Mit `SHOT_DIR=…` legt er je
+  Seite ein Bild vom Skelett und vom fertigen Inhalt ab.
+- Stand: Die Profilseiten nutzen `SkeletonReveal`, auch der Turnierweg und die Ehrungen im Profil laden als Skelett.
+  Offen (#1679 bleibt dafür offen): die übrigen Seiten mit „Lade …“ oder Kreisel, `SkeletonImage` auf echten Seiten und
+  in der App eigene Platzhalter für Zeile, Bild und Tabelle sowie das App-Profil.
+
 ## Wischleisten (`tls-swipe`)
 
 Jede waagrechte Wischfläche trägt `tls-swipe` statt `overflow-x-auto` (Wächter: `styles/swipe.test.js`):
@@ -236,6 +256,12 @@ Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeil
 - **Kein Springen** beim Seitenwechsel: alle Seiten teilen Kante und Rand. `scrollbar-gutter: stable` ist bewusst
   nicht gesetzt – mit offenem Dialog bliebe rechts ein 15 px breiter Streifen ohne Abdunkelung.
 - Die Verwaltung hat ihr eigenes Gerüst (`AdminLayout.jsx`) und bleibt.
+- **Breitbild (#1247):** nur Turnierbaum und Galerie werden ab 1920 px breiter, bis 2400 px (`min-[1920px]:max-w-[2400px]`);
+  Lesetexte, Listen und Tabellen bleiben im `tls-container`. Im Baum wachsen die Spalten mit der Leinwand
+  (`--tls-bracket-col`, 232 bis 420 px, `tls-bracket-wide` in `index.css`), Schrift und Bilder der Karten eine Stufe
+  größer; auf Liga-Seiten und im TV bleibt es bei 232 px. Galerie: Album 5 Spalten ab 1536 px, 6 ab 1920 px; Übersicht 6
+  ab 1920 px (`lib/gallerySizes.js` rechnet `sizes` mit). Darunter (1440 px) ändert sich nichts. Playwright:
+  `e2e/wide-screens.spec.js` (1440, 1920, 2560 px, Bildschirmfotos als Anhang).
 
 Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen
 aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhalt und Logo bei 768, 1440 und 2560 px,
@@ -249,7 +275,9 @@ aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Seri
 Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-Regeln, Event-Leitung und Shop im vollen
 Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
 Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
-und zählen im Wächter nicht. Offen in der Grundlinie: Kasse und Bestellung (eigener Auftrag, Zahlung).
+und zählen im Wächter nicht. Teil 5: Kasse und Bestellung links mit eigener Breite (`max-w-3xl`) – die Grundlinie
+ist damit leer, jeder neue mittige Schmal-Kasten schlägt an. Ihre Kante misst `e2e/shop-checkout.spec.js` (768, 1440
+und 2560 px, mit nachgestellter Anmeldung).
 
 ## Lesetext (#1308)
 
@@ -370,6 +398,13 @@ Jahr nur bei einem anderen Jahr, Nahes als „heute 18:00“ / „morgen 18:00�
   („Sa“), `formatOfficialDate` („23.05.2026“). `formatDateTime`/`formatDate` rufen `formatWhen`.
 - **Server** (`backend/services/date_text.py`): dieselben Hilfen; Mails, Discord, Teilen-Bilder, Kalender-Abo und
   gespeicherte Meldungen nehmen `format_moment` – die feste Form ohne heute/morgen, weil man sie später liest.
+- **App** (`mobile/src/lib/format.ts`): dieselben Hilfen wie die Website – `formatWhen`, `formatRange`, `formatAgo`,
+  `formatClock`, `formatOfficialDate`; `formatDateTime`/`formatDate` rufen `formatWhen` (Platzhalter „Noch offen“).
+  Benachrichtigungen, Helferruf und Feedback nehmen `formatAgo`, Rechnungen `formatOfficialDate`, „Mitglied seit“
+  `formatMemberSince` (nur Jahr bzw. Monat, wenn mehr nicht bekannt ist). Umgestellt sind auch Kalender, Chatliste,
+  Turnier-Hub, Teamseite, nächstes Ligaspiel, Spieltag und Prestige. **Noch mit eigener Form:** Liga (Team, Staffel,
+  Gesamtwertung, Startrechte, Check-in, Anmeldung, Strafen, Slots), Referenzen, Mitgliederbereich, Ehrungen, Serien,
+  Galerie, Tageswahl, Beiträge, Saisonpass, Osterjagd und das Kalender-Abo.
 - **Ohne heute/morgen** (`relative: false`): Sätze mit „am“/„vom“, Gedrucktes, Geteiltes. „· 18:00 Uhr“ gibt es nicht;
   nach der Uhrzeit allein bleibt „Uhr“ („Antreten bis 18:00 Uhr“).
 - **Amtlich „23.05.2026“** bleibt für Rechnungen, Urkunden, PDF-Listen, Mitgliedsausweis, Rechtstexte, Statuten und das

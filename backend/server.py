@@ -32,6 +32,7 @@ from routes.team_admin_routes import router as team_admin_router
 from routes.team_day_routes import router as team_day_router
 from routes.feedback_routes import router as feedback_router, admin_router as feedback_admin_router
 from routes.helper_call_routes import router as helper_call_router
+from routes.practice_routes import router as practice_router
 from routes.share_routes import router as share_router
 from routes.year_review_routes import admin_router as year_review_admin_router, router as year_review_router
 from routes.profile_record_routes import router as profile_record_router
@@ -182,6 +183,7 @@ from routes.sponsor_report_routes import router as sponsor_report_router
 from routes.news_report_routes import router as news_report_router
 from routes.sponsor_reach_routes import router as sponsor_reach_router
 from routes.club_stats_routes import router as club_stats_router
+from routes.mediadaten_routes import public_router as mediadaten_public_router
 from routes.mediadaten_routes import router as mediadaten_router
 from routes.club_year_routes import router as club_year_router, public_router as club_year_public_router
 from routes.search_routes import router as search_router
@@ -192,6 +194,7 @@ from routes.dsgvo_routes import dsgvo_router
 from routes.export_routes import pdf_router
 from routes.print_routes import print_router
 from routes.audit_routes import audit_router
+from routes.weekly_task_routes import router as weekly_task_router
 from services.image_variants import resolve_variant as resolve_image_variant
 from services import maintenance, ops_monitor, route_prefilter, share_image_cache, svg_logo
 from services.change_events import (
@@ -501,6 +504,7 @@ app.include_router(team_day_router)
 app.include_router(feedback_router)
 app.include_router(feedback_admin_router)
 app.include_router(helper_call_router)
+app.include_router(practice_router)
 app.include_router(share_router)
 app.include_router(year_review_router)
 app.include_router(year_review_admin_router)
@@ -681,11 +685,13 @@ app.include_router(news_report_router)
 app.include_router(sponsor_reach_router)  # Klicks auf Sponsor-Logos zählen (#1955)
 app.include_router(club_stats_router)  # Statistik-Übersicht der Verwaltung (#3090)
 app.include_router(mediadaten_router)  # Mediadaten-Blatt (#1956)
+app.include_router(mediadaten_public_router)  # Mediadaten-Blatt: öffentlicher Link mit Ablaufdatum
 app.include_router(club_year_router)  # Vereinsjahr in Zahlen für die Generalversammlung (#1959)
 app.include_router(club_year_public_router)
 app.include_router(search_router)
 app.include_router(penalty_router)
 app.include_router(penalty_admin_router)
+app.include_router(weekly_task_router)
 
 # Static uploads: only public media files are served directly. Documents are
 # streamed through visibility-aware /api/documents/{id}/download.
