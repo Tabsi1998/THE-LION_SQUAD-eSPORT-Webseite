@@ -107,8 +107,11 @@ test("Filter nach Art: nur vorkommende Arten, in fester Reihenfolge", () => {
   expect(kindLabel({ kind: "tournament" })).toBe("Turnier");
 });
 
-test("Wann: Wiener Uhr, ganztägig ohne Uhrzeit, mehrtägig als Spanne", () => {
-  expect(whenLabel(item("a", "2026-10-24T16:00:00Z"))).toMatch(/24\. Okt.* · 18:00$/);
-  expect(whenLabel(item("b", "2026-10-24T22:00:00+00:00", { all_day: true, day: "2026-10-25" }))).toMatch(/25\. Okt.* · ganztägig$/);
-  expect(whenLabel(item("c", "2026-10-24T08:00:00Z", { end: "2026-10-26T20:00:00Z" }))).toMatch(/24\. Okt.* – .*26\. Okt/);
+test("Wann: Wiener Uhr, ganztägig ohne Uhrzeit, mehrtägig als Spanne - die eine Form wie im Web (#1307)", () => {
+  const now = new Date("2026-10-20T10:00:00Z");
+  expect(whenLabel(item("a", "2026-10-24T16:00:00Z"), now)).toBe("Sa 24. Oktober · 18:00");
+  expect(whenLabel(item("b", "2026-10-24T22:00:00+00:00", { all_day: true, day: "2026-10-25" }), now)).toBe("So 25. Oktober · ganztägig");
+  expect(whenLabel(item("c", "2026-10-24T08:00:00Z", { end: "2026-10-26T20:00:00Z" }), now)).toBe("Sa 24. – Mo 26. Oktober");
+  expect(whenLabel(item("d", "2026-10-20T16:00:00Z"), now)).toBe("heute 18:00");
+  expect(whenLabel(item("e", "2027-01-09T17:00:00Z"), now)).toBe("Sa 9. Jänner 2027 · 18:00");
 });

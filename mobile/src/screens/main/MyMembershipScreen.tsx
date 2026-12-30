@@ -13,7 +13,7 @@ import { ApplicationStateCard, NumberVisibilityCard, SimpleExitCard } from "./My
 import { Screen } from "../../components/Screen";
 import { Body, Heading, Muted } from "../../components/Text";
 import { api, errorMessage } from "../../lib/api";
-import { formatDate, formatDateTime, formatOfficialDate } from "../../lib/format";
+import { formatDate, formatDateTime, formatMemberSince, formatOfficialDate } from "../../lib/format";
 import { areaCard, feeCard, formatMoney, linkPrompt, STATUS_LABELS, TYPE_LABELS, type AreaCard, type DolibarrView } from "../../lib/memberArea";
 import type { InvoiceList } from "../../lib/memberDocuments";
 import { canDeclareSimpleExit, type ExitRequest, type OwnApplication } from "../../lib/membershipOwn";
@@ -37,6 +37,7 @@ type MembershipMe = {
   membership?: {
     member_number?: string | null;
     member_since?: string | null;
+    member_since_precision?: string | null;
     member_status?: string | null;
     membership_type?: string | null;
     // Ohne Dolibarr (#2173 Teil 2, wie im Web #2125): Nummer öffentlich und die offene Austrittserklärung.
@@ -265,7 +266,7 @@ export function MyMembershipScreen({ navigation, route }: Props) {
           </View>
           <View style={styles.facts}>
             <Fact label="Mitgliedsnummer" value={view?.member_ref || membership?.member_number || "–"} mono />
-            <Fact label="Mitglied seit" value={membership?.member_since ? formatDate(membership.member_since) : "–"} />
+            <Fact label="Mitglied seit" value={formatMemberSince(membership?.member_since, membership?.member_since_precision)} />
           </View>
           {view?.functions?.length ? <Muted>Funktion: {view.functions.map((fn) => fn.label).filter(Boolean).join(", ")}</Muted> : null}
           <Pressable onPress={() => navigation.navigate("MemberCard")} accessibilityRole="button" testID="membership-card-link" style={({ pressed }) => [styles.inlineLink, pressed && styles.pressed]}>

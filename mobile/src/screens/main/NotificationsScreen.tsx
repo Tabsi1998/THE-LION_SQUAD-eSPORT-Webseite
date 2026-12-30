@@ -21,6 +21,12 @@ export function NotificationsScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<NotificationFilter>("all");
+  // „vor 12 Min.“ altert mit (#1307): bleibt die Liste offen, zeichnet sie sich jede Minute neu.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -51,7 +57,7 @@ export function NotificationsScreen({ navigation }: Props) {
     () => (filter === "unread" ? items.filter((item) => !item.read) : items),
     [filter, items]
   );
-  const latestLabel = items[0]?.created_at ? formatAgo(items[0].created_at) : "Keine Einträge";
+  const latestLabel = items[0]?.created_at ? formatAgo(items[0].created_at, { now }) : "Keine Einträge";
 
   return (
     <Screen padded={false}>
@@ -97,7 +103,7 @@ export function NotificationsScreen({ navigation }: Props) {
               {item.body ? <Body>{item.body}</Body> : null}
               <View style={styles.meta}>
                 {item.kind ? <Muted style={styles.kind}>{notificationKindLabel(item.kind, item.meta)}</Muted> : null}
-                {item.created_at ? <Muted>{formatAgo(item.created_at)}</Muted> : null}
+                {item.created_at ? <Muted>{formatAgo(item.created_at, { now })}</Muted> : null}
                 <Muted style={styles.openHint}>Öffnen</Muted>
               </View>
             </Card>

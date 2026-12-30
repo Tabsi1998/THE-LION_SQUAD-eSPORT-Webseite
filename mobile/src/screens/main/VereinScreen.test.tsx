@@ -185,10 +185,12 @@ test("Symbole je Kanal, Unbekanntes als Link; Discord-Server-Zeile", () => {
 
 test("Mitglied ohne Mitgliederverwaltung: Gruß ohne Schild; ohne gültige Mitgliedschaft keine Karte", async () => {
   const original = responses["/membership/me"];
-  responses["/membership/me"] = { membership: { member_since: "2023-03-01", member_status: "pending" } };
+  responses["/membership/me"] = { membership: { member_since: "2023-01-01", member_since_precision: "year", member_status: "pending" } };
   try {
     await render(<VereinScreen navigation={navigation} route={route} />);
     await waitFor(() => expect(screen.getByTestId("verein-member-since")).toBeTruthy());
+    // Nur das Jahr ist bekannt: kein erfundener Tag (#1307).
+    expect(screen.getByTestId("verein-member-since")).toHaveTextContent("Mitglied seit 2023");
     expect(screen.getByTestId("verein-member-greeting")).toHaveTextContent("Hallo, NeonFalke");
     expect(screen.queryByTestId("verein-member-fee")).toBeNull();
     expect(screen.queryByTestId("verein-member-card")).toBeNull();

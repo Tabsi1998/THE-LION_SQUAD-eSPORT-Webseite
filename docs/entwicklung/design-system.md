@@ -400,8 +400,11 @@ Jahr nur bei einem anderen Jahr, Nahes als „heute 18:00“ / „morgen 18:00�
   gespeicherte Meldungen nehmen `format_moment` – die feste Form ohne heute/morgen, weil man sie später liest.
 - **App** (`mobile/src/lib/format.ts`): dieselben Hilfen wie die Website – `formatWhen`, `formatRange`, `formatAgo`,
   `formatClock`, `formatOfficialDate`; `formatDateTime`/`formatDate` rufen `formatWhen` (Platzhalter „Noch offen“).
-  Benachrichtigungen nehmen `formatAgo`, Rechnungen `formatOfficialDate`. Eigene Formen einzelner Bildschirme (Liga,
-  Referenzen, Mitgliedschaft aus dem Vereinsmodul) ziehen nach und nach mit.
+  Benachrichtigungen, Helferruf und Feedback nehmen `formatAgo`, Rechnungen `formatOfficialDate`, „Mitglied seit“
+  `formatMemberSince` (nur Jahr bzw. Monat, wenn mehr nicht bekannt ist). Umgestellt sind auch Kalender, Chatliste,
+  Turnier-Hub, Teamseite, nächstes Ligaspiel, Spieltag und Prestige. **Noch mit eigener Form:** Liga (Team, Staffel,
+  Gesamtwertung, Startrechte, Check-in, Anmeldung, Strafen, Slots), Referenzen, Mitgliederbereich, Ehrungen, Serien,
+  Galerie, Tageswahl, Beiträge, Saisonpass, Osterjagd und das Kalender-Abo.
 - **Ohne heute/morgen** (`relative: false`): Sätze mit „am“/„vom“, Gedrucktes, Geteiltes. „· 18:00 Uhr“ gibt es nicht;
   nach der Uhrzeit allein bleibt „Uhr“ („Antreten bis 18:00 Uhr“).
 - **Amtlich „23.05.2026“** bleibt für Rechnungen, Urkunden, PDF-Listen, Mitgliedsausweis, Rechtstexte, Statuten und das

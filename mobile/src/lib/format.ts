@@ -118,6 +118,19 @@ export function formatAgo(value?: DateInput, { now = new Date(), fallback = "" }
   return formatWhen(date, { now: ref, time: false });
 }
 
+/**
+ * „Mitglied seit“ nach der bekannten Genauigkeit - wie formatMemberSince im Web (frontend/src/lib/api.js): nur das Jahr
+ * („2023“), Monat und Jahr („März 2023“), sonst der Tag („So 1. Jänner 2023“). Kein erfundener Wochentag.
+ */
+export function formatMemberSince(value?: string | null, precision?: string | null): string {
+  if (!value) return "–";
+  const day = missing(value) ? "" : viennaDay(isPureDay(value) ? dayNoon(value.trim()) : value);
+  if (!day) return String(value);
+  if (precision === "year") return day.slice(0, 4);
+  if (precision === "month") return viennaDate(dayNoon(day), { month: "long", year: "numeric" });
+  return formatWhen(value, { time: false });
+}
+
 // Die beiden alten Namen schreiben seit #1307 dieselbe Form wie formatWhen - wie im Web: formatDateTime
 // „Sa 23. Mai · 18:00“, formatDate nur den Tag („Sa 23. Mai“). Ohne Wert kommt der Platzhalter, ein unlesbarer Wert
 // bleibt, wie er ist. Für Sätze mit „am“ `relative: false`; amtliche Daten schreibt formatOfficialDate.

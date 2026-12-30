@@ -2,6 +2,7 @@ import {
   continuesMessageGroup,
   formatChatTime,
   formatEventType,
+  formatMemberSince,
   formatMembershipStatus,
   formatStatus,
   formatMembershipType,
@@ -181,4 +182,13 @@ test("Teammodus wie im Web: Einzelspieler oder Team", () => {
   expect(formatTeamMode("duo")).toBe("Team");
   expect(formatTeamMode("team")).toBe("Team");
   expect(formatTeamMode("mixed_mode")).toBe("mixed mode");
+});
+
+test("Mitglied seit: nur so genau, wie es bekannt ist - wie formatMemberSince im Web (#1307)", () => {
+  expect(formatMemberSince("2023-01-01", "year")).toBe("2023");
+  expect(formatMemberSince("2023-03-01", "month")).toBe("März 2023");
+  expect(formatMemberSince("2023-03-01", "day")).toBe("Mi 1. März 2023");
+  expect(formatMemberSince("2023-03-01")).toBe("Mi 1. März 2023");
+  expect(formatMemberSince("")).toBe("–");
+  expect(formatMemberSince("2023-02-30", "day")).toBe("2023-02-30");
 });

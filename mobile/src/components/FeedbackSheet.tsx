@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { api, errorMessage } from "../lib/api";
 import { feedbackTagPrompt, parseFeedbackTarget, STAR_LABELS, type FeedbackPrompt } from "../lib/feedback";
-import { viennaDate } from "../lib/vienna";
+import { formatAgo } from "../lib/format";
 import { useSeasonOverlay } from "../seasons/anchors";
 import { colors, radius, numeric, typeScale } from "../theme";
 import { Button } from "./Button";
@@ -68,7 +68,7 @@ export function FeedbackSheet({ target, onClose, onDone }: { target: string | nu
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={styles.top}>
               <View style={styles.flex}>
-                {prompt ? <Muted>{viennaDate(prompt.day, { weekday: "short", day: "2-digit", month: "2-digit" })}</Muted> : null}
+                {prompt ? <Muted>{formatAgo(prompt.day)}</Muted> : null}
                 <Heading style={styles.question}>{prompt?.question || (missing ? "Schon erledigt" : "Kurz bewerten")}</Heading>
                 <Muted>Das sieht nur der Verein – ohne deinen Namen. Es hilft beim nächsten Mal.</Muted>
               </View>
