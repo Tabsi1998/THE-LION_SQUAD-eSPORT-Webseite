@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Anmelden, Registrieren und „Hilfe beim Anmelden“ nutzen unter Android dieselbe Tastatur-Behandlung wie der Chat (`react-native-keyboard-controller`). Bisher wich die Fläche der Tastatur unter Android nicht aus, weil das randlose Fenster nicht kleiner wird – auf kleinen Handys oder mit großer Schrift konnten so Felder und der Knopf verdeckt werden. Der Nachweis am Emulator vorher und nachher steht noch aus, siehe Screenmatrix (#1021).
 - Mobile: Platzhalter beim Laden: Statt kurz zu pulsieren läuft ein zarter Schimmer langsam über die Karten, wie im Web. Die Karte steht dabei fest, nichts springt. Mit „Bewegung reduzieren“ gibt es keinen Schimmer. (#1679)
 - Mobile: Info → Sponsoren und Event-Sponsoren: Ein Tipp auf ein Sponsor-Logo öffnet die Website des Sponsors über die zählende Weiterleitung der Website – gezählt wird nur ein Tageszähler „LionsAPP“ je Sponsor, ohne IP und ohne Kennung. So sieht der Verein, wie oft Sponsoren aus der App besucht werden. (#1955)
 - Mobile: Einlass (Vorstand): Startet die Kamera nicht, etwa weil eine andere App sie belegt, steht „Die Kamera startet nicht“ mit „Kamera neu starten“ statt einer schwarzen Fläche, und die Mitgliedsnummer lässt weiter ein. Nach Hintergrund oder Tabwechsel versucht die App es von selbst neu. Die Geräteabnahme des Einlasses (Kamerarecht, Ausfall, schnelle Codes, Rücknahme, Sperre und Abmelden) steht jetzt im Smoke-Test. (#1020)
