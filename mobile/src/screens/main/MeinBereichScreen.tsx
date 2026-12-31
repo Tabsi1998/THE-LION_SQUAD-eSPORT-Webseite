@@ -209,7 +209,7 @@ function EigenerBereich() {
                 {schnellwege({ mitglied }).map((item) => (
                   <Press key={item.key} onPress={() => open(item.to)} accessibilityRole="button" style={styles.tile} testID={`mein-bereich-schnell-${item.key}`}>
                     <Ionicons name={SCHNELL_ICONS[item.key] || "ellipse-outline"} color={item.key === "loeschung" ? colors.muted : colors.cyan} size={22} />
-                    <Body style={styles.tileLabel}>{item.label}</Body>
+                    <Body style={styles.tileLabel} accessibilityLabel={item.label} android_hyphenationFrequency="normal">{item.kachel || item.label}</Body>
                   </Press>
                 ))}
               </StaggerIn>

@@ -80,9 +80,9 @@ export function WeeklyTasksCardView({ view }: { view: WeeklyTasksView }) {
   const fresh = justAwardedXp(view) > 0;
   return (
     <Card style={styles.card} testID="weekly-tasks">
-      <View style={styles.head}>
+      <View style={styles.head} testID="weekly-tasks-head">
         <Label style={styles.eyebrow}>Wochen-Aufgaben</Label>
-        <Muted>{weekRange(view.starts, view.ends)}</Muted>
+        <Muted style={styles.range} testID="weekly-tasks-range">{weekRange(view.starts, view.ends)}</Muted>
       </View>
       <Body testID="weekly-tasks-summary">{summaryLine(view)}</Body>
       {view.tasks.map((task) => (
@@ -142,7 +142,9 @@ export function WeeklyTasksCard({ onAwarded, reloadKey = 0 }: { onAwarded?: (xp:
 
 const styles = StyleSheet.create({
   card: { gap: 10 },
-  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 },
+  // Umbrechen statt hinausragen: über den Jahreswechsel ist der Zeitraum lang („Mo 28. Dezember 2026 – So 3. Jänner 2027“).
+  head: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: 8, rowGap: 2 },
+  range: { flexShrink: 1 },
   eyebrow: { color: colors.gold },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   ring: { width: RING_SIZE, height: RING_SIZE },

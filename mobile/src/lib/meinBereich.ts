@@ -68,12 +68,14 @@ export const VEREIN_SEITEN = [
 
 export const vereinPfad = (seite = "") => (seite ? `${BEREICH}/verein/${seite}` : `${BEREICH}/verein`);
 
-export type Schnellweg = { key: string; label: string; icon: IconName; to: string };
+/** `kachel`: der Text in der schmalen Kachel, mit weichem Trennstrich (U+00AD) in langen Wörtern - Android bricht dort
+ * mit Bindestrich um statt mitten im Wort („Wunschnumme|r“). `label` bleibt das ganze Wort für Vorlesen und Tests. */
+export type Schnellweg = { key: string; label: string; kachel?: string; icon: IconName; to: string };
 
 /** „Häufig gebraucht“ (Abnahme #2059): dieselben fünf Wege wie im Web - Wunschnummer und Anschrift nur für Mitglieder. */
 export function schnellwege({ mitglied = false }: { mitglied?: boolean } = {}): Schnellweg[] {
   const alle: Array<Schnellweg | false> = [
-    mitglied && { key: "nummer", label: "Wunschnummer", icon: "keypad-outline", to: `${BEREICH}/mitgliedschaft#nummer` },
+    mitglied && { key: "nummer", label: "Wunschnummer", kachel: "Wunsch\u00ADnummer", icon: "keypad-outline", to: `${BEREICH}/mitgliedschaft#nummer` },
     mitglied && { key: "anschrift", label: "Anschrift ändern", icon: "location-outline", to: `${BEREICH}/mitgliedschaft#meine-daten` },
     { key: "rechnungen", label: "Rechnungen", icon: "receipt-outline", to: `${BEREICH}/rechnungen` },
     // Das Passwort ändert die Website - in der App führt der Weg zur Zeile in Konto & Sicherheit, die dorthin öffnet.
