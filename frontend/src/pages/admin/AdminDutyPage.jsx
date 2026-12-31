@@ -52,6 +52,12 @@ export default function AdminDutyPage() {
       <div className="mb-6">
         <span className="tls-type-label text-brand">Deine Arbeit</span>
         <h1 className="tls-type-title mt-1" data-testid="duty-heading"><ShortCaps>Mein Dienst</ShortCaps></h1>
+        {/* Übungsmodus (#1685): den Turniertag an Testspielern üben - ohne echte Daten. */}
+        <p className="mt-2 tls-type-small text-white/70">
+          Neu am Turniertag?{" "}
+          <Link to="/turniertag/uebung" className="underline hover:text-white" data-testid="duty-practice">Im Übungsturnier üben</Link>
+          {" "}– ohne echte Daten, jederzeit auf Anfang.
+        </p>
       </div>
 
       {failed && !data && (

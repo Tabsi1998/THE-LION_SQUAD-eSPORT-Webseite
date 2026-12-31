@@ -406,6 +406,11 @@ async def init_indexes():
     await db.mail_digest_runs.create_index("id", unique=True)
     await db.mail_digest_runs.create_index([("user_id", 1), ("period", 1)], unique=True, name="user_period")
     await db.mail_digest_runs.create_index([("status", 1), ("claimed_at", 1)])
+    # Erinnerung am Tag vorher (#1676): je Person und Termin ein Merker - gesucht nach Termin und Person, gelöscht mit dem Konto.
+    # Nach dem Event braucht ihn niemand mehr: ``expires_at`` liegt 14 Tage nach Beginn.
+    await db.event_day_before_sent.create_index([("key", 1), ("user_id", 1)])
+    await db.event_day_before_sent.create_index("user_id")
+    await db.event_day_before_sent.create_index("expires_at", expireAfterSeconds=0)
     await db.mobile_push_tokens.create_index("token", unique=True)
     # App-Releases (#250): ein Eintrag je Build.
     await db.app_releases.create_index("build", unique=True)
@@ -430,6 +435,12 @@ async def init_indexes():
     await db.discord_moderation_log.create_index("id", unique=True)
     await db.discord_moderation_log.create_index([("user_id", 1), ("created_at", -1)])
     await db.discord_moderation_log.create_index("expires_at", expireAfterSeconds=0)
+    # Discord-Aufrufe über Prozesse (#1803, services/discord_relay.py): der Leader holt den ältesten offenen Auftrag;
+    # erledigte löscht MongoDB nach zehn Minuten.
+    await db.discord_bot_calls.create_index([("status", 1), ("created_at", 1)])
+    await db.discord_bot_calls.create_index("expires_at", expireAfterSeconds=0)
+    # Discord-Vormerkungen aus anderen Prozessen (#1803, services/discord_marks.py); vergessene nach einem Tag weg.
+    await db.discord_refresh_marks.create_index("expires_at", expireAfterSeconds=0)
     await db.direct_messages.create_index("id", unique=True)
     await db.direct_messages.create_index([("sender_id", 1), ("recipient_id", 1), ("created_at", -1)])
     await db.direct_messages.create_index([("recipient_id", 1), ("read_at", 1), ("created_at", -1)])
@@ -592,6 +603,8 @@ async def init_indexes():
     await db.documents.create_index("id", unique=True)
     # Papierkram (#615): das erste Öffnen je Person und Dokument.
     await db.document_opens.create_index([("user_id", 1), ("doc_id", 1)], unique=True)
+    # Übungsmodus für Helfer (#1685): genau ein Übungsturnier je Konto, auch wenn zwei Tabs es gleichzeitig anlegen.
+    await db.practice_drills.create_index("user_id", unique=True)
     await db.documents.create_index("category")
     await db.documents.create_index([("pinned", -1), ("order_index", 1)])
     # Season points (Phase 7)

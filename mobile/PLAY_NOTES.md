@@ -12,6 +12,20 @@ Regeln:
 - Höchstens 500 Zeichen inklusive Zeilenumbrüchen (Grenze von Google Play).
 - Kurz und für Mitglieder verständlich: was sie in der App merken, keine Issue-Nummern, keine Technik.
 
+## 1.9.1
+
+Neu in 1.9.1:
+• Sticker und GIFs der Tastatur im Chat
+• Daten wie „Sa 23. Mai · 18:00“, Nahes als „heute“ und „morgen“
+• Turnier vor Ort: wer jetzt und als Nächstes spielt
+• Fast Lap vor Ort mit großem Ziffernblock
+• Wochen-Aufgaben mit Extra-XP für den Löwen-Rang
+• Selbst-Check-in per QR-Code an der Station
+• „Jetzt einchecken“ direkt aus der Benachrichtigung
+• Live-Abstimmung am Event-Abend
+• Deine Anfragen und Tickets in den Einstellungen
+• Haken und Vibration beim Speichern
+
 ## 1.9.0
 
 Neu in 1.9.0:

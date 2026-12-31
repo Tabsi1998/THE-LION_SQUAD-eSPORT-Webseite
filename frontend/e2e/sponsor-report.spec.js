@@ -172,5 +172,26 @@ for (const [label, width, height] of WIDTHS) {
       await expect(sheet.getByTestId("sponsor-report-status")).toContainText("letztes PDF");
       await expect(sheet.getByTestId("sponsor-report-tab-dirty-leistungen")).toHaveCount(0);
     });
+
+    // QR-Codes (#1955): die Karte zeigt den fertigen Link mit Quelle „qr“, der lange Link bricht um statt seitlich zu laufen;
+    // ein archivierter Sponsor hat keinen.
+    test("Link für QR-Codes auf der Karte, ohne seitliches Scrollen", async ({ page }) => {
+      await mockApi(page, []);
+      const archived = { ...SPONSOR, id: "s-alt", name: "Altfirma KG", is_active: false, effective_status: "archived", link: "https://altfirma.example" };
+      await page.route((url) => url.pathname === "/api/sponsors/admin", (route) => route.fulfill({ status: 200, contentType: "application/json",
+        body: JSON.stringify([{ ...SPONSOR, link: "https://www.musterbau-mit-einem-recht-langen-namen.example/sponsoring" }, archived]) }));
+      await page.goto("/admin/sponsors");
+      const qr = page.getByTestId("sponsor-qr-link-s-gold");
+      await expect(qr).toContainText("Link für QR-Codes");
+      await expect(qr).toContainText(/https?:\/\/\S+\/api\/sponsors\/s-gold\/besuch\?quelle=qr/);
+      await expect(page.getByTestId("sponsor-card-s-alt")).toBeVisible();
+      await expect(page.getByTestId("sponsor-qr-link-s-alt")).toHaveCount(0);
+      const card = await page.getByTestId("sponsor-card-s-gold").boundingBox();
+      const box = await qr.boundingBox();
+      expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width + 1);
+      expect(await overflow(page)).toBeLessThanOrEqual(2);
+      await qr.scrollIntoViewIfNeeded();
+      await shot(page, `sponsor-qr-link-${width}`);
+    });
   });
 }

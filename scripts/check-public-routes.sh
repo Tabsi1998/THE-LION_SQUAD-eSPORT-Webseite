@@ -223,6 +223,13 @@ for path in /elements/blockquote/ /product/demo /portfolio/demo /tag/demo /categ
 done
 
 expect_redirect "/esports?view=live" "https://lionsquad.at/esports?view=live" "www.lionsquad.at" "308"
+# Android prüft App-Links auch für www und folgt keiner Weiterleitung (#1018): die Datei kommt dort direkt.
+www_links_status="$(request_headers "/.well-known/assetlinks.json" "www.lionsquad.at" | awk 'NR == 1 { print $2 }')"
+test "$www_links_status" = "200" || {
+  printf 'Expected 200 for assetlinks.json on www.lionsquad.at, received %s\n' "$www_links_status" >&2
+  exit 1
+}
+expect_redirect "/.well-known/apple-app-site-association" "https://lionsquad.at/.well-known/apple-app-site-association" "www.lionsquad.at" "308"
 expect_nonce_csp
 expect_share_image_rules
 expect_rules_heavy_rules

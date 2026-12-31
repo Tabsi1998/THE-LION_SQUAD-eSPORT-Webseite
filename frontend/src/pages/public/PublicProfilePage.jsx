@@ -7,6 +7,8 @@ import { useAuth } from "@/context/AuthContext";
 import { formatLinkedAt } from "@/lib/platformLinks";
 import { PlatformIcon as SocialIcon, platformMeta as socialMeta } from "@/lib/platformBrand";
 import { PublicLayout } from "@/components/tls/PublicLayout";
+import { PublicLoadingState } from "@/components/tls/PublicLoadingState";
+import { SkeletonReveal } from "@/components/tls/Skeleton";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { AchievementGroupsView } from "@/components/tls/AchievementGroups";
 import { PublicSeasonFinds } from "@/components/tls/PublicSeasonFinds";
@@ -405,7 +407,8 @@ export default function PublicProfilePage() {
   // Banner, Titel und Embleme wählen (#2425): eine Wahl nach der anderen - ein Doppelklick schickt nichts doppelt.
   const { submitting: choosing, submitOnce: chooseOnce } = useSubmissionGuard();
 
-  if (loading) return <PublicLayout><div className="p-20 text-center font-display tracking-widest text-quiet">LADE PROFIL …</div></PublicLayout>;
+  // Skelett in der Form der Seite statt „LADE PROFIL …“ (#1679) - die Fläche bleibt frei, nichts springt.
+  if (loading) return <PublicLayout><PublicLoadingState label="Lade Profil" /></PublicLayout>;
   // Das eigene Profil ist privat (oder „So sehen dich andere“ zeigt nichts): der Kasten bleibt, dazu der Weg zur Einstellung.
   if (!profile && user && (user.username || "").toLowerCase() === String(username || "").toLowerCase()) {
     return (
@@ -587,6 +590,8 @@ export default function PublicProfilePage() {
         />
       )}
 
+      {/* Nach dem Skelett blendet die Seite weich ein (#1679) - nur Deckkraft, nichts verschiebt sich. */}
+      <SkeletonReveal testId="profile-content">
       {/* Kopf: Banner, Avatar darüber, Name, Pillen, Aktionen, Level und verknüpfte Konten, Zahlen */}
       <header className="border-b border-white/10" data-testid="profile-hero">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
@@ -620,7 +625,7 @@ export default function PublicProfilePage() {
           {/* Der Kopf ragt in den Banner. Er nimmt dort keine Klicks an, damit die Auszeichnung im Banner bedienbar bleibt
               (#1454); Name und Knöpfe schon. */}
           <div ref={tiltRef} className="tls-tilt pointer-events-none relative -mt-14 sm:-mt-16 lg:-mt-20 flex flex-col md:flex-row md:flex-wrap xl:flex-nowrap md:items-end gap-4 md:gap-6" data-testid="profile-tilt">
-            <div className="tls-tilt__deep shrink-0">
+            <div className="tls-tilt__deep shrink-0" data-vt-morph={`player-${String(profile.username || "").toLowerCase()}`}>
               <LevelAvatarFrame level={level.level} prestige={level.prestige} crown={crown} size="profile" testId="profile-avatar-frame">
                 {profile.avatar_url ? (
                   <img src={resolveMediaUrl(profile.avatar_url)} alt={displayName} className="w-full h-full object-cover" />
@@ -860,6 +865,7 @@ export default function PublicProfilePage() {
             <aside className="space-y-4 min-w-0" data-testid="profile-sidebar">
               {showTwitchChannel && <TwitchChannelCard channel={twitchChannel} url={twitchUrl} stats={s} />}
               {(accounts.socials.length > 0 || accounts.games.length > 0) && <AccountsCard groups={accounts} />}
+              <GameRanksCard ranks={profile.game_ranks} />
               <AboutCard profile={profile} joinedDate={joinedDate} />
               {/* Bilanz gegen Gegner (#1193): die fünf häufigsten - öffentlich nur Gegner mit öffentlichem Profil. */}
               <RecordCard username={profile.username} publicView={!ownMode} />
@@ -1030,6 +1036,7 @@ export default function PublicProfilePage() {
           </div>
         )}
       </div>
+      </SkeletonReveal>
     </PublicLayout>
   );
 }
@@ -1283,6 +1290,38 @@ function SetupCard({ profile }) {
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+// Spiel-Ränge aus den Rangfragen (#2243): was die Person am Discord-Server als Rang gewählt hat - mit dem Rang-Emoji
+// des Servers als Emblem (die obersten zwei Ränge animiert). Fehlt das Emoji, steht der Rang ohne Bild da.
+export function GameRanksCard({ ranks }) {
+  const rows = Array.isArray(ranks) ? ranks.filter((row) => row && row.game && row.rank) : [];
+  if (!rows.length) return null;
+  return (
+    <section className="border border-white/10 rounded-sm bg-[#121212] p-4" data-testid="public-profile-game-ranks">
+      <h2 className="tls-type-section flex items-center gap-2">
+        <Award className="w-4 h-4 text-brand" /> Spiel-Ränge
+      </h2>
+      <div className="mt-3 grid gap-2">
+        {rows.map((row) => (
+          <div key={row.code} className="flex items-center gap-3 border border-white/10 bg-[#0A0A0A] rounded-sm px-3 py-2 min-w-0" data-testid={`profile-game-rank-${row.code}`}>
+            {row.emblem_url ? (
+              <img src={row.emblem_url} alt="" width={32} height={32} loading="lazy" className="w-8 h-8 object-contain shrink-0" data-testid={`profile-game-rank-${row.code}-emblem`} />
+            ) : (
+              <span className="w-8 h-8 rounded-sm border border-white/10 flex items-center justify-center shrink-0 text-quiet" aria-hidden="true">
+                <Gamepad2 className="w-4 h-4" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <div className="tls-type-label text-quiet">{row.game}</div>
+              <div className={`font-bold tls-wrap ${row.top ? "text-honor" : ""}`}>{row.rank}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 tls-type-small text-quiet">Selbst gewählt am Discord-Server.</p>
     </section>
   );
 }

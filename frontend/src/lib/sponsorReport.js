@@ -157,7 +157,7 @@ export function durationText(seconds) {
 
 const SOURCE_LABELS = {
   home: "Startseite", footer: "Fußzeile", "sponsors-page": "Sponsorenseite", former: "Sponsorenseite (ehemalig)", event: "Event-Seiten",
-  banner: "Hauptsponsor-Banner", tv: "TV-Ansicht", other: "Sonstige",
+  banner: "Hauptsponsor-Banner", tv: "TV-Ansicht", app: "LionsAPP", qr: "QR-Code", other: "Sonstige",
 };
 
 /** Klicks nach Stelle für die Verwaltung: „Startseite 30 · Fußzeile 12“, die meisten zuerst. */
