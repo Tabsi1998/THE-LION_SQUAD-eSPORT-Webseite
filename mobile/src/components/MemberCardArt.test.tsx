@@ -1,5 +1,5 @@
 import React from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { cardNumberLine, MemberCardArt, validLine } from "./MemberCardArt";
 
@@ -28,4 +28,16 @@ test("Hilfsfunktionen", () => {
   expect(cardNumberLine(null, null)).toBe("");
   expect(validLine("2026-12-31")).toBe("gültig bis 31.12.2026");
   expect(validLine("")).toBe("");
+});
+
+test("Nummer und Art wachsen nicht mit der Zeilenhöhe des Fließtexts in den Chip", async () => {
+  await render(<MemberCardArt name="Mitglied Abnahme" number="ABN-0001" since="2025-01-01" typeLabel="Ordentliches Mitglied" />);
+  const number = screen.getByTestId("member-card-art-number");
+  expect(number.props.numberOfLines).toBe(1);
+  expect(number.props.adjustsFontSizeToFit).toBe(true);
+  // Vor dem Messen rechnet die Karte mit 320 breit: 3,5 und 4,6 Hundertstel statt der 24 des Fließtexts.
+  const style = StyleSheet.flatten(number.props.style);
+  expect(style.fontSize).toBeCloseTo(11.2);
+  expect(style.lineHeight).toBeCloseTo(14.72);
+  expect(StyleSheet.flatten(screen.getByTestId("member-card-art-meta").props.style).lineHeight).toBeCloseTo(12.48);
 });

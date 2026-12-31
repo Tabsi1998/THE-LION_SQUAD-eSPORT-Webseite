@@ -84,8 +84,12 @@ export function MemberCardArt({ name, number, since, typeLabel, validUntil, club
           </View>
           <View style={[styles.body, { left: 6 * unit, right: 34 * unit, bottom: 6 * unit }]}>
             <Body style={[styles.name, { fontSize: 6.2 * unit, lineHeight: 7 * unit }]} numberOfLines={2} testID={`${testID}-name`}>{name}</Body>
-            {numberLine ? <Body style={[styles.number, { fontSize: 3.5 * unit }]}>{numberLine}</Body> : null}
-            {meta ? <Muted style={[styles.meta, { fontSize: 2.9 * unit }]}>{meta}</Muted> : null}
+            {/* Zeilenhöhe mit der Karte, nicht die des Fließtexts (24): sonst wächst der Block von unten in den Chip, sobald
+                „Nr. … · seit …“ umbricht. Die Nummer bleibt in einer Zeile und wird dafür höchstens etwas kleiner. */}
+            {numberLine ? (
+              <Body style={[styles.number, { fontSize: 3.5 * unit, lineHeight: 4.6 * unit }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} testID={`${testID}-number`}>{numberLine}</Body>
+            ) : null}
+            {meta ? <Muted style={[styles.meta, { fontSize: 2.9 * unit, lineHeight: 3.9 * unit }]} numberOfLines={2} testID={`${testID}-meta`}>{meta}</Muted> : null}
           </View>
           {!reduce ? (
             <Animated.View pointerEvents="none" style={[styles.shine, { width: 40 * unit, transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-60 * unit, 160 * unit] }) }, { skewX: "-18deg" }] }]} testID={`${testID}-shine`} />
