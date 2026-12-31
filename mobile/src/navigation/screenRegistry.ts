@@ -27,6 +27,7 @@ import { MemberMeetingsScreen } from "../screens/main/MemberMeetingsScreen";
 import { MyInvoicesScreen } from "../screens/main/MyInvoicesScreen";
 import { MyMembershipScreen } from "../screens/main/MyMembershipScreen";
 import { MyPrizesScreen } from "../screens/main/MyPrizesScreen";
+import { MyLeaguesScreen } from "../screens/main/MyLeaguesScreen";
 import { MyRequestsScreen } from "../screens/main/MyRequestsScreen";
 import { NewsDetailScreen } from "../screens/main/NewsDetailScreen";
 import { NewsScreen } from "../screens/main/NewsScreen";
@@ -91,6 +92,7 @@ export const DETAIL_SCREENS: Record<DetailScreenName, Screen> = {
   EasterHunt: EasterHuntScreen,
   MyInvoices: MyInvoicesScreen,
   MyPrizes: MyPrizesScreen,
+  MyLeagues: MyLeaguesScreen,
   MyRequests: MyRequestsScreen,
   MyMembership: MyMembershipScreen,
   MemberDocuments: MemberDocumentsScreen,

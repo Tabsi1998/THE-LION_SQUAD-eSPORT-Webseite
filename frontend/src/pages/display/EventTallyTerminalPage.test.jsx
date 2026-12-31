@@ -191,3 +191,60 @@ test("Bestand (#2655): ab 5 „Nur noch X“, bei 0 der Stempel „Ausverkauft�
   expect(screen.queryByTestId("tally-terminal-drink-stamp-d4")).toBeNull();
   expect(screen.getByTestId("tally-terminal-drink-d4")).not.toBeDisabled();
 });
+
+const CASH = { key: "user:u2", name: "Paula", balance_cents: 550, overpaid_cents: 0, last_payment: null };
+const auth = { params: { key: "geheim" } };
+function answer(cash = CASH) {
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/cash") ? cash : url.includes("/guests/") ? { key: "user:u2", name: "Paula", last_mark: null } : VIEW }));
+}
+
+test("Geld einwerfen: erst dann steht da, was offen ist; passend oder mehr, danach zurücknehmen", async () => {
+  answer();
+  apiMock.post.mockResolvedValueOnce({ data: { payment: { id: "p1", cents: 2000 }, guest: { name: "Paula" }, balance_cents: 0, overpaid_cents: 1450 } }).mockResolvedValueOnce({ data: { ok: true } });
+  show();
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u2"));
+  expect(screen.queryByText(/Offen:/)).toBeNull();
+  fireEvent.click(await screen.findByTestId("tally-terminal-cash-open"));
+  expect(await screen.findByTestId("tally-terminal-cash-state")).toHaveTextContent("Offen: 5,50 €");
+  expect(screen.getByTestId("tally-terminal-pay-exact")).toHaveTextContent("5,50 €");
+  fireEvent.click(screen.getByTestId("tally-terminal-pay-2000"));
+  expect(await screen.findByTestId("tally-terminal-confirm-text")).toHaveTextContent("20,00 € von Paula");
+  expect(screen.getByTestId("tally-terminal-balance")).toHaveTextContent("Guthaben: 14,50 €");
+  expect(apiMock.post).toHaveBeenCalledWith("/events/e1/tally/terminal/payments", { guest_key: "user:u2", cents: 2000, tap_id: expect.any(String) }, auth);
+  fireEvent.click(screen.getByTestId("tally-terminal-undo"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenLastCalledWith("/events/e1/tally/terminal/payments/p1/revoke", { guest_key: "user:u2" }, auth));
+  expect(await screen.findByTestId("tally-terminal-confirm-detail")).toHaveTextContent("nimm das Geld wieder heraus");
+});
+
+test("eigener Betrag; bei einer Störung trägt der zweite Versuch dieselbe Kennung", async () => {
+  answer({ ...CASH, balance_cents: 0 });
+  apiMock.post.mockRejectedValueOnce({ response: { status: 502, data: {} } }).mockResolvedValueOnce({ data: { payment: { id: "p1", cents: 750 }, balance_cents: 0, overpaid_cents: 750 } });
+  show();
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u2"));
+  fireEvent.click(await screen.findByTestId("tally-terminal-cash-open"));
+  expect(await screen.findByTestId("tally-terminal-cash-state")).toHaveTextContent("Alles bezahlt");
+  expect(screen.queryByTestId("tally-terminal-pay-exact")).toBeNull();
+  expect(screen.getByTestId("tally-terminal-pay-own-pay")).toBeDisabled();
+  fireEvent.change(screen.getByTestId("tally-terminal-pay-own"), { target: { value: "7,50" } });
+  fireEvent.click(screen.getByTestId("tally-terminal-pay-own-pay"));
+  expect(await screen.findByTestId("tally-terminal-message")).toHaveTextContent("noch einmal");
+  fireEvent.click(screen.getByTestId("tally-terminal-pay-own-pay"));
+  await screen.findByTestId("tally-terminal-confirm");
+  expect(apiMock.post.mock.calls[1][1]).toEqual(apiMock.post.mock.calls[0][1]);
+});
+
+test("nach dem Getränk gleich zahlen; wer weggeht, lässt keine Summe stehen", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  answer();
+  apiMock.post.mockResolvedValue({ data: { mark: { id: "m1", drink_name: "Bier", price_cents: 350 }, guest: { name: "Paula" }, total_cents: 550, balance_cents: 550, overpaid_cents: 0 } });
+  show();
+  fireEvent.click(await screen.findByTestId("tally-terminal-guest-user:u2"));
+  fireEvent.click(screen.getByTestId("tally-terminal-drink-d1"));
+  fireEvent.click(await screen.findByTestId("tally-terminal-pay-now"));
+  expect(await screen.findByTestId("tally-terminal-cash")).toBeInTheDocument();
+  await act(async () => { vi.advanceTimersByTime(6000); });
+  expect(screen.getByTestId("tally-terminal-cash")).toBeInTheDocument();
+  await act(async () => { vi.advanceTimersByTime(55000); });
+  expect(screen.queryByTestId("tally-terminal-cash")).toBeNull();
+  expect(screen.getByTestId("tally-terminal-guest-user:u1")).toBeInTheDocument();
+});

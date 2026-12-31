@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.173.0 (31.12.2026)
+
+### Neu
+
+* **app:** Spiel-Plaketten in der App wie auf der Website (#3277)
+* Discord-Aufrufe und Vormerkungen an den Leader-Prozess weiterreichen (#3291)
+* Strichliste – Geld selbst in die Kassa werfen und am Terminal oder Handy eintragen (#3317)
+
+### Fehlerbehebungen
+
+* Strichliste – Kassieren im Event-Formular speichert das Event nicht mehr mit (#3317)
+
 ## 1.172.0 (31.12.2026)
 
 ### Neu
