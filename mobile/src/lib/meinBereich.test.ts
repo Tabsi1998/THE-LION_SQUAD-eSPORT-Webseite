@@ -44,6 +44,7 @@ test("die Gruppen des Webs stehen gleich in frontend/src/lib/meinBereich.js", ()
 test("Häufig gebraucht: Wunschnummer, Anschrift, Rechnungen, Passwort, Konto löschen - die ersten zwei nur für Mitglieder", () => {
   expect(schnellwege(MITGLIED).map((item) => item.label)).toEqual(["Wunschnummer", "Anschrift ändern", "Rechnungen", "Passwort ändern", "Konto löschen"]);
   expect(schnellwege().map((item) => item.key)).toEqual(["rechnungen", "passwort", "loeschung"]);
+  expect(schnellwege(MITGLIED).map((item) => item.kachel || item.label)).toEqual(["Wunsch\u00ADnummer", "Anschrift ändern", "Rechnungen", "Passwort ändern", "Konto löschen"]);
   // Jeder Weg hat einen Screen in der App - dieselben Adressen wie im Web.
   for (const item of schnellwege(MITGLIED)) expect([item.key, targetFromUrl(item.to)]).toEqual([item.key, expect.objectContaining({ kind: expect.any(String) })]);
   expect(targetFromUrl(schnellwege(MITGLIED)[0].to)).toEqual({ kind: "detail", screen: "MyMembership", params: { ziel: "nummer" } });
