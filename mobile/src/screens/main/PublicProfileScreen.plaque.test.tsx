@@ -3,7 +3,7 @@ import { configure, fireEvent, render, screen, within } from "@testing-library/r
 
 // Die Plakette neben einem Namen ist Schmuck und für Vorleseprogramme versteckt - der Test sucht sie trotzdem.
 configure({ defaultIncludeHiddenElements: true });
-import { TournamentTab } from "./PublicProfileScreen";
+import { openTournaments, TournamentTab } from "./PublicProfileScreen";
 
 // Spiel-Plakette (#1317, Web: PublicProfilePage.jsx): im Profil steht das Spiel eines Turniers als Plakette mit Namen in
 // einer Pille - der Name wie `gameLabel` im Web, mit dem Hauptspiel bei einer Fassung. Ohne Spiel bleibt der Name als Text.
@@ -50,4 +50,11 @@ test("eine Fassung trägt den Namen des Hauptspiels wie im Web; ohne Spiel bleib
   expect(screen.getByTestId("profile-tournament-game-t-ed").props.accessibilityLabel).toBe("EA FC 26: Pro Clubs");
   expect(screen.queryByTestId("profile-tournament-game-t-alt")).toBeNull();
   expect(screen.getByText("Tetris")).toBeTruthy();
+});
+
+test("Weitere Teilnahmen: was schon als Referenz steht, kommt nicht doppelt - wie im Web", () => {
+  // Referenzen zeigen auf Slug oder ID; der Rest bleibt mit Plakette darunter stehen.
+  const rest = openTournaments(ITEMS, [{ target_id: "mk-cup" }, { target_id: "t-alt" }, { target_id: null }]);
+  expect(rest.map((item) => item.id)).toEqual(["t-ed"]);
+  expect(openTournaments(undefined, [])).toEqual([]);
 });

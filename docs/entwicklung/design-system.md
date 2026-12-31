@@ -214,7 +214,7 @@ daneben. Die Logik steht in `lib/gamePlaque.js`.
   Profil, Dashboard, News, „Was wir spielen“).
 - Erreicht Weiß auf der Farbe keine 4,5 : 1, schreibt die Plakette dunkel – die Verwaltung sagt das beim Wählen.
 - App: `mobile/src/components/GamePlaque.tsx` (`GamePlaque`, `GamePlaquePill`) mit derselben Form; die Logik steht in
-  `mobile/src/lib/gamePlaque.ts`. Eingesetzt in Turnier- und Eventliste, „Mein Kalender“, Home und Profil. Dieselben
+  `mobile/src/lib/gamePlaque.ts`. Eingesetzt in Turnier- und Eventliste, „Mein Kalender“, Home und Profil (Pille bei „Weitere Teilnahmen“). Dieselben
   festen Werte (Ersatzfarben, Größen, Plaketten) stehen in `mobile/src/lib/gamePlaque.test.ts` und
   `frontend/src/lib/gamePlaque.parity.test.js` – ändert sich die Rechnung auf einer Seite, wird der Test der anderen rot.
 - In der App steht das Kürzel in der Systemschrift (fett 800), nicht in Outfit: die App lädt Outfit nicht. Den Namen in

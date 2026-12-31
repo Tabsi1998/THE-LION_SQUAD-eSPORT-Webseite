@@ -438,6 +438,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
   }
 
   const references = Array.isArray(shown.references?.items) ? shown.references?.items || [] : [];
+  const moreTournaments = openTournaments(shown.tournaments, references);
   const featuredAward = ownMode && own?.featuredAward !== undefined ? own.featuredAward : shown.featured_award || null;
   const featuredTitle = ownMode && own?.featuredTitle !== undefined ? own.featuredTitle : shown.featured_title || null;
   const featuredEmblems = ownMode && own?.featuredEmblems ? own.featuredEmblems : shown.featured_emblems || [];
@@ -611,6 +612,13 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
                 onOpenPersonal={openReference}
                 empty={null}
               />
+              {/* Wie im Web (#1317): Turniere ohne Ergebnis stehen darunter - mit dem Spiel als Plakette. */}
+              {moreTournaments.length ? (
+                <View style={styles.list} testID="public-profile-open-tournaments">
+                  <Heading>Weitere Teilnahmen</Heading>
+                  <TournamentTab items={moreTournaments} onOpen={(item) => navigation.navigate("TournamentDetail" as never, { id: item.slug || item.id } as never)} />
+                </View>
+              ) : null}
             </View>
           ) : (shown.tournaments || []).length || (shown.f1_bests || []).length ? (
             <>
@@ -658,6 +666,12 @@ function ProfileStreamCard({ profile, stream }: { profile: PublicProfilePayload;
       </Card>
     </Pressable>
   );
+}
+
+/** Turniere ohne Ergebnis (wie `openTournaments` im Web): was schon als Referenz steht, kommt nicht noch einmal. */
+export function openTournaments(tournaments: any[] | null | undefined, references: Array<{ target_id?: string | null }>): any[] {
+  const targets = new Set(references.map((item) => item.target_id).filter(Boolean));
+  return (tournaments || []).filter((item) => !targets.has(item.slug) && !targets.has(item.id));
 }
 
 export function TournamentTab({ items, onOpen }: { items: any[]; onOpen: (item: any) => void }) {

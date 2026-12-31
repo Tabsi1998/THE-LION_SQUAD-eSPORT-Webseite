@@ -69,7 +69,7 @@ export function ContentCard({
         uri={image}
         style={[styles.image, compact && styles.compactImage]}
         onFailedChange={setImageFailed}
-        fallback={game ? <GamePlaque game={game} size={44} decorative testID="content-game-plaque" /> : <Ionicons name={iconForKind(kind)} color={accent} size={24} />}
+        fallback={game ? <GamePlaque game={game} size={44} decorative style={styles.fallbackPlaque} testID="content-game-plaque" /> : <Ionicons name={iconForKind(kind)} color={accent} size={24} />}
       />
       <View style={[styles.body, compact && styles.compactBody]}>
         <View style={styles.kindRow}>
@@ -181,6 +181,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 5,
+  },
+  // Die Plakette steht sonst oben links (alignSelf: flex-start) - im Bildfeld gehört sie in die Mitte.
+  fallbackPlaque: {
+    alignSelf: "center",
   },
   kindPlaque: {
     marginLeft: 4,
