@@ -165,7 +165,7 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   „Push einschalten“ statt „29/30 · Noch 1“. Ein Tag zählt nur, wenn die Anfrage wirklich aus einer Sitzung der App kommt.
 - **Mitgliedskarte:** zählt, sobald ein Mitglied seine gültige Karte öffnet – in der App unter **Verein → Karte** oder auf der
   Website unter **Meine Mitgliedschaft**. Einmal reicht. **Rückwirkend** zählt ein Kartenscan beim Einlass einer
-  Generalversammlung. „Zu Google Wallet hinzufügen“ zählt auch – dafür ist die Karte ohnehin offen.
+  Generalversammlung. „Zu Google Wallet hinzufügen“ und „Zu Apple Wallet hinzufügen“ zählen auch – dafür ist die Karte ohnehin offen.
 - **Kalender im Griff:** zählt, sobald ein Kalender den **persönlichen Abo-Link** („Mein Kalender“) zum ersten Mal abruft –
   rückwirkend auch ein Link, der schon abgerufen wurde. Der allgemeine Vereinskalender ohne Anmeldung zählt nicht.
 - **Verirrt, aber flink** (Community, seit Dezember 2026, #3018): angemeldet im Mini-Spiel Löwen-Sprung auf der 404-Seite eine
@@ -174,6 +174,9 @@ Montags gibt es auf Wunsch den **Wochenrückblick** per Mail. Jeder Erfolg läss
   dem Start vergangen ist) und gegen das Höchsttempo des Löwen (nicht mehr Weg und Münzen, als in der Zeit gehen) – mit
   Rate-Limit. Gespeichert wird nur der Tag (Signal `loewen_sprung`, je Tag einmal), keine Punkte. Auf einer statischen
   Ausfallseite gibt es den Erfolg nicht.
+- **Vom Publikum gewählt** (Community, seit Dezember 2026, #1670): Stufen 1, 3 und 10. Zählt, wenn bei einer **Live-Abstimmung am
+  Event-Abend** (Spiel des Abends, Publikumsliebling, Beste Aktion) die Antwort mit deinem Namen mit klarer Mehrheit gewinnt – sobald die
+  Leitung die Abstimmung beendet. Ein Gleichstand zählt nicht. Welche Antwort eine Person meint, legt die Leitung beim Anlegen fest.
 - **Acht neue Erfolge (seit Dezember 2026):** Alle zählt der Server dort, wo es passiert – kein Browser und keine App kann
   sie melden.
   - **Rückmelder / Rückmelderin** (Community): jede abgegebene Bewertung „Wie war …?“ nach Turnier oder Event, einmal je
@@ -403,8 +406,28 @@ zweimal gemeldet). Als Richtwert braucht Level 30 rund 123.000 XP und Level 60 r
 und jeder Stern macht den Weg zu Level 60 um ein Viertel länger. Die Person entscheidet im Profil (Reiter **Erfolge**) mit Rückfrage, und
 **24 Stunden lang** lässt sich Prestige zurücknehmen.
 
-**Level-Aufstieg:** Er wird mit einer Zeremonie gefeiert (bei Titelwechsel mit Banner). Ein ausgebauter Aufstiegs-Moment ist **geplant**
-(#1502) und noch nicht da.
+**Prestige mit Wirkung (#2755):** Jede Stufe behält alles von davor. Am Rahmen (ab 64 px): 1 **Sternenkranz** (Sterne auf
+einem Bogen unten), 2 **Nordlicht** dahinter, 3 **Rudelzeichen** unten rechts, 5 **Legenden-Aura**. Am **Namen** in
+Spielerliste, Bestenliste und Podest der Erfolge, auf dem Start und im Team-, Turnier- und Matchchat: ab 1 ein goldener
+Stern davor, ab 3 das Rudelzeichen dahinter, Stufe 4 Hell-Gold, Stufe 5 der Legenden-Verlauf. Bei verborgenem Profil
+zeigen Turnier- und Matchchat dein Prestige anderen nicht. Nur im Turnierchat sieht die Turnierleitung es trotzdem.
+Zuschauer sehen im Matchchat gar keins. Die App zeigt Prestige am Namen noch nicht. Im Teamchat sehen die Mitglieder einander immer mit Prestige.
+
+**Level-Aufstieg:** Er wird mit einer Zeremonie gefeiert. Im Rang springt die nächste Raute auf, dazu ein Puls in Rangfarbe. Beim
+**neuen Rang** wird der Rahmen in der Verleihung von unten nach oben **geschmiedet** (je höher der Rang, desto länger und
+stärker); ohne WebGL ein einfacher Wechsel, mit „weniger Bewegung“ eine kurze Überblendung.
+
+**Wochen-Aufgaben (#1669):** Jede Woche (Montag bis Sonntag, Wiener Zeit) gibt es **drei Aufgaben** für Extra-XP im Löwen-Rang,
+zum Start **ein Spiel spielen**, **eine Zeit in Fast Lap einreichen** und **ein Event besuchen**, je **25 XP**. Sie stehen im Profil (Reiter
+**Erfolge**) und auf Home, im Web wie in der App, mit einem Ring je Aufgabe. Gezählt wird, was in dieser Woche ohnehin XP gebracht hat; ist eine Aufgabe
+geschafft, kommen die Extra-XP **einmal** dazu (Mitglieder mit Vereinsbonus). Ein Spiel zählt, sobald sein Ergebnis bestätigt
+ist, im Turnier wie in der Liga, egal wie es ausgeht. Ein Freilos zählt nicht, und wer nicht erschienen ist, bekommt nichts. Nimmt die Leitung ein Ergebnis zurück, gehen die XP für dieses Spiel mit zurück. Keine Serien, keine Strafen: eine verpasste Woche kostet
+nichts, am Montag beginnt alles neu. Wird etwas zurückgenommen, das für eine Aufgabe zählte (etwa eine Turnier-Abmeldung), und ist
+sie dadurch nicht mehr geschafft, gehen ihre Extra-XP mit zurück; wer sie wieder erfüllt, bekommt sie erneut. Den **Vorrat** pflegt die Redaktion im Reiter **Wochen-Aufgaben**: Titel, was zählt, wie oft
+(1–20) und wie viele Extra-XP (10–500). Gelöscht wird nichts - eine Aufgabe, die nicht mehr passt, **ruht**. Die drei Aufgaben der
+laufenden Woche stehen fest, sobald jemand sie aufruft (das Ansehen des Reiters zählt nicht); danach gelten Änderungen ab der
+nächsten Woche. Zur Wahl stehen nur Dinge, die heute schon XP bringen – Bestzeit, Abstimmung und Helferstunde gehören (noch) nicht dazu.
+Home und Profil zeigen neuen Fortschritt ohne Neuladen.
 
 **Eingriffe (Reiter XP):** Person wählen, dann Level, XP, Prestige, Login-Serie und die **Tagesdeckel heute** (je Quelle, voll heißt bis
 Mitternacht nichts mehr). **XP korrigieren** (Plus oder Minus, immer mit Grund, im Protokoll) und **Prestige zurücksetzen** (alle Sterne

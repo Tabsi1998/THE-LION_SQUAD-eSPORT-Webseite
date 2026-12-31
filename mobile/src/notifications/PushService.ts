@@ -7,6 +7,7 @@
  * 2. Beim Logout: Push-Token beim Backend deregistrieren
  * 3. Foreground-Notifications: Werden als System-Banner plus In-App-Popup angezeigt
  * 4. Background/Tap: App öffnet die richtige Seite (Deep-Link via navigateToNotification)
+ * 5. „Jetzt einchecken“ in der Check-in-Meldung (#1165): öffnet das Turnier, das dort eincheckt (checkinAction.ts)
  *
  * WICHTIG: expo-notifications muss installiert sein:
  *   npx expo install expo-notifications
@@ -24,6 +25,7 @@ import { PUSH_CHANNELS, PUSH_CHANNEL_SET, RETIRED_CHANNEL_IDS } from "./channels
 import { DEFAULT_CALL_SOUND, type CallSound } from "./callSound";
 import { getInstallationId } from "./installationId";
 import { markPushAsked } from "./pushPrompt";
+import { checkinTournamentId, setupCheckinCategory } from "./checkinAction";
 
 // Graceful import – falls expo-notifications nicht installiert ist
 // Installieren mit: npx expo install expo-notifications expo-device
@@ -93,6 +95,8 @@ export function configurePushNotifications() {
   Notifications.setNotificationHandler({
     handleNotification: async (notification: unknown) => foregroundPresentation(notification),
   });
+  // Knopf „Jetzt einchecken“ (#1165) für die Check-in-Meldung online und hybrid.
+  void setupCheckinCategory(Notifications);
 }
 
 export function addPushNotificationResponseListener(onOpen: (item: UserNotification) => void) {
@@ -285,7 +289,10 @@ function notificationFromResponse(response: unknown): UserNotification | null {
   const content = (response as {
     notification?: { request?: { content?: { title?: string | null; body?: string | null; data?: Record<string, unknown> } } };
   } | null)?.notification?.request?.content;
-  return notificationFromContent(content);
+  const item = notificationFromContent(content);
+  // „Jetzt einchecken“ (#1165): das Turnier checkt nach dem Öffnen ein - mit App-Sperre erst nach dem Entsperren.
+  if (item && checkinTournamentId(response)) return { ...item, meta: { ...(item.meta || {}), checkin_now: true } };
+  return item;
 }
 
 function notificationFromContent(content?: { title?: string | null; body?: string | null; data?: Record<string, unknown> } | null): UserNotification | null {

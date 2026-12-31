@@ -41,7 +41,7 @@ Mal senden nur Redaktion und System.
 | **Eintritt beim fremden Veranstalter** | Bei Events anderer Veranstalter: Eintritt frei, kostenpflichtig (Preis als Text) oder noch nicht bekannt, Ticket-Link zum Shop des Veranstalters | Formular, Kasten „Ort und Veranstalter“ (ohne Haken „Event von uns“) |
 | **Plan A, B, C je Standort** | Ausweichorte je Standort, Abstimmung je Standort; Leitung sagt Pläne oder Standorte ab oder legt fest, die Event-Zeit rückt nach, Nachricht mit Vorschau | Formular, Kasten „Ort und Veranstalter“ |
 | **Komme nur zu …** | Bei der Anmeldung einzelne Standorte abwählen; Zählung je Standort für die Leitung | Event-Seite, Anmeldung |
-| **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar | Formular, Abschnitt „Abstimmungen“ |
+| **Abstimmungen** | Angemeldete stimmen ab, etwa Rodelbahn A/B/C oder Garage/Garten; Frist und Ergebnis einstellbar; Live-Abstimmung am Event-Abend mit TV-Balken und Abzeichen (#1670) | Formular, Abschnitt „Abstimmungen“ |
 | **Getränke-Strichliste** | Getränke aus Dolibarr, Striche am Handy oder am Terminal, Summen und „bezahlt“ vor Ort | Formular, Abschnitt „Getränke-Strichliste“ |
 | **Event als Klammer** | Turniere und Fast Laps gehören zum Event und stehen in seiner Karte | Formular, Kasten „Programm“ → „+ Turnier in diesem Event“ (3.4) |
 | **Umbenennen** | Neuer Name → neue Adresse, die alte leitet weiter | Formular, Kasten „Das Event“ (3.1) |
@@ -687,6 +687,24 @@ Website selbst – die Abstimmungen der Generalversammlung kommen weiter aus der
   Abstimmung entschieden, steht **Als Ort übernehmen** daneben – ein Klick schaltet auf den Gewinner um, mit der Frage **Angemeldete
   informieren?**.
 
+- **Live-Abstimmung am Event-Abend** (#1670): Das Publikum stimmt am Handy ab, der TV zeigt die Balken. Art wählen: **Spiel des
+  Abends**, **Publikumsliebling** oder **Beste Aktion**; die Frage ist freiwillig (ohne heißt sie wie die Art). Je Antwort lässt sich
+  eine **Person** wählen. Eine Live-Abstimmung hat immer genau eine Stimme je Person, der Stand ist immer sofort sichtbar, eine Frist
+  ist meist nicht nötig. Sie **wartet**, bis ihr **Jetzt öffnen** tippt – vorher steht auf der Event-Seite „Gleich offen“, und eine
+  Stimme nimmt die Seite nicht an. Solange sie wartet oder läuft, laden die Event-Seite im Browser und die App den Stand alle paar
+  Sekunden nach. **Beim Öffnen Angemeldete informieren** schickt die Nachricht „Jetzt live: …“ erst beim Öffnen, nicht beim Anlegen.
+  Eine Erinnerung vor der Frist gibt es bei einer Live-Abstimmung nicht.
+  Mit **Jetzt beenden** endet sie, danach nimmt sie keine Stimme mehr an und öffnet nicht wieder. Setzt du das Event auf
+  **Beendet** oder **Archiviert**, endet eine laufende oder wartende Live-Abstimmung genauso mit – eine Absage endet sie nicht,
+  die lässt sich zurücknehmen. Gewinnt eine Antwort mit klarer
+  Mehrheit und steht eine Person dabei, bekommt sie das Abzeichen **Vom Publikum gewählt** ([Erfolge](erfolge.md)); ein Gleichstand
+  zählt nicht. Wer eine Antwort meint, sieht nur die Verwaltung – nie die Event-Seite oder der TV. Nach dem Ende steht die Person
+  fest: umbenennen geht noch, eine andere Person eintragen oder sie herausnehmen nicht mehr.
+  **TV:** TV & Beamer → Ansicht **Live-Abstimmung** mit dem Anzeige-Schlüssel des Events (`/display/event/<Event>/abstimmung?key=…`).
+  Der TV zeigt die zuletzt geöffnete, laufende Abstimmung; ist keine offen, die zuletzt beendete mit ihrem Gewinner. Die Balken wachsen
+  weich, bei einem Führungswechsel gleitet die Reihenfolge, der Gewinner bekommt einen kurzen goldenen Moment; mit „Bewegung
+  reduzieren“ steht alles still. Unten ein QR-Code zur Event-Seite zum Abstimmen. Nur Zahlen je Antwort.
+
 **Wer abstimmt:** nur, wer angemeldet oder eingecheckt ist. Die **Warteliste**, Abgemeldete und als „nicht erschienen“ Eingetragene stimmen
 nicht ab: Die Abstimmung entscheidet über den Ablauf für die, die fix dabei sind, und eine Warteliste soll keine Stimmen sammeln. Wer
 nachrückt, stimmt ab dann mit. Sagt jemand ab, solange die Abstimmung läuft, zählt seine Stimme nicht mehr. **Begleitpersonen** (#2615)
@@ -742,7 +760,8 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 
 - **Turnierleitung:** alles – einschalten, Getränke, Terminals, Korrekturen, abschließen.
 - **Finanzen (Kassier):** unter **Admin → Finanzen → Strichlisten** (`/admin/strichlisten`) alle Events mit Strichliste und ihre
-  Summen; je Event ansehen, **bezahlt** abhaken und CSV. Getränke, Terminals und Korrekturen bleiben bei der Turnierleitung.
+  Summen; je Event ansehen, kassieren, Guthaben auszahlen und CSV. Getränke, Terminals, Korrekturen und Personen ohne Anmeldung
+  bleiben bei der Turnierleitung.
   Nur Finanzen sieht die **Statistik** (unten).
 
 **Getränke:**
@@ -852,7 +871,7 @@ keinen Beginn, bleiben Handy und Terminal zu, bis einer eingetragen ist. Die Ver
    Summe.
 
 Der Link öffnet nur diese Strichliste dieses Events, und nur im Zeitfenster: die Namen und die Getränke lesen und Striche setzen. Er
-zeigt keine Summen anderer, keine Event-Seite und nichts aus der Verwaltung. **Widerrufen** sperrt ihn sofort, etwa wenn ein Tablet
+zeigt in der Namensliste keine Summen (erst **Geld einwerfen** nennt, was bei dieser Person offen ist), keine Event-Seite und nichts aus der Verwaltung. **Widerrufen** sperrt ihn sofort, etwa wenn ein Tablet
 verloren geht. Beim Abschließen der Liste werden alle Terminal-Links von selbst widerrufen. Terminal-Links stehen nicht bei den
 Speziallinks (3.10).
 
@@ -868,6 +887,19 @@ Speziallinks (3.10).
 gehen nicht verloren. Ein Doppeltipp zählt einmal, auch wenn das Netz hakt und die Seite die Anfrage noch einmal schickt. Nach einer
 Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Strich.
 
+**Selbst zahlen, auf Vertrauen:** Jede Person wirft ihr Geld selbst in die Kassa und trägt es selbst ein. Nachzählen muss niemand.
+
+- **Am Terminal:** Namen antippen, dann **Geld einwerfen**. Dort steht, was offen oder Guthaben ist. Danach den Betrag antippen:
+  **Passend**, 5, 10, 20, 50 € oder ein eigener Betrag. Nach einem Getränk geht es auch über **Gleich zahlen**.
+- **Am Handy:** Auf der Event-Seite unter **Geld eingeworfen? Hier eintragen**, nur für sich selbst.
+- Mehr als offen wird **Guthaben**, die nächsten Getränke gehen davon ab. Man kann also auch vor dem ersten Getränk aufladen.
+- **Vertippt:** Am Terminal lässt sich der Betrag zwei Minuten lang zurücknehmen, am Handy bis zum Abschluss der Liste. Alles andere
+  storniert die Verwaltung unter **Kasse**.
+- Bei jeder Zahlung steht in der Verwaltung, dass sie **selbst am Terminal** oder **selbst am Handy** eingetragen wurde. Oben steht,
+  wie viel in der Kassa liegen muss. So fällt am Ende auf, wenn etwas fehlt.
+- Guthaben herausnehmen kann niemand selbst, das zahlt die Verwaltung aus.
+- Außerhalb des Zeitfensters und nach dem Abschluss geht Selbst-Eintragen nicht mehr.
+
 **Summen je Person:** Oben stehen Gesamt, bezahlt und offen, darunter je Person die Striche, die Summe und **Offen**, **Bezahlt** oder
 **Keine Striche**.
 
@@ -876,12 +908,25 @@ Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Stri
 - Kommt danach noch ein Strich dazu, steht die Person wieder auf **Offen**, mit dem Rest. Das nächste Abhaken bucht nur den Rest als
   weitere Zahlung (**bezahlt 9,00 € in 2 Zahlungen**).
 - **Haken weg** storniert nur die **letzte** Zahlung. Frühere Teilzahlungen bleiben bezahlt.
-- Unter **Striche** stehen bei der Person alle **Zahlungen**, neueste zuerst: Betrag, wann, wer. **Stornieren** nimmt eine bestimmte
+- **Freier Betrag:** Unter **Kasse** bei der Person **Bar bekommen €** eintragen oder **Offen**, **10 €**, **20 €**,
+  **50 €** antippen, dann **Einnehmen**. Das geht jederzeit, auch mitten am Abend und vor dem ersten Getränk. Eingetragen wird, was
+  in der Kassa bleibt, also ohne Wechselgeld. Vor dem Buchen steht da, was danach offen oder Guthaben ist.
+- **Guthaben:** Zahlt jemand mehr, als offen ist, steht der Rest als **Guthaben** bei der Person, auch bei ihr am Handy. Die
+  nächsten Striche zehren es auf; reicht es nicht mehr, steht sie wieder auf **Offen**.
+- **Guthaben auszahlen:** Am Ende bei der Person antippen und das Geld zurückgeben. Mehr als das Guthaben geht nicht. Wurde etwas
+  ausgezahlt, lässt sich die Zahlung davor erst stornieren, wenn die Auszahlung storniert ist.
+- Ist Guthaben da, steht oben, wie viel aus der Strichliste **in der Kassa** liegen muss und wie viel davon Guthaben ist.
+- Unter **Kasse** stehen bei der Person alle **Zahlungen**, neueste zuerst: Betrag, wann, wer. **Stornieren** nimmt eine bestimmte
   Zahlung zurück, ein Grund ist freiwillig. Stornierte Zahlungen bleiben durchgestrichen stehen, mit wer, wann und Grund.
 - Wer abgesagt hat, aber Striche hat, steht weiter in der Liste (**nicht mehr angemeldet**).
 - Zurückgenommene Striche stehen je Person als Zahl daneben (**2 zurückgenommen**).
 
-**Striche einsehen und korrigieren:** **Striche** bei einer Person klappt alle ihre Striche auf: Getränk, Preis, wann, über welchen Weg
+**Jemand kommt ohne Anmeldung dazu:** Über der Liste den Namen eintragen und **Person hinzufügen** tippen. Die Person hat sofort eine
+eigene Liste und nach höchstens 30 Sekunden eine Kachel am Terminal, wo sie selbst bucht. Sie zählt beim Event als anwesend und belegt
+einen Platz – ist das Event voll, zuerst **Max. Teilnehmer** erhöhen. Es ist derselbe Eintrag wie **Person an der Tür** in der
+Event-Leitung. Am eigenen Handy buchen nur Angemeldete mit Konto.
+
+**Striche einsehen und korrigieren:** **Kasse** bei einer Person klappt alle ihre Striche auf: Getränk, Preis, wann, über welchen Weg
 (Handy, Terminal mit Name, Verwaltung) und wer zurückgenommen hat. **Zurücknehmen** und **Nachtragen** gehen für jeden Strich.
 Zurückgenommene Striche bleiben durchgestrichen stehen.
 
@@ -895,7 +940,8 @@ Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – f
 - **Wer:** nur die Kasse (Bereich Finanzen), unten in der Strichliste unter **Barverkauf in Dolibarr**.
 - **Wann:** erst nach **Liste abschließen**. Vorher alles kassieren und abhaken.
 - **Was:** nur das Abgehakte. Wer ganz bezahlt hat, steht je Getränk und Preis auf dem Beleg, Teilzahlungen stehen zusammen in
-  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg.
+  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg. Übriges Guthaben
+  auch nicht: Es ist kein Verkauf. Ein Hinweis nennt den Betrag, damit die Kassa stimmt – auszahlen oder in Dolibarr gesondert eintragen.
 - **Buchen:** Kassakonto wählen (nur Konten der Art **Kasse**) → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
   **Barverkauf Getränke** (legt die Website beim ersten Mal an), bar bezahlt auf das gewählte Konto. Belegdatum ist der letzte
   Tag des Events. Den Steuersatz übernimmt jede Zeile vom Produkt in Dolibarr, eigene Einträge gehen ohne Steuer.
@@ -1044,6 +1090,31 @@ Im Event unter **Druck-PDFs** (#2781) entstehen druckfertige Dateien für die Dr
 
 Plakat und Stations-Aufsteller eines einzelnen Turniers stehen im Turnier, siehe [Turniere](turniere.md) (3.8).
 
+### 3.18 Erinnerung am Tag vorher
+
+Im Event unter **Erinnerung am Tag vorher** (#1676):
+
+- **Einschalten:** „Am Tag vorher um 17 Uhr an Angemeldete und Turnier-Spieler erinnern“. Aus ist die Vorgabe.
+- **Kurzer Gruß** und **Anfahrt und Parken** (je höchstens 500 Zeichen) stehen in der Nachricht.
+- **Packliste je Spiel:** Spiel wählen, eine Zeile je Punkt (höchstens acht). Die Person bekommt „Mitbringen“ des Events plus die
+  Zeilen der Spiele, für die sie – selbst oder mit ihrem Team – bei einem Turnier dieses Events angemeldet ist. Doppeltes
+  („Headset“ und „headset“) steht nur einmal da.
+
+Die Nachricht kommt am Vortag um 17:00 Wiener Zeit, wenn das Event am nächsten Tag beginnt: „Morgen ist es so weit“ mit Einlass
+bzw. Beginn, Gruß, Packliste, Ort und Anfahrt. Sie geht an alle, die beim Event dabei sind (angemeldet oder eingecheckt), und an
+alle, die bei einem Turnier des Events spielen – selbst oder im Team, mit Aufstellung nur die Aufgestellten. Das klappt auch ohne
+eigene Anmeldung am Event. Wer beim Event auf der Warteliste steht, aber ein Turnier spielt, bekommt sie auch. Nur Warteliste
+ohne Turnier und Personen ohne Konto bekommen nichts. Glocke, Push und Mail richten sich nach dem Thema **Turnier-Updates** in den
+Benachrichtigungen der Person; die Mail wird nie gesammelt. Je Person kommt sie genau einmal, auch wer bei Event und Turnier
+angemeldet ist. Wird das Event auf einen anderen Tag verschoben, kommt am neuen Vortag eine neue Erinnerung. Abgesagte Events
+und Entwürfe erinnern nicht, abgesagte, archivierte und Entwurfs-Turniere zählen nicht mit. Die Erinnerung gilt als wichtig: Wer
+nur Wichtiges zulässt, bekommt sie trotzdem. Die Mail hat eine eigene Vorlage „Event: Erinnerung am Tag vorher“.
+
+- **Online-Events:** Ort und Anfahrt fallen weg.
+- **Einmal heißt einmal:** Die Person wird vor dem Versand als erinnert vermerkt. Der Vermerk wird 14 Tage nach Beginn
+  gelöscht. Klappt der Versand bei einer Person nicht (etwa eine kurze Störung), kommt kein zweiter Versuch – lieber einmal zu wenig als doppelt.
+- **Abschalten:** Wer unter **Turnier-Updates** alles ausschaltet, bekommt auch diese Erinnerung nicht.
+
 ---
 
 ## 4. Wenn etwas nicht klappt
@@ -1126,9 +1197,9 @@ Plakat und Stations-Aufsteller eines einzelnen Turniers stehen im Turnier, siehe
 | Name fehlt am Terminal | Die Person steht auf der Warteliste, ist abgemeldet oder ihr Konto ist gelöscht | Nachrücken lassen; an der Tür Eingetragene stehen mit „an der Tür“ da |
 | „Dieser Terminal-Zugang gilt nicht (mehr)“ | Link widerrufen oder falsch kopiert | Neuen Terminal-Link anlegen und am Tablet öffnen |
 | „Die Strichliste öffnet …“ bzw. „… ist am Handy und am Terminal zu“ | Außerhalb des Zeitfensters (zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende) | Gewollt; Korrekturen in der Verwaltung gehen immer |
-| Am Handy fehlt **Zurücknehmen** bei einem Strich | Der Strich kam vom Terminal oder von der Verwaltung | Gewollt; die Verwaltung korrigiert unter **Striche** |
+| Am Handy fehlt **Zurücknehmen** bei einem Strich | Der Strich kam vom Terminal oder von der Verwaltung | Gewollt; die Verwaltung korrigiert unter **Kasse** |
 | Kassier sieht die Strichliste nicht in der Event-Maske | Die Event-Maske braucht den Bereich Turniere | **Admin → Finanzen → Strichlisten** öffnen |
-| „Am Terminal geht Zurücknehmen nur gleich nach dem Tippen“ | Mehr als zwei Minuten her, oder der Strich kam von einem anderen Tablet | Am Handy (eigene Handy-Striche) oder in der Verwaltung unter **Striche** zurücknehmen |
+| „Am Terminal geht Zurücknehmen nur gleich nach dem Tippen“ | Mehr als zwei Minuten her, oder der Strich kam von einem anderen Tablet | Am Handy (eigene Handy-Striche) oder in der Verwaltung unter **Kasse** zurücknehmen |
 | „Die Strichliste ist abgeschlossen“ | Die Liste ist zu | Korrektur in der Verwaltung mit Grund, oder **Wieder öffnen** |
 | „… hat Striche oder Zahlungen – so ein Event lässt sich nicht löschen“ | Striche (auch zurückgenommene) und „bezahlt“ sind Geld mit Nachweis | Event absagen bzw. **Archiviert** setzen |
 | Stempel **Ausverkauft** am Terminal, aber es ist noch etwas da | Dolibarr kennt den Nachschub noch nicht | Ware in Dolibarr ins gewählte Lager einbuchen, dann **Bestand neu lesen**; bis dahin trägt die Verwaltung nach |

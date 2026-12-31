@@ -32,7 +32,7 @@ describe.each([
   ["Album-Raster", ALBUM_GRID, GALLERY_ALBUM_GRID_SIZES],
   ["Album-Übersicht", ALBUM_LIST_GRID, GALLERY_LIST_GRID_SIZES],
 ])("%s", (_label, grid, sizes) => {
-  it.each([390, 640, 768, 1024, 1280, 1536, 1920])("sizes entspricht bei %i px der echten Kachelbreite", (viewport) => {
+  it.each([390, 640, 768, 1024, 1280, 1440, 1536, 1800, 1920, 2200, 2560])("sizes entspricht bei %i px der echten Kachelbreite", (viewport) => {
     expect(Math.abs(evaluateSizes(sizes, viewport) - tileWidth(grid, viewport))).toBeLessThan(1);
   });
 
@@ -45,12 +45,12 @@ describe.each([
 });
 
 test("die Rechnung folgt den Klassen der Seiten", () => {
-  expect(source("GalleryAlbumPage.jsx")).toContain('className="columns-2 sm:columns-3 xl:columns-4 gap-3"');
+  expect(source("GalleryAlbumPage.jsx")).toContain('className="columns-2 sm:columns-3 xl:columns-4 2xl:columns-5 min-[1920px]:columns-6 gap-3"');
   expect(source("GalleryAlbumPage.jsx")).toContain("sizes={GRID_SIZES}");
-  expect(source("GalleryPage.jsx")).toContain("grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-5");
+  expect(source("GalleryPage.jsx")).toContain("grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[1920px]:grid-cols-6 gap-5");
   expect(source("GalleryPage.jsx")).toContain("sizes={GALLERY_LIST_GRID_SIZES}");
   for (const file of ["GalleryAlbumPage.jsx", "GalleryPage.jsx"]) {
-    expect(source(file)).toContain('className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8');
+    expect(source(file)).toContain('className="max-w-7xl min-[1920px]:max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8');
   }
 });
 

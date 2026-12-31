@@ -37,6 +37,32 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - **`Press`** – Karten heben sich unter der Maus um 2 px und geben beim Drücken nach (97 %); `lift={false}` für Chips.
   Knöpfe (`tls-btn`) haben das schon.
 
+### Mikro-Rückmeldung (#1680)
+
+Kleine Antworten auf eine Handlung – im Web in `components/tls/motion/`, in der App gleichnamig in
+`mobile/src/components/motion/`. Alle spielen nur bei einer **Änderung**, nie beim ersten Zeichnen und nie für einen
+leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zählen hoch: `CountUp`.
+
+| Baustein | Anstoß | Bewegung | App-Vibration (`haptic`) |
+|---|---|---|---|
+| `SavedCheck` | `trigger` (z. B. Zeit des Speicherns) oder `saved` an | Kreis blendet ein (240 ms), Haken zeichnet sich (150 ms versetzt) | Erfolg |
+| `LikePop` | `active` springt auf an | einmal auf 118 % und zurück (420 ms) | leichter Stoß |
+| `Shake` | `trigger` meldet einen Fehler (Text, Zähler) | ±4 px, dreimal hin und her (420 ms) | Fehler |
+
+- Bewegt wird nur `transform` und `opacity`; der Haken zeichnet sich über seinen Strich (`stroke-dashoffset`).
+- „Bewegung reduzieren“: sofort der Endzustand – Haken sichtbar, Like nur in seiner Farbe, Fehler nur rot umrandet.
+  Die Farben setzt der Inhalt selbst.
+- Vibration nur über `lib/vibration` (`tapFeedback`, `successFeedback`, `errorFeedback`): Schalter „Vibration“ in den
+  Einstellungen, das Handy entscheidet über seine eigene Einstellung. Sie bleibt auch bei „Bewegung reduzieren“.
+- `SavedCheck` sagt Screenreadern bei jedem Speichern „Gespeichert“ an (`label`; im Web über eine Live-Region, deren
+  Text je Runde neu eingesetzt wird, in der App über `announceForAccessibility` – auch unter iOS). Ein Anstoß, während
+  `saved` aus ist, spielt nichts, auch nicht, wenn der Haken danach erscheint. Derselbe Fehler noch einmal: zwischendurch
+  leeren oder einen Zähler als `trigger` nehmen (0 zählt als leer).
+- `LikePop` mit `haptic` gibt selbst den leichten Stoß. Liegt er in einem `Press` mit eigenem `haptic`, nur eines von
+  beiden einschalten, sonst vibriert es doppelt.
+- Im Einsatz: Haken nach dem Speichern der Schicht-Wünsche (Web) und des Profils (App), Schütteln des Passwortfelds nach
+  einer abgelehnten Anmeldung (Web und App). Einen Like-Knopf gibt es noch nirgends – `LikePop` wartet auf den ersten.
+
 ### Wann einsetzen
 
 - Zahlen, die etwas erzählen (Punkte, Plätze, Zeiten, Kennzahlen) – nicht in Formularen und kaum in der Verwaltung.
@@ -44,6 +70,48 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - Live-Daten: nie neu zählen, höchstens die Änderung kurz hervorheben.
 - Nur `transform`, `opacity` und Text bewegen. 60 Zeilen bleiben flüssig: `CountUp` schreibt die Zwischenstände
   direkt in den Text, ohne React-Durchlauf je Bild.
+
+### Seitenübergänge (#1073, #1678)
+
+- **Web** (`lib/viewTransition.js`, `components/tls/ViewTransitions.jsx`): Ein Klick auf einen Link der Seite läuft
+  über die View Transitions des Browsers – der Inhalt gleitet ein kurzes Stück (12 px) und blendet über, Kopf und
+  untere Leiste stehen still. Geht der Weg nach oben (`/tournaments/x` → `/tournaments`), läuft es
+  rückwärts. Ohne View Transitions oder mit „Bewegung reduzieren“ blendet der Inhalt nur
+  kurz ein (`.tls-route`). Browser-Zurück, Weiterleitungen und der Admin bleiben ohne Übergang.
+- **Geteiltes Element:** Trägt der angeklickte Link ein Element mit `data-vt-morph="<schlüssel>"` und die neue Seite
+  eines mit demselben Schlüssel, wächst das eine ins andere (`tournament-<slug>`: Karte → Turnierkopf,
+  `player-<username>`: Spielerbild → Profilbild). Die Seite wartet bis zu 400 ms auf das Ziel (die Daten
+  kommen erst nach dem Wechsel), fehlt es dann noch, bleibt es beim Überblenden. Je Seite einen Schlüssel nur einmal
+  vergeben. Ein neuer Klick mitten im Übergang bricht ihn sauber ab. Abnahme: `e2e/page-transitions.spec.js` (beide
+  Wege, mit `SHOT_DIR=…` je ein Bild).
+- **App** (`mobile/src/navigation/transitions.ts`): Unterseiten gleiten von rechts herein, Zurück läuft dieselbe Bahn
+  rückwärts (nativer Stapel, auch die Wischgeste). Tabs gleiten kurz (`shift`). Mit „Bewegung reduzieren“ blendet
+  eine Unterseite kurz über, Tabs wechseln sofort.
+- **Keine geteilten Elemente in der App:** Reanimated 4.5 hat sie nur als Versuch hinter einem Schalter beim Bauen
+  (`ENABLE_SHARED_ELEMENT_TRANSITIONS`). Im Emulator (Android, Dezember 2026) flog mit Schalter, Grenzen je Screen
+  (`SharedTransitionBoundary`) und Vorschau im Profil nichts – nicht einmal ein einfacher Kasten –, und der Schalter tauscht
+  für die ganze App die Layout-Animationen aus; es kamen spürbar weniger Bilder durch. Deshalb gleitet die Unterseite als
+  Ganzes. Neu versuchen, wenn Reanimated die Funktion ohne Versuchs-Schalter anbietet.
+
+## Laden ohne Springen (#1679)
+
+- Beim Laden steht ein Skelett in der Form des Inhalts, nie ein Kreisel: `components/tls/Skeleton.jsx` (`SkeletonLines`,
+  `SkeletonCards`, `SkeletonList`, `SkeletonTable`, `SkeletonImage`, `SkeletonDetailPage`) bzw. `PublicLoadingState` für
+  ganze Seiten; in der App `SkeletonList`/`SkeletonCard` aus `components/ListState.tsx`.
+- Höhen sind reserviert: Bilder über ihr Seitenverhältnis (`SkeletonImage ratio=…`), ganze Seiten mit mindestens einer
+  Bildschirmhöhe.
+- Der Schimmer ist ein Band, das nur per `transform` wandert (`.tls-skeleton::after`, App: `translateX` auf dem nativen
+  Treiber). Dafür trägt jedes `.tls-skeleton` `position: relative; overflow: hidden` – ein Skelett, das selbst absolut
+  sitzen soll, braucht einen Rahmen darum (das Skelett innen, `absolute` außen). Der Inhalt blendet nur über die Deckkraft ein (`SkeletonReveal` bzw. `.tls-content-enter`, App: `FadeIn`).
+  Mit „Bewegung reduzieren“ fehlt der Schimmer, der Inhalt steht sofort da.
+- Fehler und Leerzustand sind eigene Ansichten (`LoadState`, App: `ErrorState`/`EmptyState`) – das Skelett heißt nur
+  „lädt noch“. Wächter: `components/tls/Skeleton.reveal.test.jsx`, `mobile/src/components/ListState.test.tsx`.
+- Abnahme: `e2e/skeleton-reveal.spec.js` lädt Startseite, Turnier, Vereinsmitglied und Spielerprofil über eine langsame
+  Verbindung (1,5 s) bei 390 und 1440 px und misst den Layout-Sprung (CLS unter 0,05). Mit `SHOT_DIR=…` legt er je
+  Seite ein Bild vom Skelett und vom fertigen Inhalt ab.
+- Stand: Die Profilseiten nutzen `SkeletonReveal`, auch der Turnierweg und die Ehrungen im Profil laden als Skelett.
+  Offen (#1679 bleibt dafür offen): die übrigen Seiten mit „Lade …“ oder Kreisel, `SkeletonImage` auf echten Seiten und
+  in der App eigene Platzhalter für Zeile, Bild und Tabelle sowie das App-Profil.
 
 ## Wischleisten (`tls-swipe`)
 
@@ -145,6 +213,16 @@ daneben. Die Logik steht in `lib/gamePlaque.js`.
 - Der Server liefert `plaque_color` aufgelöst überall mit, wo ein Spiel mitkommt (Turnierliste und -seite, Kalender,
   Profil, Dashboard, News, „Was wir spielen“).
 - Erreicht Weiß auf der Farbe keine 4,5 : 1, schreibt die Plakette dunkel – die Verwaltung sagt das beim Wählen.
+- App: `mobile/src/components/GamePlaque.tsx` (`GamePlaque`, `GamePlaquePill`) mit derselben Form; die Logik steht in
+  `mobile/src/lib/gamePlaque.ts`. Eingesetzt in Turnier- und Eventliste, „Mein Kalender“, Home und Profil (Pille bei „Weitere Teilnahmen“). Dieselben
+  festen Werte (Ersatzfarben, Größen, Plaketten) stehen in `mobile/src/lib/gamePlaque.test.ts` und
+  `frontend/src/lib/gamePlaque.parity.test.js` – ändert sich die Rechnung auf einer Seite, wird der Test der anderen rot.
+- In der App steht das Kürzel in der Systemschrift (fett 800), nicht in Outfit: die App lädt Outfit nicht. Den Namen in
+  der Pille bildet `gameLabel` in `mobile/src/lib/gamePlaque.ts` wie `lib/gameLabels.js` im Web (Hauptspiel: Fassung).
+  Lädt ein Banner nicht, zeigt die Karte nur die große Plakette als Ersatz, nicht zusätzlich die kleine.
+- Bei großer Systemschrift wächst das Kürzel in der App bis 1,5-fach mit (das passt in jede Höhe, die Plakette wird nur
+  breiter) und schrumpft bei Platzmangel, statt mit „…“ abzubrechen – so bleibt die Barrierefreiheits-Prüfung der App
+  ohne Ausnahme.
 
 ## Zustands-Schilder (#1306)
 
@@ -236,6 +314,12 @@ Alle Seiten beginnen an derselben linken Kante wie das Logo. Kopfzeile, Fußzeil
 - **Kein Springen** beim Seitenwechsel: alle Seiten teilen Kante und Rand. `scrollbar-gutter: stable` ist bewusst
   nicht gesetzt – mit offenem Dialog bliebe rechts ein 15 px breiter Streifen ohne Abdunkelung.
 - Die Verwaltung hat ihr eigenes Gerüst (`AdminLayout.jsx`) und bleibt.
+- **Breitbild (#1247):** nur Turnierbaum und Galerie werden ab 1920 px breiter, bis 2400 px (`min-[1920px]:max-w-[2400px]`);
+  Lesetexte, Listen und Tabellen bleiben im `tls-container`. Im Baum wachsen die Spalten mit der Leinwand
+  (`--tls-bracket-col`, 232 bis 420 px, `tls-bracket-wide` in `index.css`), Schrift und Bilder der Karten eine Stufe
+  größer; auf Liga-Seiten und im TV bleibt es bei 232 px. Galerie: Album 5 Spalten ab 1536 px, 6 ab 1920 px; Übersicht 6
+  ab 1920 px (`lib/gallerySizes.js` rechnet `sizes` mit). Darunter (1440 px) ändert sich nichts. Playwright:
+  `e2e/wide-screens.spec.js` (1440, 1920, 2560 px, Bildschirmfotos als Anhang).
 
 Wächter: `styles/layout.test.js` (mittige Schmal-Kästen gegen `styles/layout.baseline.json`; umgebaute Stellen müssen
 aus der Grundlinie raus). Playwright: `e2e/linke-kante.spec.js` (Kante von Inhalt und Logo bei 768, 1440 und 2560 px,
@@ -249,7 +333,9 @@ aktuelle Saison im vollen Container; Antrag, Liga-Übersicht, Rangliste und Seri
 Zustände von Teams und Turnier in `tls-read`. Teil 4: Dashboard, Erfolge, Liga-Regeln, Event-Leitung und Shop im vollen
 Container; Dienst-Seiten, Teilen-Seiten, Ostersuche, Benachrichtigungen und Produktseite links mit eigener Breite.
 Mittige Hinweis- und Fehlerzustände (`text-center`, „nicht gefunden“, „kein Zugriff“) bleiben mittig wie die Fehlerseite
-und zählen im Wächter nicht. Offen in der Grundlinie: Kasse und Bestellung (eigener Auftrag, Zahlung).
+und zählen im Wächter nicht. Teil 5: Kasse und Bestellung links mit eigener Breite (`max-w-3xl`) – die Grundlinie
+ist damit leer, jeder neue mittige Schmal-Kasten schlägt an. Ihre Kante misst `e2e/shop-checkout.spec.js` (768, 1440
+und 2560 px, mit nachgestellter Anmeldung).
 
 ## Lesetext (#1308)
 
@@ -370,6 +456,13 @@ Jahr nur bei einem anderen Jahr, Nahes als „heute 18:00“ / „morgen 18:00�
   („Sa“), `formatOfficialDate` („23.05.2026“). `formatDateTime`/`formatDate` rufen `formatWhen`.
 - **Server** (`backend/services/date_text.py`): dieselben Hilfen; Mails, Discord, Teilen-Bilder, Kalender-Abo und
   gespeicherte Meldungen nehmen `format_moment` – die feste Form ohne heute/morgen, weil man sie später liest.
+- **App** (`mobile/src/lib/format.ts`): dieselben Hilfen wie die Website – `formatWhen`, `formatRange`, `formatAgo`,
+  `formatClock`, `formatOfficialDate`; `formatDateTime`/`formatDate` rufen `formatWhen` (Platzhalter „Noch offen“).
+  Benachrichtigungen, Helferruf und Feedback nehmen `formatAgo`, Rechnungen `formatOfficialDate`, „Mitglied seit“
+  `formatMemberSince` (nur Jahr bzw. Monat, wenn mehr nicht bekannt ist). Umgestellt sind auch Kalender, Chatliste,
+  Turnier-Hub, Teamseite, nächstes Ligaspiel, Spieltag und Prestige. **Noch mit eigener Form:** Liga (Team, Staffel,
+  Gesamtwertung, Startrechte, Check-in, Anmeldung, Strafen, Slots), Referenzen, Mitgliederbereich, Ehrungen, Serien,
+  Galerie, Tageswahl, Beiträge, Saisonpass, Osterjagd und das Kalender-Abo.
 - **Ohne heute/morgen** (`relative: false`): Sätze mit „am“/„vom“, Gedrucktes, Geteiltes. „· 18:00 Uhr“ gibt es nicht;
   nach der Uhrzeit allein bleibt „Uhr“ („Antreten bis 18:00 Uhr“).
 - **Amtlich „23.05.2026“** bleibt für Rechnungen, Urkunden, PDF-Listen, Mitgliedsausweis, Rechtstexte, Statuten und das

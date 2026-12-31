@@ -14,6 +14,9 @@ import { motionTransition } from "@/lib/motion";
 import { stageLines } from "@/lib/bracketLines";
 import { TV_LINE, TV_STAGE_UNIT_PX, treeBlockUnits, treeBox, treeScale } from "@/lib/tvType";
 import { effectiveMatchDuration } from "@/lib/matchDuration";
+import { groupsAdvanceText } from "@/lib/groupsAdvance";
+import { standingSections, tableKind } from "@/lib/standingsTable";
+import { StandingsTable } from "./tournament/StandingsTable";
 import { BracketMotionContext, useBracketMotion, useBracketMotionState } from "./bracket/bracketMotion";
 import { LiveClock, MatchCard, getStationLabel, slotLabel, formatNodeDateTime } from "./bracket/BracketCards";
 import {
@@ -52,8 +55,9 @@ const DONE_STATUSES = new Set(["completed", "finished", "reported", "confirmed"]
 const LIVE_STATUSES = new Set(["running", "in_progress"]);
 // Abstand der Spalten - die Linien brauchen Platz für ihren Knick.
 const COLUMN_GAP = 48;
-// Breite einer Spalte bzw. Karte auf der Leinwand.
-const CARD_WIDTH = 232;
+// Breite einer Spalte bzw. Karte auf der Leinwand. Auf der Turnierbaum-Seite (`tls-bracket-wide`) wächst sie ab 1920 px
+// mit dem Fenster, höchstens bis 420 px (#1247, index.css) - überall sonst bleibt es bei 232 px.
+const CARD_WIDTH = "var(--tls-bracket-col, 232px)";
 const CHAMPION_ID = "bracket-champion";
 
 /** Liegt diese Partie auf dem hervorgehobenen Weg - oder wird sie gedämpft? */
@@ -112,7 +116,7 @@ function usePath(matches, edges) {
   return useMemo(() => ({ active, selected, toggle, clear, preview: setPreviewIds }), [active, selected, toggle, clear]);
 }
 
-export function BracketTree({ data, compact = false, viewMode = "standard", onMatchClick, changedMatchIds = EMPTY_SET, mineId = null, layout = "auto", nodeRenderer = null, tvLayout = null, quietUpdate = false, quietSections = false }) {
+export function BracketTree({ data, compact = false, viewMode = "standard", onMatchClick, changedMatchIds = EMPTY_SET, mineId = null, layout = "auto", nodeRenderer = null, tvLayout = null, quietUpdate = false, quietSections = false, groupTables = null }) {
   const { matches_v2: matchesRaw, stages: stagesRaw, registrations: registrationsRaw } = data || {};
   // Rundennamen je Abschnitt fortlaufend (#1591): das Loser Bracket beginnt mit „Loser Runde 1“.
   const matches_v2 = useMemo(() => displayRoundLabels(matchesRaw || []), [matchesRaw]);
@@ -140,7 +144,12 @@ export function BracketTree({ data, compact = false, viewMode = "standard", onMa
     return { edges, byId: new Map(matches_v2.map((match) => [match.id, match])), decisive, matches: matches_v2, finalId: finalMatch?.id || null, loserFrom: loserSources(edges, drawRails(matches_v2)) };
   }, [edges, matches_v2, finalMatch]);
   const path = usePath(matches_v2, edges);
-  const motionValue = useBracketMotion(isTv ? null : matches_v2, { quiet: quietUpdate });
+  // Gruppentabellen auf der Baum-Seite (#1778): je Gruppe eine Tabelle - der Einzug startet dann dort.
+  const groupSections = useMemo(() => {
+    const sections = standingSections(groupTables);
+    return sections.some((section) => section.label) ? sections : [];
+  }, [groupTables]);
+  const motionValue = useBracketMotion(isTv ? null : matches_v2, { quiet: quietUpdate, groupTables: groupSections.length > 0 });
   const narrow = useIsNarrow();
   const steps = !isTv && (layout === "steps" || (layout === "auto" && narrow));
   const tournamentPath = data?.tournament ? `/tournaments/${data.tournament.slug || data.tournament.id}` : "";
@@ -170,7 +179,8 @@ export function BracketTree({ data, compact = false, viewMode = "standard", onMa
     <div data-bracket-root="" data-season-quiet="bracket" className="space-y-8">
       {mine && !finished ? <NextMatchBanner matches={matches_v2} regMap={regMap} mineId={mine} /> : null}
       {steps && !finished ? <LiveStrip matches={matches_v2} regMap={regMap} duration={duration} /> : null}
-      <WebStages stages={stages} matches={matches_v2} regMap={regMap} podiumMap={podiumMap} steps={steps} finalMatch={finalMatch} tournamentPath={tournamentPath} />
+      <GroupsAdvanceNote advance={motionValue.advance} />
+      <WebStages stages={stages} matches={matches_v2} regMap={regMap} podiumMap={podiumMap} steps={steps} finalMatch={finalMatch} tournamentPath={tournamentPath} groupSections={groupSections} />
     </div>
   );
 
@@ -247,6 +257,16 @@ function NextMatchBanner({ matches, regMap, mineId }) {
       {opponents.length ? <span className="tls-type-small text-white/75">gegen {opponents.length > 3 ? `${opponents.length} Gegner` : opponents.join(", ")}</span> : <span className="tls-type-small text-muted-text">Gegner steht noch nicht fest</span>}
       {(when || station) && <span className="tls-type-label text-muted-text">{[forecast ? `voraussichtlich ${when}` : when, station].filter(Boolean).join(" · ")}</span>}
     </button>
+  );
+}
+
+/** Einzug aus der Gruppenphase (#1778): „Gruppe A beendet – diese ziehen ein“, solange die Namen in den Baum kommen. */
+function GroupsAdvanceNote({ advance }) {
+  if (!advance) return null;
+  return (
+    <p role="status" data-testid="bracket-groups-advance" className="rounded-md border border-brand/45 bg-brand/[0.08] px-4 py-3 tls-type-label text-brand">
+      {groupsAdvanceText(advance)}
+    </p>
   );
 }
 
@@ -400,7 +420,37 @@ function TableHint({ title, tournamentPath }) {
   );
 }
 
-function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tournamentPath }) {
+/**
+ * Die Tabellen der Gruppenphase über dem Baum (#1778): wer einzieht, hebt sich hier an und gleitet auf seinen Platz
+ * (bracketMotion, `data-group-table` und `data-standing-row`). Die Wege zu Tabelle und Spielplan bleiben darunter.
+ */
+function GroupTables({ sections, tournamentPath, titled }) {
+  const inRouter = useInRouterContext();
+  return (
+    <div data-testid="bracket-group-tables" className="space-y-3">
+      {/* Über mehreren Phasen steht „Gruppenphase“ schon als Phasenname darüber. */}
+      {titled ? <h3 className="tls-type-card">Gruppenphase</h3> : null}
+      <div className="grid gap-4 md:grid-cols-2 min-[1920px]:grid-cols-4">
+        {sections.map((section) => (
+          <section key={section.key} data-group-table={groupKeyOf(section)} className="space-y-2 min-w-0">
+            <h4 className="tls-type-label text-white/80">{section.label}</h4>
+            <StandingsTable rows={section.rows} kind={tableKind(section.rows)} label={section.label} />
+          </section>
+        ))}
+      </div>
+      {tournamentPath ? (
+        <div className="flex flex-wrap gap-2">
+          <HintLink inRouter={inRouter} to={`${tournamentPath}/standings`}>Zur Tabelle</HintLink>
+          <HintLink inRouter={inRouter} to={`${tournamentPath}/matches`}>Zum Spielplan</HintLink>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const groupKeyOf = (section) => (section.groupKey == null ? undefined : String(section.groupKey));
+
+function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tournamentPath, groupSections = [] }) {
   const byStage = useMemo(() => groupMatches(matches), [matches]);
   const { loserFrom } = useContext(GraphContext);
   const stagesForView = stages.length ? stages : [{ id: "__default", name: "Turnierbaum", number: 1 }];
@@ -430,7 +480,9 @@ function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tour
     return (
       <div key={stage.id} className="space-y-4">
         {heading}
-        {tableNames.length ? <TableHint title={tableTitle(tableNames, sections)} tournamentPath={tournamentPath} /> : null}
+        {tableNames.length ? (tableTitle(tableNames, sections) === "Gruppenphase" && groupSections.length
+          ? <GroupTables sections={groupSections} tournamentPath={tournamentPath} titled={!multi} />
+          : <TableHint title={tableTitle(tableNames, sections)} tournamentPath={tournamentPath} />) : null}
         {treeNames.length ? (steps ? (
           <div className="space-y-8">
             {treeNames.map((name) => (
@@ -674,12 +726,20 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
   // So passt ein Doppel-K.-o. mit 8 oder 16 Läufen bei 1440 px ohne Abschneiden.
   const columnsOf = (group) => Math.max(0, ...left.filter((name) => sectionGroup(name) === group).map((name) => roundNumbers(sections[name]).length));
   const mains = left.filter((name) => sectionGroup(name) === "main");
-  const compact = Boolean(right.length || champion) && mains.length === 1 && columnsOf("loser") > columnsOf("main");
+  // Ohne Abschnitte rechts (kein Grand Final) steht der Pokal unter dem Finale in der letzten Spalte, statt eine ganze
+  // Spalte breiter zu machen (#1591) - auch mit Loser Bracket darunter, ob kürzer oder länger: daneben saß er weit unter
+  // dem Finale (#1247). Kompakt wird es dann nur noch für Grand Final und Co.
+  const championBelow = Boolean(champion) && !right.length && mains.length === 1;
+  const compact = Boolean(right.length) && mains.length === 1 && columnsOf("loser") > columnsOf("main");
   const finals = order(right).filter((name) => sectionGroup(name) === "final");
-  // Nur K.-o. ohne Loser Bracket und ohne weitere Abschnitte: der Pokal steht unter dem Finale in der letzten Spalte,
-  // statt eine ganze Spalte breiter zu machen (#1591).
-  const championBelow = Boolean(champion) && !right.length && !left.some((name) => sectionGroup(name) === "loser") && mains.length === 1;
   const others = order(right).filter((name) => sectionGroup(name) !== "final");
+  // Breitbild (#1247): wie viele Spalten und Gassen nebeneinander stehen - daraus rechnet index.css die Spaltenbreite.
+  const mainColumns = Math.max(0, ...left.map((name) => roundNumbers(sections[name]).length));
+  const sideColumn = Math.max(champion && !championBelow ? 1 : 0, ...right.map((name) => roundNumbers(sections[name]).length));
+  const span = compact
+    ? { columns: Math.max(columnsOf("main") + 1, columnsOf("loser"), 1), lanes: 1 + (busLead ? 1 : 0) }
+    : { columns: Math.max(mainColumns + sideColumn, 1), lanes: busLead ? 1 : 0 };
+  const spanStyle = { "--tls-bracket-cols": span.columns, "--tls-bracket-gaps": span.columns - 1 + span.lanes };
 
   const block = (name, { stacked = false, trophy = false } = {}) => (
     <section key={name} className="space-y-3" data-testid={`bracket-section-${normalizeSection(name)}`}>
@@ -750,7 +810,7 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
         ))}
       </svg>
       {compact ? (
-        <div ref={contentRef} className="relative w-max space-y-10" data-rail-lead={busLead ? "1" : undefined} data-layout="compact" style={{ paddingLeft: busLead ? COLUMN_GAP : undefined, paddingRight: COLUMN_GAP }}>
+        <div ref={contentRef} className="relative w-max space-y-10" data-rail-lead={busLead ? "1" : undefined} data-layout="compact" data-bracket-cols={span.columns} style={{ paddingLeft: busLead ? COLUMN_GAP : undefined, paddingRight: COLUMN_GAP, ...spanStyle }}>
           <div className="flex items-end" style={{ gap: COLUMN_GAP }}>
             {block(mains[0])}
             <div className="flex flex-col gap-8" style={{ width: CARD_WIDTH }}>
@@ -762,7 +822,7 @@ function StageCanvas({ stageId, sections, names, regMap, podiumMap, champion, ha
           {order(left).filter((name) => name !== mains[0]).map((name) => block(name))}
         </div>
       ) : (
-        <div ref={contentRef} className="relative grid w-max items-center" data-rail-lead={busLead ? "1" : undefined} style={{ gridTemplateColumns: right.length || (champion && !championBelow) ? "max-content max-content" : "max-content", columnGap: COLUMN_GAP, paddingLeft: busLead ? COLUMN_GAP : undefined }}>
+        <div ref={contentRef} className="relative grid w-max items-center" data-rail-lead={busLead ? "1" : undefined} data-bracket-cols={span.columns} style={{ ...spanStyle, gridTemplateColumns: right.length || (champion && !championBelow) ? "max-content max-content" : "max-content", columnGap: COLUMN_GAP, paddingLeft: busLead ? COLUMN_GAP : undefined }}>
           <div className="space-y-10">{order(left).map((name) => block(name, { trophy: championBelow && name === mains[0] }))}</div>
           {right.length || (champion && !championBelow) ? (
             <div className="flex flex-col justify-center gap-10">

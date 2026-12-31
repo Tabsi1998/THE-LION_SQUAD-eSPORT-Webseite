@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Boxes, ChevronDown, ChevronUp, Copy, Download, ImageOff, ImageUp, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, RotateCw, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Boxes, ChevronDown, ChevronUp, Copy, Download, ImageOff, ImageUp, Lock, LockOpen, MonitorSmartphone, Plus, RefreshCw, RotateCw, Search, Trash2, TriangleAlert, Undo2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useConfirm, usePrompt } from "@/components/tls/ConfirmDialog";
@@ -7,7 +7,10 @@ import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { TallySale } from "./TallySale";
 import { formatWhen } from "@/lib/datetime";
-import { TALLY_REFRESH_MS, euro, filterGuests, listChip, newTapId, normalizeAdminTally, payChip, priceInputError, readAgo, tallyError } from "@/lib/eventTally";
+import {
+  TALLY_REFRESH_MS, TERMINAL_SEARCH_FROM, afterPayment, amountCents, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, normalizeName, payChip,
+  priceInputError, readAgo, refusedByServer, tallyError, tapFor,
+} from "@/lib/eventTally";
 import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
 
 // Getränke-Strichliste am Event (#2616) in der Verwaltung: an/aus, Getränke aus Dolibarr (oder gekennzeichnet von Hand),
@@ -231,6 +234,77 @@ function StockSection({ base, tally, busy, run }) {
   );
 }
 
+/** Glatte Beträge zum Antippen - was an der Bar als Schein auf den Tisch kommt. */
+const NOTES = [1000, 2000, 5000];
+
+/**
+ * Enter im Eingabefeld löst nur diese Aktion aus. Kein eigenes <form>: die Strichliste steht auch im Event-Formular, und ein
+ * Formular im Formular schickte das Event mit ab.
+ */
+const onEnter = (action) => (ev) => {
+  if (ev.key !== "Enter") return;
+  ev.preventDefault();
+  action();
+};
+
+/** Kassieren mit freiem Betrag: zwischendurch, weniger oder mehr als offen. Mehr wird Guthaben, der Rest lässt sich auszahlen. */
+function GuestCash({ detail, busy, onPayIn, onPayOut, testKey }) {
+  const [amount, setAmount] = useState("");
+  const cents = amountCents(amount);
+  const fill = (value) => setAmount(euro(value).replace(/\s?€/, ""));
+  const submit = async () => {
+    if (!busy && cents && await onPayIn(cents)) setAmount("");
+  };
+  return (
+    <div className="space-y-2 border border-white/10 rounded-sm p-3" data-testid={`tally-admin-cash-${testKey}`}>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="block w-32"><span className={labelClass}>Bar bekommen €</span>
+          <input value={amount} onKeyDown={onEnter(submit)} onChange={(ev) => setAmount(ev.target.value)} inputMode="decimal" autoComplete="off" placeholder="z. B. 20" className={`${input} tabular-nums`} data-testid={`tally-admin-cash-amount-${testKey}`} />
+        </label>
+        {detail.balance_cents > 0 ? (
+          <button type="button" onClick={() => fill(detail.balance_cents)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 px-3 rounded-sm tls-type-label tabular-nums disabled:opacity-40" data-testid={`tally-admin-cash-open-${testKey}`}>
+            Offen {euro(detail.balance_cents)}
+          </button>
+        ) : null}
+        {NOTES.map((note) => (
+          <button key={note} type="button" onClick={() => fill(note)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 px-3 rounded-sm tls-type-label tabular-nums disabled:opacity-40" data-testid={`tally-admin-cash-${note}-${testKey}`}>{note / 100} €</button>
+        ))}
+        <button type="button" onClick={submit} disabled={busy || !cents} className="tls-btn tls-btn--primary min-h-11 px-4 rounded-sm tls-type-label disabled:opacity-40" data-testid={`tally-admin-cash-in-${testKey}`}>Einnehmen</button>
+      </div>
+      <p className="tls-type-small text-quiet" role="status" data-testid={`tally-admin-cash-hint-${testKey}`}>
+        {cents ? afterPayment(detail, cents) : amount.trim() ? "Betrag wie 20 oder 3,50 eingeben, höchstens 500 €." : "Eintragen, was in der Kassa bleibt (ohne Wechselgeld). Mehr als offen wird Guthaben für die nächsten Getränke."}
+      </p>
+      {detail.overpaid_cents > 0 ? (
+        <button type="button" onClick={() => onPayOut(detail.overpaid_cents)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid={`tally-admin-cash-out-${testKey}`}>
+          <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /> Guthaben auszahlen: <span className="tabular-nums">{euro(detail.overpaid_cents)}</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Jemand kommt ohne Anmeldung dazu: Name eintragen, fertig - die Kachel steht beim nächsten Nachladen auch am Terminal. */
+function AddGuest({ busy, onAdd }) {
+  const [name, setName] = useState("");
+  const clean = name.trim();
+  const submit = async () => {
+    if (!busy && clean.length >= 2 && await onAdd(clean)) setName("");
+  };
+  return (
+    <div className="space-y-1" data-testid="tally-admin-guest-new">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="block grow min-w-48"><span className={labelClass}>Jemand ohne Anmeldung dazugekommen?</span>
+          <input value={name} onKeyDown={onEnter(submit)} onChange={(ev) => setName(ev.target.value)} maxLength={80} autoComplete="off" className={input} placeholder="Name" data-testid="tally-admin-guest-name" />
+        </label>
+        <button type="button" onClick={submit} disabled={busy || clean.length < 2} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-guest-add">
+          <UserPlus className="w-3.5 h-3.5" aria-hidden="true" /> Person hinzufügen
+        </button>
+      </div>
+      <p className="tls-type-small text-quiet">Bucht dann am Terminal unter dem eigenen Namen (dort nach höchstens 30 Sekunden) und zählt beim Event als anwesend.</p>
+    </div>
+  );
+}
+
 /** Zahlungen eines Gasts (#2633, Teil 3): jede Zahlung eine Zeile, neueste zuerst; Storno statt Löschen. */
 function GuestPayments({ payments, busy, onRevoke, testKey }) {
   if (!payments.length) return null;
@@ -242,7 +316,7 @@ function GuestPayments({ payments, busy, onRevoke, testKey }) {
           <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid={`tally-admin-payment-${payment.id}`}>
             <div className="min-w-0">
               <div className={`tls-type-small break-words ${payment.revoked_at ? "text-white/45 line-through" : "text-white/85"}`}>
-                <span className="tabular-nums">{euro(payment.cents)}</span> bezahlt
+                <span className="tabular-nums">{euro(Math.abs(payment.cents))}</span> {payment.payout ? "Guthaben ausgezahlt" : "bezahlt"}
               </div>
               <div className="tls-type-small text-quiet break-words">
                 {formatWhen(payment.paid_at)}{payment.paid_by_name ? ` · ${payment.paid_by_name}` : ""}
@@ -271,6 +345,8 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
   const [detail, setDetail] = useState(null);
   const [drinkId, setDrinkId] = useState(drinks.find((drink) => drink.active)?.id || "");
   const [busy, setBusy] = useState(false);
+  // Eine Kennung je Betrag, bis die Antwort da ist: ein Doppeltipp bucht nur einmal.
+  const taps = useRef({});
   const base = `/admin/events/${eventId}/tally`;
   const key = encodeURIComponent(guest.key);
   useEffect(() => {
@@ -300,7 +376,8 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
   };
 
   const revokePayment = async (payment) => {
-    const reason = await prompt({ title: `Zahlung über ${euro(payment.cents)} stornieren?`, description: `Bei ${guest.name}. Die Zahlung bleibt als storniert in der Liste und im Protokoll; der Betrag ist dann wieder offen.`,
+    const what = `${payment.payout ? "Auszahlung" : "Zahlung"} über ${euro(Math.abs(payment.cents))}`;
+    const reason = await prompt({ title: `${what} stornieren?`, description: `Bei ${guest.name}. Sie bleibt als storniert in der Liste und im Protokoll; ${payment.payout ? "das Guthaben ist dann wieder da" : "der Betrag zählt dann nicht mehr als bezahlt"}.`,
       label: "Grund (freiwillig)", placeholder: "z. B. falsch abgehakt", required: false, multiline: false, confirmLabel: "Stornieren" });
     if (reason === false) return;
     setBusy(true);
@@ -308,11 +385,36 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
       const { data } = await api.post(`${base}/guests/${key}/payments/${encodeURIComponent(payment.id)}/revoke`, { reason: String(reason || "") });
       setDetail(data);
       onChanged();
-      toast.success(`Zahlung über ${euro(payment.cents)} storniert.`);
+      toast.success(`${what} storniert.`);
     } catch (err) {
       toast.error(tallyError(err, "Stornieren hat nicht geklappt."));
     }
     setBusy(false);
+  };
+
+  const bookCash = async (direction, cents, success) => {
+    const slot = `${direction}|${cents}`;
+    setBusy(true);
+    let done = false;
+    try {
+      const { data } = await api.post(`${base}/guests/${key}/payments`, { direction, cents, tap_id: tapFor(taps.current, slot) });
+      forgetTaps(taps.current, slot);
+      setDetail(data);
+      onChanged();
+      toast.success(success);
+      done = true;
+    } catch (err) {
+      // Nur eine klare Absage (4xx) gibt die Kennung frei. Bei Störung kann die Zahlung schon gebucht sein.
+      if (refusedByServer(err)) forgetTaps(taps.current, slot);
+      toast.error(tallyError(err, "Das hat nicht geklappt."));
+    }
+    setBusy(false);
+    return done;
+  };
+  const payIn = (cents) => bookCash("in", cents, `${guest.name}: ${euro(cents)} eingenommen.`);
+  const payOut = async (cents) => {
+    const ok = await confirm({ title: `${euro(cents)} auszahlen?`, description: `${guest.name} bekommt das restliche Guthaben bar aus der Kassa zurück.`, confirmLabel: "Ausgezahlt", cancelLabel: "Zurück", tone: "info" });
+    if (ok) await bookCash("out", cents, `${guest.name}: ${euro(cents)} ausgezahlt.`);
   };
 
   const add = async () => {
@@ -338,6 +440,7 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
   if (!detail) return <p className="tls-type-small text-white/60 px-3 pb-3">Lade Striche …</p>;
   return (
     <div className="px-3 pb-3 space-y-3" data-testid={`tally-admin-marks-${guest.key}`}>
+      <GuestCash detail={detail} busy={busy} onPayIn={payIn} onPayOut={payOut} testKey={guest.key} />
       <GuestPayments payments={detail.payments || []} busy={busy} onRevoke={revokePayment} testKey={guest.key} />
       {detail.marks.length ? (
         <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">
@@ -396,6 +499,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
   const [manualOpen, setManualOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState("");
+  const [guestQuery, setGuestQuery] = useState("");
   const [terminalLabel, setTerminalLabel] = useState("");
   const [newTerminal, setNewTerminal] = useState(null);
   const base = `/admin/events/${eventId}/tally`;
@@ -453,11 +557,12 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
   const offer = (products?.products || []).filter((item) => !used.has(item.id));
   const shownOffer = filterGuests(offer.map((item) => ({ ...item, name: `${item.label} ${item.ref || ""}` })), productQuery);
   const manualProblem = manual.name.trim().length < 2 ? "Name mit mindestens 2 Zeichen." : priceInputError(manual.price);
+  const shownGuests = tally.guests.length >= TERMINAL_SEARCH_FROM ? filterGuests(tally.guests, guestQuery) : tally.guests;
   const showManual = manualOpen || (products && !products.available);
 
   const toggle = (value) => run(() => api.put(base, { enabled: value }), value ? "Strichliste ist an." : "Strichliste ist aus – Striche bleiben gespeichert.");
   const close = async () => {
-    const ok = await confirm({ title: "Strichliste abschließen?", description: `Danach gehen keine neuen Striche und kein Zurücknehmen mehr – am Handy und am Terminal. Korrekturen macht nur noch die Verwaltung, mit Grund. Alle Terminal-Links werden dabei widerrufen. Offen sind ${euro(tally.totals.open_cents)}.`, confirmLabel: "Abschließen", cancelLabel: "Zurück" });
+    const ok = await confirm({ title: "Strichliste abschließen?", description: `Danach gehen keine neuen Striche und kein Zurücknehmen mehr – am Handy und am Terminal. Korrekturen macht nur noch die Verwaltung, mit Grund. Alle Terminal-Links werden dabei widerrufen. Offen sind ${euro(tally.totals.open_cents)}.${tally.totals.credit_cents > 0 ? ` Guthaben ist noch ${euro(tally.totals.credit_cents)} da – das zahlst du bei der Person aus.` : ""}`, confirmLabel: "Abschließen", cancelLabel: "Zurück" });
     if (ok) await run(() => api.post(`${base}/close`), "Die Strichliste ist abgeschlossen.");
   };
   const reopen = async () => {
@@ -492,6 +597,18 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
   const removeDrink = async (drink) => {
     const ok = await confirm({ title: `${drink.name} entfernen?`, description: "Es hat noch keine Striche und verschwindet von der Liste.", confirmLabel: "Entfernen", cancelLabel: "Zurück" });
     if (ok) await run(() => api.delete(`${base}/drinks/${drink.id}`), "Entfernt.");
+  };
+  const addGuest = async (name) => {
+    if (tally.guests.some((guest) => normalizeName(guest.name) === normalizeName(name))) {
+      const ok = await confirm({ title: `${name} gibt es schon`, description: "Ist das eine andere Person mit demselben Namen? Am Terminal steht dann „an der Tür“ dabei.", confirmLabel: "Trotzdem hinzufügen", cancelLabel: "Zurück", tone: "info" });
+      if (!ok) return false;
+    }
+    const added = await run(() => api.post(`${base}/guests`, { name }), `${name} ist dabei.`);
+    if (added && added.guest_key) {
+      setGuestQuery("");
+      setOpen(added.guest_key);
+    }
+    return Boolean(added);
   };
   const setPaid = async (guest, paid) => {
     setBusy(true);
@@ -552,7 +669,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
             Getränke-Strichliste bei diesem Event
           </label>
         ) : (
-          <p className="tls-type-small text-white/60" data-testid="tally-admin-cashier">Kasse: Summen ansehen, „bezahlt“ abhaken, CSV. Getränke und Terminals pflegt die Turnierleitung.</p>
+          <p className="tls-type-small text-white/60" data-testid="tally-admin-cashier">Kasse: Summen ansehen, kassieren, Guthaben auszahlen, CSV. Getränke und Terminals pflegt die Turnierleitung.</p>
         )}
         {enabled ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -714,9 +831,24 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
               Gesamt <span className="tls-type-num">{euro(tally.totals.total_cents)}</span> · bezahlt <span className="tls-type-num">{euro(tally.totals.paid_cents)}</span> · offen <span className="tls-type-num">{euro(tally.totals.open_cents)}</span>
               {` · ${tally.totals.marks} ${tally.totals.marks === 1 ? "Strich" : "Striche"} · ${tally.totals.open_guests} ${tally.totals.open_guests === 1 ? "Person" : "Personen"} offen`}
             </p>
-            {tally.guests.length ? (
+            {tally.totals.credit_cents > 0 ? (
+              <p className="tls-type-small text-white/85" data-testid="tally-admin-credit">
+                In der Kassa aus der Strichliste <span className="tls-type-num">{euro(tally.totals.cash_cents)}</span>, davon <span className="tls-type-num">{euro(tally.totals.credit_cents)}</span> Guthaben
+                {` von ${tally.totals.credit_guests} ${tally.totals.credit_guests === 1 ? "Person" : "Personen"}`}
+              </p>
+            ) : null}
+            {canManage && !closed ? <AddGuest busy={busy} onAdd={addGuest} /> : null}
+            {tally.guests.length >= TERMINAL_SEARCH_FROM ? (
+              <label className="relative block sm:max-w-xs">
+                <span className="sr-only">Person suchen</span>
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/45" aria-hidden="true" />
+                <input value={guestQuery} onKeyDown={onEnter(() => {})} onChange={(ev) => setGuestQuery(ev.target.value)} placeholder="Person suchen" className={`${input} pl-9`} data-testid="tally-admin-guest-search" />
+              </label>
+            ) : null}
+            {tally.guests.length && !shownGuests.length ? <p className="tls-type-small text-white/60">Kein Name passt – Suche ändern.</p> : null}
+            {shownGuests.length ? (
               <ul className="divide-y divide-white/10 border border-white/10 rounded-sm">
-                {tally.guests.map((guest) => {
+                {shownGuests.map((guest) => {
                   const pay = payChip(guest);
                   const expanded = open === guest.key;
                   return (
@@ -731,7 +863,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                             {guest.count} {guest.count === 1 ? "Strich" : "Striche"} · <span className="tabular-nums">{euro(guest.total_cents)}</span>
                             {guest.paid_cents > 0 ? ` · bezahlt ${euro(guest.paid_cents)}${guest.payment_count > 1 ? ` in ${guest.payment_count} Zahlungen` : ""}${guest.paid_by_name ? ` (${guest.payment_count > 1 ? "zuletzt " : ""}${guest.paid_by_name}, ${formatWhen(guest.paid_at)})` : ""}` : ""}
                             {guest.balance_cents > 0 && guest.paid_cents > 0 ? ` · offen ${euro(guest.balance_cents)}` : ""}
-                            {guest.overpaid_cents > 0 ? ` · ${euro(guest.overpaid_cents)} zu viel` : ""}
+                            {guest.overpaid_cents > 0 ? ` · Guthaben ${euro(guest.overpaid_cents)}` : ""}
                             {guest.revoked_count > 0 ? ` · ${guest.revoked_count} zurückgenommen` : ""}
                           </div>
                         </div>
@@ -743,7 +875,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                           </label>
                           <button type="button" onClick={() => setOpen(expanded ? "" : guest.key)} aria-expanded={expanded}
                             className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-1 px-3 rounded-sm tls-type-label" data-testid={`tally-admin-open-${guest.key}`}>
-                            Striche {expanded ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
+                            Kasse {expanded ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
                           </button>
                         </div>
                       </div>
@@ -752,7 +884,8 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
                   );
                 })}
               </ul>
-            ) : <p className="tls-type-small text-white/60">Noch niemand angemeldet.</p>}
+            ) : null}
+            {!tally.guests.length ? <p className="tls-type-small text-white/60">Noch niemand angemeldet.</p> : null}
           </section>
 
           {tally.can_book ? <TallySale base={base} refresh={`${tally.status}:${tally.totals.total_cents}:${tally.totals.paid_cents}`} /> : null}

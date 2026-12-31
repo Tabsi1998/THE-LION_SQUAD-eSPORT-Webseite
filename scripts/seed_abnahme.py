@@ -14,6 +14,8 @@ Zwei-Faktor), alles andere über die Routen der App, angemeldet wie im Browser:
   * Praxis 14.10. (Fabian): Vor-Ort-Cup OHNE Stationen, einmal mit Vorschau-Baum, einmal nach dem Check-in mit der alten
     Matchplanung (feste Zeiten, LE vor LC, G/LF/Finale 30 Min.) auf einer Station, die danach gelöscht wurde
   * eine Fast Lap mit Strecke und Zeiten
+  * Vorstands-Dashboard (#1694): ein Seed-Jahr je der letzten drei Jahre - Mitglieder mit Ein- und Austritt, ein
+    vergangenes Event mit Check-ins und geleisteten Diensten (feste Kennungen, beim nächsten Befüllen überschrieben)
   * Weiterkommen in vier Modi (#1590), je vor Ort und live, Turnierleitung eingeteilt: fester Baum (K.-o. 8, Runde 1
     halb gespielt), Auslosung nach der Runde (K.-o. 8, drei von vier Spielen fertig), Show-Auslosung (FFA 16, drei von
     vier Läufen fertig - der vierte macht die Runde fertig), sofort zufällig (K.-o. 8, noch kein Ergebnis)
@@ -265,6 +267,44 @@ async def ensure_accounts(db) -> dict:
     return users
 
 
+async def ensure_board_years(db, users: dict) -> None:
+    """Vorstands-Dashboard (#1694): je eines der letzten drei Jahre ein Seed-Jahr mit erfundenen Werten - Mitglieder mit
+    Beginn im Jahr (eins davon ausgetreten), ein vergangenes Event für Mitglieder mit Check-ins und zwei geleisteten
+    Diensten. Feste Kennungen ``abnahme-vorstand-…``: mehrfach aufrufbar, nichts doppelt."""
+    this_year = now_utc().year
+    # Die hinteren Spieler ab Nummer 9 werden Mitglieder; die ersten acht bleiben Spieler ohne Mitgliedschaft. Manche
+    # Turniere melden alle Spieler an - auch die Mitglieder ab Nummer 9 haben dann Turnier-Teilnahmen.
+    players = users["players"][8:]
+    for back in (2, 1, 0):
+        year = this_year - back
+        start = datetime(year, 3, 14, 15, 0, tzinfo=timezone.utc)
+        if start > now_utc():
+            # Vor dem 14. März: das Event des laufenden Jahres auf den 1. Jänner - nie ins Vorjahr, sonst stimmt die
+            # Kennung ``…-event-{year}`` nicht. Am Neujahrstag vor 9 Uhr UTC fünf Minuten zurück.
+            start = max(datetime(year, 1, 1, 9, 0, tzinfo=timezone.utc), now_utc() - timedelta(days=2))
+            if start > now_utc():
+                start = now_utc() - timedelta(minutes=5)
+        event_id = f"abnahme-vorstand-event-{year}"
+        await db.events.update_one({"id": event_id}, {"$set": {
+            "id": event_id, "slug": event_id, "name": f"Abnahme Vereinsabend {year}", "status": "published", "visibility": "members",
+            "start_date": start.isoformat(), "end_date": (start + timedelta(hours=6)).isoformat()}}, upsert=True)
+        for index, player in enumerate(players[: 4 + 2 * (2 - back)]):
+            await db.event_registrations.update_one({"id": f"{event_id}-reg-{index}"}, {"$set": {
+                "id": f"{event_id}-reg-{index}", "event_id": event_id, "user_id": player["id"], "status": "checked_in",
+                "companion_count": index % 2}}, upsert=True)
+        for index, player in enumerate(players[:2]):
+            await db.duty_shifts.update_one({"id": f"{event_id}-dienst-{index}"}, {"$set": {
+                "id": f"{event_id}-dienst-{index}", "event_id": event_id, "user_id": player["id"], "kind": "duty",
+                "start_at": start.isoformat(), "end_at": (start + timedelta(hours=3)).isoformat(), "done_state": "done",
+                "done_minutes": 150 + 30 * (2 - back)}}, upsert=True)
+        for index, player in enumerate(players[2 * (2 - back): 2 * (2 - back) + 2]):
+            left = back == 2 and index == 1
+            await db.memberships.update_one({"user_id": player["id"]}, {"$set": {
+                "member_status": "former" if left else "active", "membership_type": "ordinary", "member_since": f"{year}-02-01",
+                "member_since_precision": "day", "dolibarr.membership_ends": f"{year + 1}-01-31" if left else None},
+                "$setOnInsert": {"id": f"abnahme-vorstand-mitglied-{player['id']}", "user_id": player["id"]}}, upsert=True)
+
+
 async def ensure_game(admin: Session, db) -> dict:
     existing = await db.games.find_one({"slug": "abnahme-mario-kart-8"}, {"_id": 0})
     if existing:
@@ -370,6 +410,7 @@ async def inside_main() -> None:
     state["accounts"]["calendar"] = {"email": "kalender@abnahme.lionsquad.at", "password": TEST_PASSWORD, "totp": None}
     try:
         game = await ensure_game(admin, db)
+        await ensure_board_years(db, users)
         stamp = now_utc().strftime("%d.%m. %H:%M")
 
         # Vor Ort, Baum noch Vorschau: Anmeldung offen, so steht der Cup bis zum Turniertag.
@@ -596,6 +637,34 @@ async def inside_main() -> None:
             await admin.call("POST", f"/api/tournaments/{cup['id']}/status", json={"status": "live", "force": True})
             state["tournaments"][key] = cup["id"]
         state["hall_event"] = {"id": hall_event["id"], "slug": hall_event.get("slug")}
+
+        # Erinnerung am Tag vorher (#1676): ein Event morgen um 18:00 mit Packliste je Spiel und „Anfahrt und Parken“,
+        # ein Turnier daran, Spieler 1 bei Event und Turnier angemeldet. Zeitgesteuerte Läufe sind im Abnahme-Stand aus;
+        # den Lauf stößt die Abnahme einmal von Hand im Backend-Container an (die Mail landet nur in der Warteschlange):
+        #   docker compose -p lsw-abnahme --env-file .env.abnahme.example -f docker-compose.yml -f docker-compose.abnahme.yml \
+        #     exec -T backend python -c "import asyncio; from database import get_db; \
+        #     from services.event_day_before import send_day_before; print(asyncio.run(send_day_before(get_db())))"
+        # Ein zweiter Aufruf meldet "sent": 0 - kein Doppelversand.
+        # Morgen nach Wiener Kalender: Ab 23 Uhr (Winter) bzw. 22 Uhr UTC (Sommer) ist es in Wien schon der nächste Tag.
+        from zoneinfo import ZoneInfo
+        tomorrow = now_utc().astimezone(ZoneInfo("Europe/Vienna")) + timedelta(days=1)
+        packing_event = await admin.call("POST", "/api/events", json={
+            "name": f"Abnahme Packliste-LAN ({stamp})", "status": "registration_open", "visibility": "public", "has_registration": True,
+            "location": "Vereinsheim", "address": "Teststraße 1", "postal_code": "6020", "city": "Innsbruck",
+            "start_date": vienna_on(tomorrow, "18:00"), "door_time": vienna_on(tomorrow, "17:30"),
+            "end_date": vienna_on(tomorrow, "23:00"), "bring_along": ["Gute Laune"],
+            "day_before": {"enabled": True, "message": "Schön, dass du dabei bist!",
+                           "arrival": "Parken im Hof hinter dem Vereinsheim, Bus bis Haltestelle Sporthalle.",
+                           "packing": [{"game_id": game["id"], "items": ["Controller", "Headset"]}]}})
+        packing_cup = await tournament(admin, game, f"Abnahme Packliste-Cup ({stamp})", quarter(tomorrow), format="single_elim",
+                                       event_mode="local", max_participants=8, event_id=packing_event["id"])
+        await register(admin, packing_cup, users["players"][:1])
+        player = await Session.login(state["accounts"]["player"]["email"], False)
+        try:
+            await player.call("POST", f"/api/events/{packing_event['id']}/registrations", json={"companion_count": 0})
+        finally:
+            await player.close()
+        state["packing_event"] = {"id": packing_event["id"], "slug": packing_event.get("slug")}
     finally:
         await admin.close()
     slugs = {}

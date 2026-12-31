@@ -1,7 +1,16 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 import { Passkey } from "react-native-passkey";
 import { LoginScreen } from "./LoginScreen";
+
+// Das native Tastatur-Modul gibt es nur auf dem Gerät (#1021). Der Ersatz reicht die Props durch, damit der Test die
+// Tastatur-Behandlung sieht.
+jest.mock("react-native-keyboard-controller", () => {
+  const { createElement } = jest.requireActual("react");
+  const { View } = jest.requireActual("react-native");
+  return { KeyboardAvoidingView: (props: object) => createElement(View, { ...props, testID: "keyboard-avoiding" }) };
+});
 
 // Anmelden (#918, #919): kein „Live-Daten ansehen“ mehr - die App läuft ohne Konto. Einen Passkey bietet die Seite beim
 // Öffnen selbst an; ohne Passkey bleibt still das Formular, nach einem Abbruch gibt es einen kleinen Link. Nach der
@@ -83,6 +92,21 @@ test("scheitert die Passwort-Anmeldung ohne Grund vom Server, steht „Anmeldung
   expect(await screen.findByText("Anmeldung fehlgeschlagen.")).toBeTruthy();
   expect(screen.queryByText(/Login fehlgeschlagen/)).toBeNull();
   expect(navigation.goBack).not.toHaveBeenCalled();
+});
+
+test("eine abgelehnte Anmeldung schüttelt das Passwortfeld mit Fehler-Vibration, jede weitere wieder (#1680)", async () => {
+  (Passkey.isSupported as jest.Mock).mockReturnValue(false);
+  mockLogin.mockRejectedValue({ response: { data: { detail: "E-Mail oder Passwort stimmt nicht." } } });
+  await render(<LoginScreen navigation={navigation} />);
+  expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText("E-Mail"), "paula@club-mail.at");
+  await fireEvent.changeText(screen.getByLabelText("Passwort"), "geheim");
+  await fireEvent.press(screen.getByText("Anmelden"));
+  expect(await screen.findByText("E-Mail oder Passwort stimmt nicht.")).toBeTruthy();
+  await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledWith("error"));
+  await fireEvent.press(screen.getByText("Anmelden"));
+  await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledTimes(2));
+  expect(screen.getByTestId("login-password-shake")).toBeTruthy();
 });
 
 // Mehrere Passkeys (#939): fand die stille Abfrage auf diesem Handy keinen, sagt die Anmeldung das weiter - die App lädt
@@ -253,4 +277,11 @@ test("Passkey unbekannt oder abgebrochen blockiert die Wege nicht", async () => 
   await waitFor(() => expect(screen.getByText("Passkey-Vorgang abgebrochen.")).toBeTruthy());
   await fireEvent.press(screen.getByText("Keine Bestätigungs-Mail bekommen?"));
   expect(navigation.navigate).toHaveBeenCalledWith("LoginHelp", { kind: "verification", email: "" });
+});
+
+test("die Tastatur schiebt die Fläche auch unter Android hoch (#1021)", async () => {
+  await render(<LoginScreen navigation={navigation} />);
+  const area = screen.getByTestId("keyboard-avoiding");
+  expect(area.props.behavior).toBe("padding");
+  expect(area.props.automaticOffset).toBe(true);
 });

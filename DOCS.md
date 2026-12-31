@@ -46,11 +46,13 @@ Was die Funktionen können und was ihr dafür einrichtet – zum Durchlesen, ohn
 | [Teststrategie](docs/entwicklung/teststrategie.md) | Testebenen für Website und App, Lücken, iOS-Entscheidung |
 | [Shop-Tests](docs/entwicklung/shop-tests.md) | Shop ohne Produktionskosten: Fake und Vertrag, Entwürfe bei Printful, eine echte Testbestellung |
 | [Geräte-Prüfliste](docs/entwicklung/geraete-pruefliste.md) | Was nur ein echtes Android-Handy oder iPhone zeigt |
+| [Screenmatrix der App](docs/entwicklung/app-screenmatrix.md) | Alle App-Screens mit Varianten, Rundgang je Geräteprofil (Größe, Schrift, quer, Kerbe), Ergebnisse (#1021) |
 | [Probelauf](docs/entwicklung/probelauf.md) | Drehbuch für die Generalprobe eines Event-Abends auf dem Abnahme-Stand |
 | [PDF-Stil](docs/entwicklung/pdf-stil.md) | Ein Schema für alle PDFs der Website und die Premium-Urkunde, mit Musterseiten (#3089) |
 | [Druck-Stil](docs/entwicklung/druck-stil.md) | Flyer und Plakat für die Druckerei in der Ordnung der Schilder, mit Mustern (#2781) |
 | [Mediadaten-Blatt](docs/entwicklung/mediadaten.md) | Vereinszahlen für Sponsoren-Gespräche als Seite und PDF, nur Auskunft, mit Musterseiten (#1956) |
 | [Handbuch Verwaltung 3.13](docs/handbuch/admin.md) | Vereinsjahr: Rückblick für die Generalversammlung als PDF, Beamer-Ansicht und öffentliche Seite (#1959) |
+| [Markenlinie](docs/entwicklung/markenlinie.md) | Bestandsaufnahme Schrift, Grund und Gold, Entscheidungen des Betreibers, offene Freigaben (#2784) |
 | [Bildvergleich](docs/entwicklung/bildvergleich.md) | Bilder der Hauptseiten in jedem PR mit main vergleichen, lokal nachstellen, Seiten ergänzen |
 | [PDF-Basis](docs/entwicklung/pdf-basis.md) | Technik hinter dem einheitlichen PDF-Stil: Bestandsaufnahme, Werte ändern, Vorschau, Wächter |
 | [Discord-Willkommensbild](docs/entwicklung/discord-willkommensbild.md) | Festes Banner für die Begrüßungskarte des Bots, Quelle, Einbinden (#2253) |

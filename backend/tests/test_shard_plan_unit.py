@@ -50,6 +50,32 @@ def test_a_new_flow_file_is_estimated_like_other_flows_not_like_units():
     assert shard_plan.kind_of("backend/tests/test_x_unit.py") == "other"
 
 
+def test_the_mongo_flows_use_their_own_durations():
+    # Auf echtem MongoDB kostet jeder Test einen festen Aufschlag; mit den Dauern von mongomock lief ein Teil über
+    # das Zeitlimit (#3257). Ohne FLOW_MONGO_URL (oder leer) bleibt es bei den Messwerten von mongomock.
+    assert shard_plan.MONGO_DURATIONS_FILE.is_file()
+    mongo = {"FLOW_MONGO_URL": "mongodb://127.0.0.1:27217"}
+    assert shard_plan.durations_file(mongo) == shard_plan.MONGO_DURATIONS_FILE
+    assert shard_plan.durations_file({}) == shard_plan.DURATIONS_FILE
+    assert (
+        shard_plan.durations_file({"FLOW_MONGO_URL": " "}) == shard_plan.DURATIONS_FILE
+    )
+
+
+def test_the_mongo_durations_cover_nearly_every_mongo_flow_file():
+    # Fehlt eine Datei, zählt sie mit dem Mittel ihrer Art; bei vielen fehlenden ist der Plan wieder schief.
+    spec = importlib.util.spec_from_file_location(
+        "flow_mongo_tests_script", ROOT / "scripts" / "flow_mongo_tests.py"
+    )
+    flow_mongo_tests = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(flow_mongo_tests)
+    measured = json.loads(shard_plan.MONGO_DURATIONS_FILE.read_text(encoding="utf-8"))
+    assert all(isinstance(value, (int, float)) for value in measured.values())
+    missing = sorted(set(flow_mongo_tests.selected_files()) - set(measured))
+    # Ein paar neue Dateien ohne Messwert sind in Ordnung; dann mit „Dauern auffrischen“ nachmessen.
+    assert len(missing) <= 10, missing
+
+
 @pytest.mark.parametrize("value", ["", "0/3", "4/3", "eins/zwei", "1-3"])
 def test_a_wrong_shard_value_stops_the_run(value):
     with pytest.raises(pytest.UsageError):

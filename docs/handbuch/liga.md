@@ -1563,6 +1563,9 @@ Bestätigungs- und Nachtragsfristen ruhen in der Sperrzeit, das Einspruchsfenste
   statt eines Termins – dann legt ihr ihn fest.
 - **Startseite:** Offene Vorschläge der Gegenseite stehen bei Captain und Vertreter unter **Zu tun** (App: **Offene Aktionen**) als
   „Terminvorschlag beantworten“ – auf der Website und in der App.
+- **App → Meine Ligen:** Auf der Startseite der App steht **Mein nächstes Spiel** mit dem Weg zu **Meine Ligen**. Dort hat jede
+  laufende Staffel der eigenen Co-Teams eine Karte: Abzeichen, Platz und Zone, nächstes Spiel und – für Captain, Vertreter bzw. die
+  Teamleitung – die offenen Aufgaben (Termin, Ergebnis, Map-Veto, Ready-Check, Aufstellung). Antippen öffnet das Spiel.
 
 **Mit Terminregeln (2.7a):**
 

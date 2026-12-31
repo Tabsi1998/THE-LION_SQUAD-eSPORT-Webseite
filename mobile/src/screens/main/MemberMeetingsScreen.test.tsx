@@ -41,7 +41,7 @@ beforeEach(() => {
 test("Einladung mit Tagesordnung; Zusage und Antrag gehen an den Server", async () => {
   await render(<MemberMeetingsScreen navigation={navigation} route={route} confirmVote={async () => true} />);
   await waitFor(() => expect(screen.getByTestId("meeting-7")).toBeTruthy());
-  expect(meetingWhen(meeting)).toContain("18:00 Uhr");
+  expect(meetingWhen(meeting)).toMatch(/ · 18:00$/);
   expect(screen.getByTestId("meeting-7-agenda")).toBeTruthy();
   expect(screen.getByText(/noch keine Antwort/)).toBeTruthy();
 
