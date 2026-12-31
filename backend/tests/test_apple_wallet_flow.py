@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -147,7 +148,12 @@ def test_the_pass_shows_the_card_without_photo_email_or_code():
     card = {"status": "valid", "club_name": "THE LION SQUAD - eSPORTS", "base_url": "https://lionsquad.example", "name": "Paula B.",
             "member_number": "TLS-7", "type_label": "Ordentliches Mitglied", "valid_until": "2027-03-31", "accent_color": "#FFD700"}
     body = apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1/../x", card)
-    assert body["passTypeIdentifier"] == PASS_TYPE and body["teamIdentifier"] == TEAM and body["serialNumber"] == "m-u-1x"
+    assert body["passTypeIdentifier"] == PASS_TYPE and body["teamIdentifier"] == TEAM and body["serialNumber"] == apple_wallet.serial_number(PASS_TYPE, "u-1/../x")
+    assert re.fullmatch(r"m-[0-9a-f]{32}", body["serialNumber"]), "nur Zeichen, die Apple in der Seriennummer erlaubt"
+    assert "u-1" not in json.dumps(body), "die interne Nutzer-ID steht nicht im Pass"
+    assert apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1/../x", card)["serialNumber"] == body["serialNumber"], \
+        "dieselbe Seriennummer bei jedem Abruf - Wallet ersetzt den Pass statt einen zweiten anzulegen"
+    assert apple_wallet.serial_number(PASS_TYPE, "u-2") != body["serialNumber"]
     fields = {f["label"]: f["value"] for group in ("headerFields", "secondaryFields", "auxiliaryFields") for f in body["storeCard"][group]}
     assert fields == {"Nummer": "TLS-7", "Mitglied": "Paula B.", "Gültig bis": "31.03.2027", "Art": "Ordentliches Mitglied"}
     assert body["storeCard"]["backFields"][0]["value"] == "https://lionsquad.example/einstellungen/mitgliedschaft#mitgliedskarte"

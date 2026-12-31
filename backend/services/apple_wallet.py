@@ -153,8 +153,11 @@ def enabled() -> bool:
     return config() is not None
 
 
-def serial_number(user_id: str) -> str:
-    return f"m-{re.sub(r'[^A-Za-z0-9_-]', '', str(user_id))}"
+def serial_number(pass_type_id: str, user_id: str) -> str:
+    """Fest je Mitglied, damit Wallet einen neu geladenen Pass ersetzt statt einen zweiten anzulegen - aber ohne die
+    interne Nutzer-ID: die steht sonst lesbar im Pass und läuft in das SHA-1-Manifest, das PassKit verlangt. Ein
+    SHA-256-Wert über Pass Type ID und Nutzer-ID ist stabil und lässt sich nicht auf die ID zurückführen."""
+    return "m-" + hashlib.sha256(f"{pass_type_id}:{user_id}".encode("utf-8")).hexdigest()[:32]
 
 
 def _day(value: str | None) -> str:
@@ -189,7 +192,7 @@ def pass_json(pass_type_id: str, team_id: str, user_id: str, card: dict) -> dict
         "formatVersion": 1,
         "passTypeIdentifier": pass_type_id,
         "teamIdentifier": team_id,
-        "serialNumber": serial_number(user_id),
+        "serialNumber": serial_number(pass_type_id, user_id),
         "organizationName": club,
         "description": f"Mitgliedskarte {club}",
         "backgroundColor": BACKGROUND,
