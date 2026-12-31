@@ -253,6 +253,7 @@ export const DETAIL_OPTIONS: Record<DetailScreenName, NativeStackNavigationOptio
   EasterHunt: { title: "Ostereiersuche", headerTintColor: "#e9c46a" },
   MyInvoices: { title: "Meine Rechnungen", ...gold },
   MyPrizes: { title: "Meine Gewinne", ...gold },
+  MyLeagues: { title: "Meine Ligen" },
   MyRequests: { title: "Meine Anfragen", ...gold },
   MyMembership: { title: "Meine Mitgliedschaft", ...gold },
   MemberDocuments: { title: "Dokumente", ...gold },

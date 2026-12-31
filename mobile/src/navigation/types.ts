@@ -93,6 +93,8 @@ export type DetailParamList = {
   MyInvoices: { invoice?: string } | undefined;
   // Meine Gewinne (#1149): aus „Nur für dich“ im Profil.
   MyPrizes: undefined;
+  // Meine Ligen (#1643): eigene laufende Staffeln mit Platz, nächstem Spiel und offenen Aufgaben - von Home („Mein nächstes Spiel“).
+  MyLeagues: undefined;
   // Meine Anfragen (#2252): Kontaktformular und Tickets im Discord, aus Einstellungen → Rechnungen & Unterlagen.
   MyRequests: undefined;
   // Mitgliederbereich (#340, #1147): oben im Tab Verein, nur für Vereinsmitglieder; der Server prüft jede Antwort.
