@@ -17,6 +17,7 @@ import pytest_asyncio
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+from database import unique_index  # noqa: E402
 from flow_harness import make_flow, new_id  # noqa: E402
 from league_match_world import world as league_world  # noqa: E402
 from models import now_utc  # noqa: E402
@@ -94,7 +95,8 @@ async def flow(monkeypatch):
         monkeypatch.setattr(discord_match_rooms, name, getattr(rooms, name))
     monkeypatch.setattr(discord_runtime.bot, "send_embed", fake_bot.send_embed)
     instance.rooms, instance.bot = rooms, fake_bot
-    await instance.db.discord_match_rooms.create_index("match_id", unique=True)
+    # Derselbe Index wie im Betrieb (database.py) - auf echter MongoDB legt make_flow ihn schon an, ein zweiter Name scheitert.
+    await unique_index(instance.db.discord_match_rooms, "match_id", "discord_match_rooms_match")
     await instance.db.settings.update_one({"id": "discord"}, {"$set": {"enabled": True, "bot_enabled": True, "bot_guild_id": GUILD}},
                                           upsert=True)
     try:
