@@ -11,6 +11,7 @@ import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { SkeletonDetailHeader, SkeletonLines } from "@/components/tls/Skeleton";
 import { Glow } from "@/components/tls/motion/Glow";
+import { SavedCheck } from "@/components/tls/motion/SavedCheck";
 import { StaggerIn } from "@/components/tls/motion/StaggerIn";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { api, formatRequestError } from "@/lib/api";
@@ -145,9 +146,13 @@ export default function EventDutyWishesPage() {
             <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 -mx-4 mt-6 border-t border-white/10 bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:bottom-0"
               data-testid="duty-wishes-bar">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="tls-type-small text-white/65" aria-live="polite" data-testid="duty-wishes-dirty">
-                  {changes.length ? (changes.length === 1 ? "1 Tag geändert" : `${changes.length} Tage geändert`) : "Alles gespeichert"}
-                </p>
+                <div className="flex items-center gap-2">
+                  {/* Haken nach dem Speichern (#1680): zeichnet sich bei jedem Speichern, verschwindet bei der nächsten Änderung. */}
+                  <SavedCheck saved={savedRound > 0 && !changes.length} trigger={savedRound} data-testid="duty-wishes-saved" />
+                  <p className="tls-type-small text-white/65" aria-live="polite" data-testid="duty-wishes-dirty">
+                    {changes.length ? (changes.length === 1 ? "1 Tag geändert" : `${changes.length} Tage geändert`) : "Alles gespeichert"}
+                  </p>
+                </div>
                 <button type="submit" disabled={saving || !changes.length} data-testid="duty-wishes-save"
                   className="tls-btn tls-btn--primary inline-flex min-h-11 items-center justify-center rounded-sm px-5 tls-type-label">
                   {saving ? "Speichere …" : "Wünsche speichern"}
