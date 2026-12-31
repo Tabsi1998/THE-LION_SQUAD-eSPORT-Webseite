@@ -123,6 +123,8 @@ EXTRA_PERSONAL_USER_FIELDS = (
     # Geänderter Benutzername (#2700): frühere Namen samt Sperrfrist und wann zuletzt geändert, dazu der Schlüssel des
     # Namens für den eindeutigen Index - der Name wird beim Löschen ersetzt und soll danach für andere frei sein.
     "username_history", "username_changed_at", "username_lower",
+    # Apple Wallet (#3243): die zufällige Seriennummer des Passes.
+    "apple_wallet_serial",
 )
 
 

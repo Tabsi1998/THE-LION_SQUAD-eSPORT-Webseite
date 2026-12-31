@@ -147,13 +147,8 @@ def test_a_broken_setup_is_logged_once_not_on_every_call(monkeypatch, configured
 def test_the_pass_shows_the_card_without_photo_email_or_code():
     card = {"status": "valid", "club_name": "THE LION SQUAD - eSPORTS", "base_url": "https://lionsquad.example", "name": "Paula B.",
             "member_number": "TLS-7", "type_label": "Ordentliches Mitglied", "valid_until": "2027-03-31", "accent_color": "#FFD700"}
-    body = apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1/../x", card)
-    assert body["passTypeIdentifier"] == PASS_TYPE and body["teamIdentifier"] == TEAM and body["serialNumber"] == apple_wallet.serial_number(PASS_TYPE, "u-1/../x")
-    assert re.fullmatch(r"m-[0-9a-f]{32}", body["serialNumber"]), "nur Zeichen, die Apple in der Seriennummer erlaubt"
-    assert "u-1" not in json.dumps(body), "die interne Nutzer-ID steht nicht im Pass"
-    assert apple_wallet.pass_json(PASS_TYPE, TEAM, "u-1/../x", card)["serialNumber"] == body["serialNumber"], \
-        "dieselbe Seriennummer bei jedem Abruf - Wallet ersetzt den Pass statt einen zweiten anzulegen"
-    assert apple_wallet.serial_number(PASS_TYPE, "u-2") != body["serialNumber"]
+    body = apple_wallet.pass_json(PASS_TYPE, TEAM, "m-abc", card)
+    assert body["passTypeIdentifier"] == PASS_TYPE and body["teamIdentifier"] == TEAM and body["serialNumber"] == "m-abc"
     fields = {f["label"]: f["value"] for group in ("headerFields", "secondaryFields", "auxiliaryFields") for f in body["storeCard"][group]}
     assert fields == {"Nummer": "TLS-7", "Mitglied": "Paula B.", "Gültig bis": "31.03.2027", "Art": "Ordentliches Mitglied"}
     assert body["storeCard"]["backFields"][0]["value"] == "https://lionsquad.example/einstellungen/mitgliedschaft#mitgliedskarte"
@@ -209,6 +204,13 @@ async def test_the_route_delivers_a_signed_pass_and_none_after_leaving(flow, con
     body = json.loads(files["pass.json"])
     assert body["storeCard"]["headerFields"][0]["value"] == "TLS-paula"
     assert "paula@example.test" not in files["pass.json"].decode()
+    assert paula["id"] not in files["pass.json"].decode(), "die Kennung des Kontos steht nicht im Pass"
+    stored = await flow.db.users.find_one({"id": paula["id"]}, {"_id": 0, "apple_wallet_serial": 1})
+    assert body["serialNumber"] == stored["apple_wallet_serial"]
+    assert re.fullmatch(r"m-[0-9a-f]{32}", body["serialNumber"]), "zufällig, ohne Bezug zum Konto"
+    reloaded = await flow.get("/api/account/member-card/apple-wallet")
+    reloaded_serial = json.loads(_open(reloaded.content)["pass.json"])["serialNumber"]
+    assert reloaded_serial == body["serialNumber"], "ein neu geladener Pass ersetzt den alten"
 
     certs = pkcs7.load_der_pkcs7_certificates(files["signature"])
     assert apple_wallet._wwdr() in certs, "das Zwischenzertifikat steckt in der Signatur"
