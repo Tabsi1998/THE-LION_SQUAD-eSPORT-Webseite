@@ -50,6 +50,8 @@ import type { RewardAward } from "../../lib/leagueRewards";
 import type { OverallStandingRow } from "../../lib/leagueOverall";
 import type { LeagueHistoryRow } from "../../lib/leagueTeam";
 import type { TrophyAward } from "../../lib/trophies";
+import { GamePlaquePill } from "../../components/GamePlaque";
+import { gameLabel } from "../../lib/gamePlaque";
 
 type Props = NativeStackScreenProps<AppStackParamList, "PublicProfile">;
 
@@ -436,6 +438,7 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
   }
 
   const references = Array.isArray(shown.references?.items) ? shown.references?.items || [] : [];
+  const moreTournaments = openTournaments(shown.tournaments, references);
   const featuredAward = ownMode && own?.featuredAward !== undefined ? own.featuredAward : shown.featured_award || null;
   const featuredTitle = ownMode && own?.featuredTitle !== undefined ? own.featuredTitle : shown.featured_title || null;
   const featuredEmblems = ownMode && own?.featuredEmblems ? own.featuredEmblems : shown.featured_emblems || [];
@@ -609,6 +612,13 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
                 onOpenPersonal={openReference}
                 empty={null}
               />
+              {/* Wie im Web (#1317): Turniere ohne Ergebnis stehen darunter - mit dem Spiel als Plakette. */}
+              {moreTournaments.length ? (
+                <View style={styles.list} testID="public-profile-open-tournaments">
+                  <Heading>Weitere Teilnahmen</Heading>
+                  <TournamentTab items={moreTournaments} onOpen={(item) => navigation.navigate("TournamentDetail" as never, { id: item.slug || item.id } as never)} />
+                </View>
+              ) : null}
             </View>
           ) : (shown.tournaments || []).length || (shown.f1_bests || []).length ? (
             <>
@@ -658,7 +668,13 @@ function ProfileStreamCard({ profile, stream }: { profile: PublicProfilePayload;
   );
 }
 
-function TournamentTab({ items, onOpen }: { items: any[]; onOpen: (item: any) => void }) {
+/** Turniere ohne Ergebnis (wie `openTournaments` im Web): was schon als Referenz steht, kommt nicht noch einmal. */
+export function openTournaments(tournaments: any[] | null | undefined, references: Array<{ target_id?: string | null }>): any[] {
+  const targets = new Set(references.map((item) => item.target_id).filter(Boolean));
+  return (tournaments || []).filter((item) => !targets.has(item.slug) && !targets.has(item.id));
+}
+
+export function TournamentTab({ items, onOpen }: { items: any[]; onOpen: (item: any) => void }) {
   if (!items.length) return <EmptyState icon="calendar-outline" title="Keine Turniere" detail="Keine Turnierhistorie sichtbar." />;
   return (
     <View style={styles.list}>
@@ -667,7 +683,12 @@ function TournamentTab({ items, onOpen }: { items: any[]; onOpen: (item: any) =>
           <Card style={styles.card}>
             <View style={styles.cardTop}>
               <View style={styles.flex}>
-                <Muted>{item.game?.display_name || item.game?.name || item.game_name || "Turnier"}</Muted>
+                {/* Spiel-Plakette (#1317): das Spiel als Plakette mit Namen in einer Pille - wie im Web. */}
+                {item.game ? (
+                  <GamePlaquePill game={{ ...item.game, display_name: gameLabel(item.game, item.game_name) }} testID={`profile-tournament-game-${item.id}`} />
+                ) : (
+                  <Muted>{item.game_name || "Turnier"}</Muted>
+                )}
                 <Heading>{item.title}</Heading>
                 <Muted>{formatDate(item.start_date)} · {formatStatus(item.status || item.registration_status)}</Muted>
                 {/* Vereinsintern (#2531, Web #2521): eine Teilnahme, die Gäste nicht sehen. */}
