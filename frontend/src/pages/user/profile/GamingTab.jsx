@@ -1,18 +1,31 @@
 import { MultiSelect } from "@/components/tls/MultiSelect";
 import { HelpLink } from "@/components/tls/HelpLink";
+import { followableGames } from "@/lib/followedGames";
 import { INPUT_DEVICES, PLATFORMS, SUBSCRIPTIONS } from "./constants";
 import { Field, Input, Row, Section } from "./fields";
 import { PROFILE_LIMITS } from "./form";
 import { LeagueEligibilityNotice } from "./LeagueEligibilityNotice";
 import { LeagueIdNotice } from "./LeagueIdNotice";
 
-export function GamingTab({ form, set, setNow = set, setGameId, gameIdGroups }) {
+export function GamingTab({ form, set, setNow = set, setGameId, gameIdGroups, games = [] }) {
+  const followable = followableGames(games, form.followed_game_ids);
   return (
     <>
                 <Section>
                   <Field label="Lieblingsspiele (Komma-getrennt)">
                     <Input value={form.favorite_games} onChange={(v) => set("favorite_games", v)} placeholder="Mario Kart, F1, Rocket League" testId="profile-fav-games" />
                   </Field>
+                  {/* Neue Turniere (#3298): aus dem Spielekatalog - öffnet dafür eine Anmeldung, kommt eine Meldung. */}
+                  {followable.length > 0 && (
+                    <Field label="Benachrichtige mich bei neuen Turnieren für …" group>
+                      <MultiSelect options={followable} value={form.followed_game_ids} onChange={(v) => setNow("followed_game_ids", v)} testId="profile-followed-games" />
+                      <p className="tls-type-small text-white/45 mt-1.5" data-testid="profile-followed-games-hint">
+                        {(form.followed_game_ids || []).length
+                          ? "Öffnet für eines davon eine Anmeldung, sagen wir dir Bescheid. Wie, stellst du unter Benachrichtigungen → Neue Turniere ein."
+                          : "Wähl deine Spiele – dann sagen wir dir Bescheid, sobald dafür eine Anmeldung öffnet."}
+                      </p>
+                    </Field>
+                  )}
                   <Field label="Plattformen (mehrere möglich)" group>
                     <MultiSelect options={PLATFORMS} value={form.main_platforms} onChange={(v) => setNow("main_platforms", v)} testId="profile-platforms" />
                   </Field>

@@ -34,6 +34,8 @@ export function profileToForm(user) {
     input_devices: user.input_devices || (user.input_device ? [user.input_device] : []),
     gaming_subscriptions: user.gaming_subscriptions || [],
     game_ids: user.game_ids || {},
+    // Neue Turniere (#3298): Spiele aus dem Katalog, für die „Anmeldung offen“ kommt.
+    followed_game_ids: Array.isArray(user.followed_game_ids) ? user.followed_game_ids : [],
     // socials
     discord_name: user.discord_name || "",
     twitch_handle: user.twitch_handle || "",

@@ -21,6 +21,7 @@ export const TOPIC_LABELS = {
   helper_shifts: "Helferdienste",
   duty_roster: "Dienstplan",
   shop_orders: "Shop-Bestellungen",
+  tournament_openings: "Neue Turniere",
   [ACCOUNT_TOPIC]: "Konto & System",
 };
 export const DAY_KEYS = ["today", "yesterday", "earlier"];

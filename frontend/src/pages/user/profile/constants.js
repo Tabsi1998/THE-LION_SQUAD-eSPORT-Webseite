@@ -128,6 +128,8 @@ export const EMAIL_PREFERENCES = [
   { k: "duty_roster", l: "Dienstplan", d: "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.", defaultOn: true },
   // Vereinsshop (#1722): Stand der eigenen Bestellung; Bestätigung, Storno und Erinnerung kommen immer per Mail.
   { k: "shop_orders", l: "Shop-Bestellungen", d: "Stand deiner Bestellungen im Vereinsshop: bezahlt, versendet, zugestellt. Bestätigung, Storno und Zahlungserinnerung kommen immer per Mail.", defaultOn: true },
+  // Neue Turniere (#3298): „Anmeldung offen“ für die Spiele aus Gaming - ohne gewähltes Spiel kommt nichts, kein Discord.
+  { k: "tournament_openings", l: "Neue Turniere", d: "Anmeldung offen für ein Turnier oder eine Fast Lap deiner Spiele. Ohne gewähltes Spiel kommt nichts.", defaultOn: true, channels: ["in_app", "push", "browser", "email"] },
 ];
 
 export const NOTIFICATION_CHANNELS = [

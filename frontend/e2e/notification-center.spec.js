@@ -8,7 +8,7 @@ const { test, expect } = require("@playwright/test");
 const SHOTS = process.env.NOTIFY_SHOTS || "";
 const PREFIX = process.env.NOTIFY_SHOT_PREFIX || "";
 const TOPICS = ["match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
-  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster", "shop_orders"];
+  "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster", "shop_orders", "tournament_openings"];
 const modes = (pushed) => Object.fromEntries(TOPICS.map((topic) => [topic, pushed.includes(topic) ? "push" : "app"]));
 const OPTIONS = [
   { key: "instant", label: "Sofort", schedule: "Jede Mail sofort" },
@@ -58,10 +58,10 @@ const SETTINGS = {
   topics: TOPICS,
   levels: [
     { key: "all", label: "Alles", description: "Jedes Thema per Push – nichts verpasst.", modes: modes(TOPICS) },
-    { key: "important", label: "Wichtiges", description: "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste, dein Dienstplan und deine Shop-Bestellungen per Push. Der Rest liegt in der Glocke.",
-      modes: modes(["match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts", "duty_roster", "shop_orders"]) },
-    { key: "few", label: "Wenig", description: "Nur Spiele und Aufrufe, Rechnungen, dein Dienstplan und deine Shop-Bestellungen per Push. Alles andere liegt in der Glocke.",
-      modes: modes(["match_reminders", "billing_updates", "duty_roster", "shop_orders"]) },
+    { key: "important", label: "Wichtiges", description: "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste, dein Dienstplan, deine Shop-Bestellungen und neue Turniere deiner Spiele per Push. Der Rest liegt in der Glocke.",
+      modes: modes(["match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts", "duty_roster", "shop_orders", "tournament_openings"]) },
+    { key: "few", label: "Wenig", description: "Nur Spiele und Aufrufe, Rechnungen, dein Dienstplan, deine Shop-Bestellungen und neue Turniere deiner Spiele per Push. Alles andere liegt in der Glocke.",
+      modes: modes(["match_reminders", "billing_updates", "duty_roster", "shop_orders", "tournament_openings"]) },
   ],
   quiet_hours_exceptions: ["Aufruf zu deinem Spiel und „Match startet jetzt“"],
 };
