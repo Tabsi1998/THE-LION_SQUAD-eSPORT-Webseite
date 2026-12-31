@@ -186,6 +186,7 @@ from routes.club_stats_routes import router as club_stats_router
 from routes.mediadaten_routes import public_router as mediadaten_public_router
 from routes.mediadaten_routes import router as mediadaten_router
 from routes.club_year_routes import router as club_year_router, public_router as club_year_public_router
+from routes.board_dashboard_routes import router as board_dashboard_router
 from routes.search_routes import router as search_router
 from routes.settings_routes import settings_router
 from routes.season_routes import season_router
@@ -699,6 +700,7 @@ app.include_router(club_stats_router)  # Statistik-Übersicht der Verwaltung (#3
 app.include_router(mediadaten_router)  # Mediadaten-Blatt (#1956)
 app.include_router(mediadaten_public_router)  # Mediadaten-Blatt: öffentlicher Link mit Ablaufdatum
 app.include_router(club_year_router)  # Vereinsjahr in Zahlen für die Generalversammlung (#1959)
+app.include_router(board_dashboard_router)  # Vorstands-Dashboard und Jahresbericht (#1694)
 app.include_router(club_year_public_router)
 app.include_router(search_router)
 app.include_router(penalty_router)
