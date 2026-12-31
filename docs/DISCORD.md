@@ -609,7 +609,9 @@ anderen sehen den Raum nicht.
 - **Verwaltung:** Kasten „Matchräume im Discord“ (`MatchRoomsPanel`) im Reiter Termine der Season bzw. auf der Turnierseite eines
   Online-Turniers ohne Liga.
 - **Grenzen:** Gibt es weder die eingetragene Rolle noch „Turnierleitung“ auf dem Server, entsteht kein Raum (`unknown_role`).
-  Wer sich erst nach dem Anlegen verknüpft oder ins Team kommt, wird nicht nachgetragen.
+  Wer das Team verlässt, bleibt im Raum, bis er archiviert ist.
+- **Später verknüpft:** Wer sich erst nach dem Anlegen verknüpft oder neu ins Team kommt, holt der nächste Lauf in den Raum
+  (`add_members`, nur solange das Spiel offen ist; ohne Neue geht kein Aufruf an Discord).
 
 ## Für die Entwicklung
 

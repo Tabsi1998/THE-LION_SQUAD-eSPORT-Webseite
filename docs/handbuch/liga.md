@@ -1101,8 +1101,7 @@ Vereins-Discord: einen Textkanal und einen Sprachkanal für beide Teams und die 
   Textkanal ist nur noch lesbar und heißt „archiv-…“. Nach dieser Zeit wird er gelöscht.
 - **Nur mit verknüpftem Konto:** In beiden Teams muss mindestens ein Spieler sein Discord-Konto verknüpft haben, sonst gibt es für
   das Spiel keinen Raum – gespielt wird dann wie bisher über die Website. Hinein kommt nur, wer verknüpft und auf dem Server ist.
-  **Wer sich erst später verknüpft oder später ins Team kommt, kommt nicht automatisch hinein** – die Leitung fügt die Person bei
-  Bedarf in Discord von Hand hinzu.
+  Wer sich erst später verknüpft oder neu ins Team kommt, kommt binnen 5 Minuten hinein, solange das Spiel offen ist.
 - **Im Raum** steht eine kurze Nachricht mit dem Termin und zwei Knöpfen: **Matchseite und Map-Veto** und **Ergebnis melden**.
 - Unten im Kasten steht, wie viele Räume offen, archiviert, gelöscht oder gescheitert sind, und warum zuletzt einer scheiterte.
   Gescheiterte Räume versucht der Job (alle 5 Minuten) höchstens dreimal im Abstand von 30 Minuten.

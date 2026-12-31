@@ -993,7 +993,7 @@ async def _safe_match_rooms():
         from services.match_rooms import sweep
         result = await sweep(get_db())
         if any(result.values()):
-            logger.info(f"[scheduler] match_rooms opened={result['opened']} archived={result['archived']} deleted={result['deleted']}")
+            logger.info(f"[scheduler] match_rooms opened={result['opened']} joined={result['joined']} archived={result['archived']} deleted={result['deleted']}")
     except Exception as exc:
         _log_task_failure("match_rooms", exc)
 

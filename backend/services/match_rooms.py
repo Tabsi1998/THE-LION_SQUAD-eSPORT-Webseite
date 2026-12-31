@@ -10,6 +10,8 @@
   ``match_audience.player_ids``, ohne gesperrte Konten) ein verknüpftes Discord-Konto - sonst kein Raum. Wer nicht verknüpft ist,
   kommt nicht hinein und spielt wie bisher über die Website.
 - **Im Raum** steht eine kurze Nachricht mit Termin und zwei Links: Matchseite (Check-in und Map-Veto) und Ergebnis melden.
+- **Später verknüpft:** Wer sein Konto erst nach dem Anlegen verknüpft oder neu ins Team kommt, holt der nächste Lauf in den Raum
+  (solange das Spiel offen ist). Wer das Team verlässt, bleibt drin - die Leitung nimmt ihn bei Bedarf von Hand heraus.
 - **Nach dem Ergebnis** (gewertet, kampflos, abgesagt oder gelöscht) wird der Raum archiviert: Sprachkanal weg, Textkanal nur noch
   lesbar und „archiv-…“. Nach ``keep_hours`` löscht der Job den Textkanal.
 - **Nie doppelt:** ``discord_match_rooms`` hat einen eindeutigen Eintrag je Spiel - nur wer ihn anlegt, baut den Raum. Scheitert
@@ -307,6 +309,40 @@ async def open_room(db, match: dict, tournament: dict, settings: dict, discord_v
     return True
 
 
+# ---------------------------------------------------------------- Später Verknüpfte nachholen
+
+async def add_late_members(db, discord_view: dict | None) -> int:
+    """Offene Räume laufender Spiele: wer inzwischen verknüpft oder neu im Team ist, kommt hinein. Gibt zurück, wie viele dazukamen."""
+    from services import discord_match_rooms as rooms
+
+    if discord_view is None:
+        return 0
+    open_rows = await db[COLLECTION].find({"state": "open"}, {"_id": 0}).to_list(MATCH_LIMIT)
+    if not open_rows:
+        return 0
+    matches = {row["id"]: row for row in await db.matches_v2.find(
+        {"id": {"$in": [row["match_id"] for row in open_rows]}, "status": {"$in": list(OPEN)}}, {"_id": 0}).to_list(MATCH_LIMIT + 10)}
+    added = 0
+    for row in open_rows:
+        match = matches.get(row["match_id"])
+        if match is None:
+            continue
+        try:
+            teams = await sides(db, match)
+            if not teams:
+                continue
+            result = await rooms.add_members(text_channel_id=row["text_channel_id"], voice_channel_id=row.get("voice_channel_id") or "",
+                                             guild_id=row.get("guild_id") or discord_view["guild_id"],
+                                             discord_user_ids=[uid for side in teams for uid in side["discord_ids"]])
+        except Exception:  # noqa: BLE001 - ein Raum hält die anderen nicht auf
+            logger.warning("[match_rooms] Spieler für Spiel %s nicht nachgeholt", log_safe(row.get("match_id")), exc_info=True)
+            continue
+        if result.get("ok") and result.get("added"):
+            added += int(result["added"])
+            await db[COLLECTION].update_one({"id": row["id"]}, {"$inc": {"members": int(result["added"])}})
+    return added
+
+
 # ---------------------------------------------------------------- Archivieren und Löschen
 
 async def close_rooms(db, now: datetime, discord_view: dict | None) -> dict:
@@ -378,7 +414,7 @@ async def _tournaments(db) -> list[tuple[dict, dict]]:
 async def sweep(db, *, now: datetime | None = None) -> dict:
     """Der Job (Scheduler „match_rooms“, alle 5 Minuten auf genau einem Server): Räume anlegen, archivieren und löschen."""
     current = now or now_utc()
-    counts = {"opened": 0, "archived": 0, "deleted": 0}
+    counts = {"opened": 0, "joined": 0, "archived": 0, "deleted": 0}
     discord_view = await _discord(db)
     if discord_view is None:
         return counts
@@ -398,6 +434,7 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
                 counts["opened"] += 1 if await open_room(db, match, tournament, settings, discord_view, current) else 0
             except Exception:  # noqa: BLE001 - ein Spiel hält die anderen nicht auf
                 logger.warning("[match_rooms] Spiel %s ohne Raum", log_safe(match.get("id")), exc_info=True)
+    counts["joined"] = await add_late_members(db, discord_view)
     closed = await close_rooms(db, current, discord_view)
     counts.update(closed)
     return counts

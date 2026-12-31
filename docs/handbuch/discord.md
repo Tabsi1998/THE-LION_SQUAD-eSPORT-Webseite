@@ -614,8 +614,9 @@ Raum braucht zwei.
 **Matchseite und Map-Veto** und **Ergebnis melden**. Nach dem Ergebnis wird er archiviert: Sprachkanal weg, Textkanal nur noch
 lesbar, Name „archiv-…“. Nach 24 Stunden (einstellbar) löscht der Bot ihn.
 
-**Grenzen:** Ohne verknüpftes Konto in beiden Teams gibt es keinen Raum. Wer sich erst nach dem Anlegen verknüpft oder ins Team
-kommt, wird nicht nachgetragen – bei Bedarf von Hand in Discord hinzufügen.
+**Grenzen:** Ohne verknüpftes Konto in beiden Teams gibt es keinen Raum. Wer sich erst nach dem Anlegen verknüpft oder neu ins
+Team kommt, kommt binnen 5 Minuten hinein, solange das Spiel offen ist. Wer das Team verlässt, bleibt drin – bei Bedarf von Hand in
+Discord herausnehmen.
 
 ## 5. Hauptserver und Unterserver
 

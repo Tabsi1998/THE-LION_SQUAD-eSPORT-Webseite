@@ -38,6 +38,7 @@ class FakeRooms:
         self.created: list[dict] = []
         self.archived: list[dict] = []
         self.deleted: list[tuple] = []
+        self.joined: list[list[str]] = []
         self.fail_with: str | None = None
         self.counter = 0
 
@@ -48,6 +49,14 @@ class FakeRooms:
         self.created.append(kwargs)
         return {"ok": True, "guild_id": kwargs["guild_id"], "text_channel_id": f"50000000000000{self.counter:02d}1",
                 "voice_channel_id": f"50000000000000{self.counter:02d}2", "role_id": kwargs["role_id"] or ROLE, "missing": []}
+
+    async def add_members(self, **kwargs):
+        # Wie Discord: wer schon Rechte hat, zählt nicht noch einmal.
+        known = {uid for created in self.created for uid in created["discord_user_ids"]} | {uid for batch in self.joined for uid in batch}
+        new = [uid for uid in kwargs["discord_user_ids"] if uid not in known]
+        if new:
+            self.joined.append(new)
+        return {"ok": True, "added": len(new)}
 
     async def archive_room(self, **kwargs):
         self.archived.append(kwargs)
@@ -74,7 +83,7 @@ async def flow(monkeypatch):
     from services import discord_runtime
 
     rooms, fake_bot = FakeRooms(), FakeBot()
-    for name in ("create_room", "archive_room", "delete_room"):
+    for name in ("create_room", "add_members", "archive_room", "delete_room"):
         monkeypatch.setattr(discord_match_rooms, name, getattr(rooms, name))
     monkeypatch.setattr(discord_runtime.bot, "send_embed", fake_bot.send_embed)
     instance.rooms, instance.bot = rooms, fake_bot
@@ -172,7 +181,7 @@ async def test_banned_account_stays_outside(flow):
 async def test_nothing_happens_with_discord_off(flow):
     await setup(flow)
     await flow.db.settings.update_one({"id": "discord"}, {"$set": {"bot_enabled": False}})
-    assert await match_rooms.sweep(flow.db) == {"opened": 0, "archived": 0, "deleted": 0}
+    assert await match_rooms.sweep(flow.db) == {"opened": 0, "joined": 0, "archived": 0, "deleted": 0}
     assert flow.rooms.created == []
 
 
@@ -228,6 +237,24 @@ async def test_stuck_creating_entry_without_attempts_left_is_given_up(flow):
     assert counts["opened"] == 0 and flow.rooms.created == []
     stored = await room(flow, w)
     assert stored["state"] == "given_up" and stored["reason"] == "stale"
+
+
+# ---------------------------------------------------------------- Später verknüpft
+
+@pytest.mark.asyncio
+async def test_player_who_links_later_joins_the_open_room(flow):
+    w = await setup(flow)
+    assert (await match_rooms.sweep(flow.db))["opened"] == 1
+    assert (await match_rooms.sweep(flow.db))["joined"] == 0
+    await link(flow, w["users"]["Falke2"], "300000000000000004")
+    assert (await match_rooms.sweep(flow.db))["joined"] == 1
+    assert flow.rooms.joined == [["300000000000000004"]]
+    assert (await room(flow, w))["members"] == 4
+    # Nach dem Ergebnis kommt niemand mehr dazu.
+    await flow.db.matches_v2.update_one({"id": w["match"]["id"]}, {"$set": {"status": "completed"}})
+    await link(flow, w["users"]["Tom"], "300000000000000005")
+    assert (await match_rooms.sweep(flow.db))["joined"] == 0
+    assert len(flow.rooms.joined) == 1
 
 
 # ---------------------------------------------------------------- Archivieren und Löschen
@@ -367,3 +394,39 @@ async def test_archive_locks_players_but_not_the_lead(monkeypatch):
     assert overwrites[player].send_messages is False and overwrites[player].view_channel is True
     assert overwrites[lead].send_messages is True
     assert overwrites[everyone].view_channel is False
+
+
+@pytest.mark.asyncio
+async def test_add_members_only_touches_who_is_missing(monkeypatch):
+    import discord
+
+    present, newcomer = Target(id=4), Target(id=5)
+    calls = []
+
+    class Channel:
+        def __init__(self, kind):
+            self.kind = kind
+            self.overwrites = {present: discord_match_rooms.team_rights(discord)}
+
+        async def set_permissions(self, target, overwrite=None, reason=None):
+            calls.append((self.kind, target.id, overwrite.view_channel, overwrite.connect))
+
+    channels = {"11": Channel("text"), "12": Channel("voice")}
+    guild = SimpleNamespace(id=int(GUILD))
+    client = SimpleNamespace(get_guild=lambda _id: guild)
+
+    async def fake_room(_client, channel_id):
+        return channels.get(channel_id), None
+
+    async def fake_member(_guild, discord_user_id):
+        return {"4": present, "5": newcomer}.get(str(discord_user_id))
+
+    monkeypatch.setattr(discord_match_rooms, "_client", lambda: client)
+    monkeypatch.setattr(discord_match_rooms, "_room", fake_room)
+    monkeypatch.setattr(discord_match_rooms, "_member", fake_member)
+    same = await discord_match_rooms.add_members(text_channel_id="11", voice_channel_id="12", guild_id=GUILD, discord_user_ids=["4"])
+    assert same == {"ok": True, "added": 0} and calls == []
+    result = await discord_match_rooms.add_members(text_channel_id="11", voice_channel_id="12", guild_id=GUILD,
+                                                   discord_user_ids=["4", "5", "6"])
+    assert result == {"ok": True, "added": 1}
+    assert calls == [("text", 5, True, True), ("voice", 5, True, True)]

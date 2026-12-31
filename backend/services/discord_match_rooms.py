@@ -100,6 +100,44 @@ async def create_room(*, guild_id: str, category_id: str, name: str, discord_use
             "role_id": str(role.id), "missing": missing}
 
 
+async def add_members(*, text_channel_id: str, voice_channel_id: str, guild_id: str, discord_user_ids: list[str]) -> dict:
+    """Wer nach dem Anlegen dazukommt (Konto später verknüpft, neu im Team), bekommt die Rechte der Teams - nur, wer noch fehlt.
+
+    Die Rechte des Kanals liegen im Zwischenspeicher von discord.py: Fehlt niemand, geht kein Aufruf an Discord."""
+    client = _client()
+    if client is None:
+        return _offline()
+    import discord
+
+    guild = client.get_guild(int(guild_id)) if str(guild_id).isdigit() else None
+    if guild is None:
+        return {"ok": False, "reason": "unknown_guild"}
+    channels = []
+    for channel_id in (text_channel_id, voice_channel_id):
+        if not channel_id:
+            continue
+        channel, error = await _room(client, channel_id)
+        if channel is None:
+            return error or {"ok": False, "reason": "unknown_channel"}
+        channels.append(channel)
+    present = {str(getattr(target, "id", "")) for channel in channels for target in channel.overwrites}
+    added = 0
+    for discord_user_id in discord_user_ids:
+        if str(discord_user_id) in present:
+            continue
+        member = await _member(guild, discord_user_id)
+        if member is None:
+            continue
+        try:
+            for channel in channels:
+                await channel.set_permissions(member, overwrite=team_rights(discord), reason="Matchraum: neu im Team oder verknüpft")
+        except Exception as exc:  # noqa: BLE001
+            return _failed(exc)
+        present.add(str(discord_user_id))
+        added += 1
+    return {"ok": True, "added": added}
+
+
 async def archive_room(*, text_channel_id: str, voice_channel_id: str, name: str, role_id: str = "") -> dict:
     """Nach dem Ergebnis: Sprachkanal weg, Textkanal nur noch lesbar (die Leitung schreibt weiter) und umbenannt."""
     client = _client()
