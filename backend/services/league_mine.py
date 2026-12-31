@@ -77,8 +77,10 @@ async def for_me(db, user: dict) -> dict:
                 add(match, match["report_task"], match.get("own_registration_ids"))
         for task in await own_match_tasks(db, user, registrations):
             add(task, task["task"], task.get("registration_ids"))
+        # Das Veto liest ``matches_v2`` roh und kennt den Gegner nicht - die offenen Spiele oben nennen ihn.
+        opponents = {match.get("id"): match.get("opponent_name") for match in matches if match.get("opponent_name")}
         for task in await _veto_tasks(db, acting):
-            add(task, "veto", task.get("registration_ids"))
+            add({**task, "opponent_name": opponents.get(task.get("match_id"))}, "veto", task.get("registration_ids"))
     leagues = []
     for registration_id, row in staffeln.items():
         can_act = registration_id in acting

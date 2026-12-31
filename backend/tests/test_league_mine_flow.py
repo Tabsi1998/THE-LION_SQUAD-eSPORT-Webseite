@@ -91,6 +91,9 @@ async def test_team_lead_gets_veto_and_schedule_tasks_in_the_right_staffel(flow)
     assert set(rows) == {lower_reg, world["extra"]}, "die Teamleitung sieht ihre Co-Teams, auch ohne Platz im Kader"
     assert all(row["can_act"] for row in rows.values())
     assert [(task["kind"], task["match_id"]) for task in rows[lower_reg]["tasks"]] == [("veto", veto_match["id"])]
+    veto_task = rows[lower_reg]["tasks"][0]
+    assert veto_task["opponent"] == rows[lower_reg]["next_match"]["opponent"] and veto_task["opponent"].startswith("Probe ")
+    assert veto_task["at"], "die Frist des Vetos steht an der Aufgabe"
     assert [(task["kind"], task["match_id"]) for task in rows[world["extra"]]["tasks"]] == [("schedule", proposal_match["id"])]
     assert data["next_match"]["match_id"] == veto_match["id"] and data["next_match"]["badge"]["level"] == 2
 
