@@ -32,10 +32,14 @@ function nativeModuleProblems(root) {
         continue;
       }
       const text = fs.readFileSync(source, "utf8");
-      if (!new RegExp(`^package ${packageName.replace(/\./g, "\\.")}\\s*$`, "m").test(text)) {
+      // Namen aus der Konfiguration nicht in einen RegExp einbauen, sondern die deklarierten Namen auslesen
+      // und vergleichen - so kann kein Zeichen aus der Konfiguration das Muster verändern.
+      const declaredPackages = [...text.matchAll(/^package ([\w.]+)\s*$/gm)].map((match) => match[1]);
+      if (!declaredPackages.includes(packageName)) {
         problems.push(`${fullName}: source file does not declare package ${packageName}`);
       }
-      if (!new RegExp(`\\bclass ${className}\\s*:\\s*Module\\(\\)`).test(text)) {
+      const moduleClasses = [...text.matchAll(/\bclass (\w+)\s*:\s*Module\(\)/g)].map((match) => match[1]);
+      if (!moduleClasses.includes(className)) {
         problems.push(`${fullName}: source file does not declare class ${className} : Module()`);
       }
     }

@@ -83,11 +83,18 @@ test("falsches Paket oder falscher Klassenname fällt auf, eine passende Klasse 
     "modules/demo/android/build.gradle": "",
     [source]: "package at.example.other\n\nclass OtherModule : Module() {}\n",
   });
+  const similar = fixture({
+    "modules/demo/expo-module.config.json": config,
+    "modules/demo/android/build.gradle": "",
+    [source]: "package at.example.demo.sub\n\nclass DemoModuleX : Module() {}\n",
+  });
   try {
     assert.deepEqual(nativeModuleProblems(ok), []);
     assert.equal(nativeModuleProblems(wrong).length, 2);
+    assert.equal(nativeModuleProblems(similar).length, 2, "nur genau gleiche Namen zählen, keine Präfixe");
   } finally {
     rmSync(ok, { recursive: true, force: true });
     rmSync(wrong, { recursive: true, force: true });
+    rmSync(similar, { recursive: true, force: true });
   }
 });
