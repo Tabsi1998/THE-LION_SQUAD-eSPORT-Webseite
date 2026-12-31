@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.171.0 (31.12.2026)
+
+### Neu
+
+* Mitgliedskarte in Apple Wallet, Stufe 1 (statischer Pass) (#3245)
+* Vereinsjahr-PDF im gemeinsamen Stil und reparierte App-Werkzeuge (#3254)
+
 ## 1.170.0 (30.12.2026)
 
 ### Neu
