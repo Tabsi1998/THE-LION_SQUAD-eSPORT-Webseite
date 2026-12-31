@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ChatThreadView } from "./ChatThreadView";
 import { viennaDay, viennaTime } from "../lib/vienna";
@@ -261,16 +261,34 @@ test("ein GIF aus der Tastatur wird wie ein Anhang hochgeladen - als GIF - und g
   }
 });
 
-test("ein Tastaturbild, das nicht übernommen werden kann, bringt eine Meldung statt Text im Feld (#1013)", async () => {
-  await renderChat();
-  await waitFor(() => expect(mockAcceptKeyboardImages).toHaveBeenCalled());
-  const onRejected = mockAcceptKeyboardImages.mock.calls.at(-1)?.[2] as () => void;
+test("ein Tastaturbild, das nicht übernommen werden kann, bringt eine Meldung an der Eingabezeile (#1013)", async () => {
+  const nodeHandle = jest
+    .spyOn(jest.requireActual<typeof import("react-native")>("react-native"), "findNodeHandle")
+    .mockImplementation((ref) => (ref ? 41 : null));
+  try {
+    await renderChat();
+    await screen.findByPlaceholderText("Nachricht schreiben ...");
+    // Nur ein Abo mit dem echten Tag des Feldes kann eine Ablehnung des Moduls überhaupt empfangen.
+    await waitFor(() => expect(mockAcceptKeyboardImages).toHaveBeenCalledWith(41, expect.any(Function), expect.any(Function)));
+    const onRejected = mockAcceptKeyboardImages.mock.calls.at(-1)?.[2] as () => void;
 
-  await act(async () => {
-    onRejected();
-  });
-  expect(screen.getByText("Das Bild der Tastatur geht hier nicht – nur GIF, PNG, JPEG oder WebP bis 25 MB.")).toBeTruthy();
-  expect(mockPost).not.toHaveBeenCalledWith("/chat-attachments", expect.anything(), expect.anything());
+    await act(async () => {
+      onRejected();
+    });
+    // Die Meldung steht in der Anhangleiste und bleibt dort, auch wenn der Chat still nachlädt.
+    const drafts = screen.getByTestId("chat-attachment-drafts");
+    expect(within(drafts).getByText("Das Bild der Tastatur geht hier nicht – nur GIF, PNG, JPEG oder WebP bis 25 MB.")).toBeTruthy();
+    expect(mockPost).not.toHaveBeenCalledWith("/chat-attachments", expect.anything(), expect.anything());
+    // Mit der Meldung allein geht nichts raus.
+    await fireEvent.press(screen.getByText("Senden"));
+    expect(mockPost).not.toHaveBeenCalledWith("/teams/t-1/chat", expect.anything());
+
+    // Wegtippen räumt sie weg.
+    await fireEvent.press(within(drafts).getByLabelText("Tastaturbild entfernen"));
+    expect(screen.queryByTestId("chat-attachment-drafts")).toBeNull();
+  } finally {
+    nodeHandle.mockRestore();
+  }
 });
 
 test("lange auf eine fremde Nachricht drücken meldet sie - eigene nicht (#414)", async () => {

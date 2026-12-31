@@ -17,6 +17,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -68,18 +69,28 @@ class KeyboardImageInputModule : Module() {
 
   // Bild-Elemente (content:// mit Bildtyp) übernimmt das Modul ganz; alles andere - Text, andere Adressen -
   // geht zurück an das Eingabefeld und wird dort wie bisher behandelt.
+  // Entschieden wird auf dem UI-Thread nur nach Schema und dem Typ, den die Tastatur in der ClipDescription
+  // mitgibt - ohne getType, das ein IPC-Aufruf an ihren ContentProvider ist. Den echten Typ prüft copyImage
+  // im Hintergrund.
   private fun listenerFor(viewTag: Int) = OnReceiveContentListener { view, payload ->
     val context = view.context.applicationContext
-    val split = payload.partition { item -> item.uri?.let { uri -> imageType(context, uri) } != null }
+    val offersImage = payload.clip.description.hasMimeType("image/*")
+    val split = payload.partition { item -> offersImage && item.uri?.scheme == ContentResolver.SCHEME_CONTENT }
     split.first?.let { images ->
       val clip = images.clip
       val uris = (0 until clip.itemCount).mapNotNull { index -> clip.getItemAt(index).uri }
-      copier.execute {
+      val copy = Runnable {
         for (uri in uris) {
           val image = copyImage(context, uri)
           if (image != null) sendEvent(EVENT, image.toBundle(viewTag))
           else sendEvent(EVENT_REJECTED, bundleOf("viewTag" to viewTag))
         }
+      }
+      // Nach OnDestroy (etwa Neuladen im Dev-Build) nimmt der Executor nichts mehr an; dann nicht abstürzen.
+      try {
+        copier.execute(copy)
+      } catch (error: RejectedExecutionException) {
+        // Das Bild geht verloren - JS hört ohnehin nicht mehr zu.
       }
     }
     split.second
