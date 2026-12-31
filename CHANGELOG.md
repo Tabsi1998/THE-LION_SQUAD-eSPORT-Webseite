@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.173.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.172.0...v1.173.0) (2026-12-31)
+
+
+### Neu
+
+* **app:** Spiel-Plaketten in der App wie auf der Website ([#3277](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3277)) ([043aae4](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/043aae46599c5f291e4301f8c26d7e28741f1323))
+* Discord-Aufrufe und Vormerkungen an den Leader-Prozess weiterreichen ([#3291](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3291)) ([08c246b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/08c246b3dc05a74a5e064de241837c69e2765974))
+* Strichliste – Geld selbst in die Kassa werfen und am Terminal oder Handy eintragen ([#3317](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3317)) ([0981752](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/09817523a0ccdc6f3e53b1f834f6f730e7cbc9a5))
+
+
+### Fehlerbehebungen
+
+* Strichliste – Kassieren im Event-Formular speichert das Event nicht mehr mit ([#3317](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3317)) ([0981752](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/09817523a0ccdc6f3e53b1f834f6f730e7cbc9a5))
+
 ## 1.172.0 (31.12.2026)
 
 ### Neu
