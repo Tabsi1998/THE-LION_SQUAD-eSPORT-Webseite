@@ -57,6 +57,8 @@ READERS = {
     "services/league_veto_fit.py": (2, REGULAR, "Passt die Vorlage: reguläre Staffeln der Liga N"),
     "services/league_veto_sweep.py": (1, ALL, "wartende Vetos: jede Staffel"),
     "services/match_flow.py": (1, ALL, "Spielbetrieb: jede Staffel"),
+    # Matchräume (#1672): ein Raum je Spiel, auch in Playoffs und Relegation.
+    "services/match_rooms.py": (1, ALL, "Matchräume im Discord: jede laufende Staffel der Season"),
     "services/profile_references.py": (1, REGULAR, "Platz aus dem Tabellen-Endstand"),
     "services/squad_registration.py": (1, REGULAR, "ein Co-Team je Season in einer regulären Staffel"),
     "routes/league_checkin_routes.py": (2, ALL, "Check-in-Regeln gelten auch in Playoffs"),

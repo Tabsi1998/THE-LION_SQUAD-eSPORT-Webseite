@@ -35,6 +35,7 @@ import { swissStateText } from "@/lib/tournamentTableSettings";
 import { FINISHED_STATUSES, OPERATIONAL_STATUS_VALUES, TOURNAMENT_STATUS_OPTIONS, bracketFixed, fixedRegistrationIds, guardDetail, matchImpact, normalizeSearch, primaryTournamentAction, swissUndoInfo } from "./tournament/shared";
 import { MatchPlanPanel } from "./tournament/matchplan/MatchPlanPanel";
 import { MapPoolPanel } from "./tournament/MapPoolPanel";
+import { MatchRoomsPanel } from "./tournament/MatchRoomsPanel";
 import { SquadAssignDialog, canAssignSquads } from "@/components/tls/league/SquadAssignDialog";
 import { isStaffel } from "./tournament/StaffelParts";
 import { legacyTabAnchor, staffelAdminUrl } from "@/lib/staffelTabs";
@@ -623,6 +624,8 @@ export default function AdminTournamentEditPage() {
 
       {/* Online-Turniere haben keine Vor-Ort-Anmeldung (#2111, TA4): der QR-Code gilt für die Halle. */}
       {isTournamentLead && ONSITE_EVENT_MODES.has(t.event_mode) && <div className="mb-5"><OnsiteAccessPanel tournamentId={t.id} /></div>}
+      {/* Matchräume im Discord (#1672): nur Online-Turniere ohne Liga - bei einer Staffel stellt das die Season ein. */}
+      {isTournamentLead && t.event_mode === "online" && !t.league_context?.season_id && <div className="mb-5"><MatchRoomsPanel tournamentId={t.id} /></div>}
       {isTournamentLead && <div className="mb-5"><AccessLinksPanel targetType="tournament" targetId={t.id} allowRegister collapsible /></div>}
 
       <TournamentFlowStepper

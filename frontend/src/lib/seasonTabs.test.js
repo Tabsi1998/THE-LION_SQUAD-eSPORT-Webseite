@@ -33,6 +33,7 @@ describe("Reiter und Adresse", () => {
     expect(seasonTarget("#modi")).toEqual({ tab: "spielbetrieb", section: "modi" });
     expect(seasonTarget("#sperrliste")).toEqual({ tab: "regelwerk", section: "sperrliste" });
     expect(seasonTarget("#uebertragen")).toEqual({ tab: "ligen", section: "uebertragen" });
+    expect(seasonTarget("#matchraeume")).toEqual({ tab: "termine", section: "matchraeume" });
   });
 
   it("baut Adressen mit Reiter oder Abschnitt, der Überblick ohne Marke", () => {

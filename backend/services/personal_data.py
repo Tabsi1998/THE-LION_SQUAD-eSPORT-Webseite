@@ -150,6 +150,10 @@ PERSONAL: dict[str, Entry] = {
     "twitch_stream_sessions": Entry(DELETED, ("stream_sessions",)),
     "tournament_stream_announcements": Entry(DELETED, ("stream_announcements",)),
     "discord_stream_posts": Entry(KEPT, note="Beitrag im Discord zum Stream; ohne Namen, der Job beendet ihn mit dem Stream"),
+    # Matchräume (#1672): je Spiel die Kanäle im Discord und die Discord-Kennungen der Spieler, die der Job hineingeholt hat.
+    "discord_match_rooms": Entry(EXPIRES, note="Merker je Spiel für den Matchraum im Discord - Kanal-Kennungen und die Discord-Kennungen "
+                                               "der hineingeholten Spieler; die Kennungen werden gelöscht, sobald der Job den Raum löscht "
+                                               "(24 Stunden nach dem Ergebnis, einstellbar)"),
     "league_discord_posts": Entry(KEPT, note="Merker je Liga-Meldung im Discord (Spieltag, Saisonende) - nur Kennungen von Season, Staffel und Nachricht, ohne Person"),
     # Verein und Mitgliedschaft
     "memberships": Entry(OVERWRITTEN, ("membership",)),
