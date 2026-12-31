@@ -419,7 +419,7 @@ async def close_rooms(db, now: datetime, discord_view: dict | None) -> dict:
         if not result.get("ok"):
             continue
         await db[COLLECTION].update_one({"id": row["id"], "state": "archived"}, {"$set": {
-            "state": "deleted", "deleted_at": now.isoformat(), "updated_at": now.isoformat()}})
+            "state": "deleted", "deleted_at": now.isoformat(), "updated_at": now.isoformat(), "discord_user_ids": []}})
         counts["deleted"] += 1
     return counts
 

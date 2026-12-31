@@ -340,7 +340,9 @@ async def test_room_is_archived_after_the_result_and_deleted_after_the_wait(flow
     assert len(flow.rooms.created) == 1 and flow.rooms.deleted == []
     assert (await match_rooms.sweep(flow.db, now=later + timedelta(hours=25)))["deleted"] == 1
     assert flow.rooms.deleted == [(stored["text_channel_id"], stored["voice_channel_id"])]
-    assert (await room(flow, w))["state"] == "deleted"
+    gone = await room(flow, w)
+    # Nach dem Löschen bleibt kein Bezug zu Personen: die Discord-Kennungen der Spieler sind weg (Kontolöschung, Auskunft).
+    assert gone["state"] == "deleted" and stored["discord_user_ids"] and gone["discord_user_ids"] == []
 
 
 @pytest.mark.asyncio

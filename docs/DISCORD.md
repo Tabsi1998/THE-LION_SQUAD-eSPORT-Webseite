@@ -607,6 +607,8 @@ anderen sehen den Raum nicht.
   „Berechtigungen verwalten“. Logik in `backend/services/match_rooms.py`, discord.py-Schicht in
   `backend/services/discord_match_rooms.py`. Bleibt eine Zeile nach einem Absturz mitten im Anlegen auf `creating`, belegt der
   Job sie nach 15 Minuten neu (zählt als Versuch); sind die Versuche aufgebraucht, steht sie auf `given_up` mit Grund `stale`.
+- **Datenschutz:** Die Zeile hält die Discord-Kennungen der hineingeholten Spieler (`discord_user_ids`). Löscht der Job den
+  Raum, leert er sie; die Zeile bleibt nur noch mit Kanal-Kennungen stehen (Eintrag in `services/personal_data.py`).
 - **Verwaltung:** Kasten „Matchräume im Discord“ (`MatchRoomsPanel`) im Reiter Termine der Season bzw. auf der Turnierseite eines
   Online-Turniers ohne Liga.
 - **Grenzen:** Gibt es weder die eingetragene Rolle noch „Turnierleitung“ auf dem Server, entsteht kein Raum (`unknown_role`).
