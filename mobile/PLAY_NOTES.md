@@ -22,7 +22,7 @@ Neu in 1.9.1:
 • Wochen-Aufgaben mit Extra-XP für den Löwen-Rang
 • Selbst-Check-in per QR-Code an der Station
 • „Jetzt einchecken“ direkt aus der Benachrichtigung
-• Mitgliedskarte in Google Wallet
+• Live-Abstimmung am Event-Abend
 • Deine Anfragen und Tickets in den Einstellungen
 • Haken und Vibration beim Speichern
 
