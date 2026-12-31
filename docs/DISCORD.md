@@ -389,6 +389,17 @@ Was die Website erhält: Kennung und Nutzer-/Anzeigename des Kontos (Steam: Stea
 Zeitpunkt – keine Passwörter, keine Freundeslisten, keine Nachrichten. Trennen geht jederzeit im
 Profil; der Text bleibt, das Häkchen nicht. Ein Konto kann nur an einem Profil hängen.
 
+**Fürs Verknüpfen werben (#2240):** Wer eingeloggt und noch nicht verknüpft ist, sieht im Start der Website und in
+Mein Bereich der App die Karte „Discord verknüpfen“ (Rang-Rolle, Erfolge, Anmeldung per Discord) mit einem Klick zu
+Profil → Socials; „ausblenden“ hält 30 Tage. Nach dem Verknüpfen kommt dort einmal „Discord ist verknüpft“ mit dem
+Hinweis, was jetzt im Discord passiert (Markierung `discord_link_confirm_pending` am Konto, weg mit dem Wegklicken).
+Route `GET /api/me/discord-link-hint` (`show`, `confirm`) und `POST …/close`. Im Discord pinnt der Bot je Server
+einmal „So verknüpfst du dein Konto“ mit dem Knopf „Konto verknüpfen“ – ausgelöst im Reiter „Server“ unter
+„Hinweis ‚Konto verknüpfen‘“, in den Kanal der Begrüßung; Aussehen unter Gestaltung → Begrüßung („Konto verknüpfen
+(angepinnt)“, `link_hint`). Ein zweites Mal nur mit „Erneut senden“; der alte Pin wird dabei gelöst. Der Bot-Kasten zeigt dazu die Zahl
+verknüpfter Konten und „zuletzt verknüpft“ (nur der Zeitpunkt). Code: `services/discord_link_pin.py`, Routen
+`POST /api/settings/discord/guilds/{id}/link-pin` und `…/link-pin/preview`.
+
 ## Der Bot
 
 Der Bot läuft **im Backend** mit – kein eigener Container, nichts in der `.env`. Alles, was er
@@ -457,7 +468,19 @@ braucht, steht unter Admin → Verbindungen → Discord → „Discord-Bot“. E
   Server als Text, `{spiel}`, `{rang}`, `{rang_emoji}`), kein Ping. Das Emoji sucht `emoji_name` in `guild.emojis`:
   Präfix `V_Rank`, `al_rank` …, Vergleich ohne Groß-/Kleinschreibung, `_` und `-`; bei den obersten zwei Rängen zuerst
   `…_anim`. CS2 darf „Premier“ im Emoji-Namen weglassen. Fehlt das Emoji, fällt `{rang_emoji}` weg (#2239).
-  Offen: Profil auf der Website und CoD-Server (`CoD_MP_*`, `CoD_WZ_*`).
+  **Profil:** `sync_roles` ruft `discord_game_ranks.sync_profiles` für dieselben Server auf, `on_member_update` bei
+  einem geänderten Rang `remember_member`. Gespeichert an der Verknüpfung `platform_links.game_ranks` (je Server eine
+  Liste: `code`, `game`, `rank`, `index`, `top`, `emblem_url`) – nur verknüpfte Konten; mit vollständiger
+  Mitgliederliste heißt „nicht am Server“ keine Ränge, Server außerhalb des Abgleichs fallen weg, geschrieben wird nur
+  bei Änderung. Emblem = Rang-Emoji des Servers (Top 2 als GIF): der Bot legt es einmal als
+  `public/discord-emoji-<id>.png|gif` ab (`store_emblem`, nur echte PNG/GIF bis 512 KB), das Profil lädt es unter
+  `/api/static/uploads/…` – Besucher laden nichts bei Discord. Fehlt das Emoji oder klappt das Ablegen nicht, bleibt das
+  Emblem leer. `GET /api/users/public/{name}` liefert `game_ranks` (je Spiel der höchste Rang über alle Server, nur
+  eigene Emblem-Adressen), wenn Discord in `verified_platforms` steht (für den Betrachter sichtbar) und
+  `users.privacy_game_ranks_public` nicht `false` ist (Profil → Privatsphäre „Spiel-Ränge im Profil zeigen“, Vorgabe an;
+  aus sieht nur die Person selbst sie). Das Profil zeigt den Kasten „Spiel-Ränge“ in der Seitenleiste. Trennen löscht
+  die Verknüpfung samt Rängen.
+  Offen: CoD-Server (`CoD_MP_*`, `CoD_WZ_*`).
 - **Spiel-Rolle anpingen (#629 Teil 2):** Schalter je Ereignis mit Spielbezug (`settings.discord.pings`,
   `discord_service.ping_enabled` – nur wo `discord_routing.routable`). `send_event` hängt die Erwähnung an
   jede **volle** Meldung (`game_ping` → `discord_roles.ping_role_name` → `bot.role_id` auf genau dem Server,

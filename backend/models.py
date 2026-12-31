@@ -210,6 +210,8 @@ class UserUpdate(BaseModel):
     privacy_achievements_public: Optional[bool] = None
     # Aufstiegs-Meldung (#2238): „Aufstiege im Discord melden“ - Standard an; aus heißt: der Bot nennt die Person nie.
     privacy_rank_ups_public: Optional[bool] = None
+    # Spiel-Ränge (#2243): „Spiel-Ränge im Profil zeigen“ - Standard an; aus heißt: nur die Person selbst sieht sie.
+    privacy_game_ranks_public: Optional[bool] = None
     # Saison-Fundstücke (#678): auf dem öffentlichen Profil zeigen - Standard aus; nur Summen, nie „heute“.
     privacy_season_finds_public: Optional[bool] = None
     # Freunde beim Event (#1188): „Freunde sehen, wo ich angemeldet bin“ - Standard an, unter 14 Jahren aus.
@@ -910,6 +912,23 @@ class EventMinimum(BaseModel):
     public: bool = True
 
 
+class EventPackingGame(BaseModel):
+    """Packliste für ein Spiel (#1676): was mitkommt, wer bei einem Turnier dieses Spiels am Event angemeldet ist."""
+    model_config = ConfigDict(extra="forbid")
+    game_id: str = Field(max_length=64)
+    items: List[str] = Field(default_factory=list, max_length=20)
+
+
+class EventDayBefore(BaseModel):
+    """Erinnerung am Tag vorher (#1676): an oder aus, ein kurzer Gruß, Anfahrt und Parken, Packliste je Spiel.
+    Geprüft in services/event_day_before."""
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    message: Optional[str] = Field(default=None, max_length=1000)
+    arrival: Optional[str] = Field(default=None, max_length=1000)
+    packing: Optional[List[EventPackingGame]] = Field(default=None, max_length=20)
+
+
 EventBannerStyle = Literal["auto", "photo", "logo"]
 
 
@@ -978,6 +997,8 @@ class EventCreate(BaseModel):
     min_registrations: Optional[EventMinimum] = None
     # Gehört zu Event (#2663): die Kennung des Haupt-Events, etwa die interne LAN nach der Messe; leer = eigenständig.
     parent_event_id: Optional[str] = Field(default=None, max_length=64)
+    # Erinnerung am Tag vorher (#1676): Packliste je Spiel, Anfahrt und Parken; leer = keine Erinnerung.
+    day_before: Optional[EventDayBefore] = None
 
 
 class EventUpdate(BaseModel):
@@ -1045,6 +1066,8 @@ class EventUpdate(BaseModel):
     cancel_reason: Optional[str] = Field(default=None, max_length=500)
     # Gehört zu Event (#2663): null löst den Bezug - das Event steht wieder für sich.
     parent_event_id: Optional[str] = Field(default=None, max_length=64)
+    # Erinnerung am Tag vorher (#1676): null schaltet sie ab und leert die Texte.
+    day_before: Optional[EventDayBefore] = None
 
 
 EventRegistrationStatus =Literal["registered", "waitlist", "checked_in", "cancelled", "no_show"]
@@ -1307,6 +1330,8 @@ class TournamentCreate(BaseModel):
     # Mindestpause eines Spielers zwischen zwei Spielen, in Minuten - der Planer hält sie ein (#1552).
     match_break_minutes: int = Field(default=5, ge=0, le=240)
     auto_start_enabled: bool = False
+    # Selbst-Check-in an der Station per QR (#1654): nur vor Ort, Standard aus (services/station_checkin.py).
+    station_self_checkin: bool = False
     # Fristen (#1551), leer = Standard (services/match_deadlines): nicht erschienen vor Ort 10 / online 15 Minuten,
     # Ergebnis gilt online nach 15 Minuten, in der Liga nach 48 Stunden. Je Phase überschreibbar (settings).
     no_show_minutes_on_site: Optional[int] = Field(default=None, ge=1, le=120)
@@ -1409,6 +1434,7 @@ class TournamentUpdate(BaseModel):
     match_schedule_response_hours: Optional[int] = Field(default=None, ge=1, le=720)
     match_break_minutes: Optional[int] = Field(default=None, ge=0, le=240)
     auto_start_enabled: Optional[bool] = None
+    station_self_checkin: Optional[bool] = None
     no_show_minutes_on_site: Optional[int] = Field(default=None, ge=1, le=120)
     no_show_minutes_online: Optional[int] = Field(default=None, ge=1, le=240)
     result_confirm_minutes_online: Optional[int] = Field(default=None, ge=1, le=1440)

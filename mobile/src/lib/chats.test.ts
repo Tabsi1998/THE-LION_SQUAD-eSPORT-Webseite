@@ -1,7 +1,7 @@
 import { api } from "./api";
 import { chatTime, markChatRead } from "./chats";
 
-// Die Zeit in der Chat-Liste (#1148): heute die Uhrzeit, „gestern“, sonst der Tag - gezählt in Wien.
+// Die Zeit in der Chat-Liste (#1148, #1307): heute die Uhrzeit, „gestern“, sonst der Tag in der einen Form - gezählt in Wien.
 
 jest.mock("./api", () => ({ api: { get: jest.fn(), post: jest.fn() } }));
 
@@ -10,7 +10,7 @@ const NOW = new Date("2026-10-07T12:30:00Z");
 test("heute die Uhrzeit, gestern „gestern“, sonst der Tag", () => {
   expect(chatTime("2026-10-07T12:02:00Z", NOW)).toBe("14:02");
   expect(chatTime("2026-10-06T19:00:00Z", NOW)).toBe("gestern");
-  expect(chatTime("2026-10-05T21:30:00Z", NOW)).toBe("05.10.");
+  expect(chatTime("2026-10-05T21:30:00Z", NOW)).toBe("Mo 5. Oktober");
   expect(chatTime(null, NOW)).toBe("");
 });
 
@@ -20,7 +20,7 @@ test("ohne Zone gilt Wiener Uhr, mit Zone die Zone - gemischt und über Mitterna
   expect(chatTime("2026-10-07T14:02:00", NOW)).toBe("14:02");
   expect(chatTime("2026-10-07T00:30:00", NOW)).toBe("00:30");
   expect(chatTime("2026-10-06T23:30:00", NOW)).toBe("gestern");
-  expect(chatTime("2026-10-05T23:30:00", NOW)).toBe("05.10.");
+  expect(chatTime("2026-10-05T23:30:00", NOW)).toBe("Mo 5. Oktober");
   expect(chatTime("2026-10-07T14:02:00+02:00", NOW)).toBe("14:02");
   expect(chatTime("2026-10-07T07:02:00-05:00", NOW)).toBe("14:02");
   expect(chatTime("2026-10-06T22:30:00Z", NOW)).toBe("00:30");

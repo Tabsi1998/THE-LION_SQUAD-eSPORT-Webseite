@@ -13,7 +13,7 @@ import { AchievementIcon } from "@/components/tls/AchievementIcon";
 import { Badge } from "@/components/achievements/Badge";
 import { sceneProps } from "@/components/achievements/scenes/band";
 import { MedalTap } from "@/components/achievements/MedalTap";
-import { LevelAvatarFrame, useCrownFor } from "@/components/tls/LevelAvatarFrame";
+import { LevelAvatarFrame, PrestigeName, useCrownFor } from "@/components/tls/LevelAvatarFrame";
 import { SkeletonTable } from "@/components/tls/Skeleton";
 import { SizedImage } from "@/components/tls/SizedImage";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
@@ -373,8 +373,7 @@ export default function AchievementsShowcasePage() {
                         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
                         className={`flex-1 ${nameWrapClass(entry.display_name)} font-semibold text-white/85 hover:text-brand`}
                       >
-                        <BreakableName>{entry.display_name}</BreakableName>
-                        {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}
+                        <PrestigeName name={<BreakableName>{entry.display_name}</BreakableName>} prestige={entry.prestige} />
                       </Link>
                       <span className="tls-type-small text-quiet tabular-nums">{byLevel ? (entry.title || `Level ${entry.level}`) : erfolge(entry.count)}</span>
                       <span className="tls-type-num text-honor shrink-0">{byLevel ? `Lv ${entry.level}` : entry.points}</span>
@@ -701,7 +700,7 @@ function PodiumCard({ entry, index, byLevel = false }) {
       </div>
       {/* Podest: drei schmale Karten nebeneinander - die kleine Fläche „mini“, ohne Bewegung. */}
       <div className={`mx-auto mb-1 sm:mb-3 flex justify-center ${crown ? "pt-2" : ""}`}>
-        <LevelAvatarFrame level={level} crown={crown} size="mini">
+        <LevelAvatarFrame level={level} prestige={entry.prestige || 0} crown={crown} size="mini">
           {entry.avatar_url ? (
             <SizedImage src={entry.avatar_url} sizes="48px" widths={[160]} alt="" className="w-full h-full" />
           ) : (
@@ -715,8 +714,7 @@ function PodiumCard({ entry, index, byLevel = false }) {
         to={entry.username ? `/u/${encodeURIComponent(entry.username)}` : "#"}
         className="block tls-type-card tls-wrap hover:text-brand"
       >
-        {entry.display_name}
-        {Number(entry.prestige || 0) > 0 && <span className="ml-1 text-honor" title={`Prestige ${entry.prestige}`}>{"★".repeat(Math.min(5, Number(entry.prestige)))}</span>}
+        <PrestigeName name={entry.display_name} prestige={entry.prestige} />
       </Link>
       {/* Der Name bricht um (#1314, in der schmalen Karte mit Trennstrich); Punkte stehen in allen drei Karten unten. */}
       <div className="mt-auto pt-1 sm:pt-2 tls-type-section tabular-nums" style={{ color: style.color }}>

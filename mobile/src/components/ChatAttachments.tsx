@@ -91,6 +91,11 @@ export function useChatAttachmentDrafts() {
     setDrafts((rows) => [...rows, ...added]);
   }, [upload]);
 
+  // Ein Bild, das gar nicht erst ankam (Tastatur, #1013): als Fehler in der Leiste, bis es weggetippt oder gesendet wird.
+  const addFailed = useCallback((name: string, error: string) => {
+    setDrafts((rows) => [...rows, { localId: newLocalId(), kind: "unknown", name, previewUri: null, status: "error", error }]);
+  }, []);
+
   const pick = useCallback(async () => {
     const free = MAX_CHAT_ATTACHMENTS - draftsRef.current.filter((draft) => draft.status !== "error").length;
     if (free <= 0) return;
@@ -115,6 +120,7 @@ export function useChatAttachmentDrafts() {
     drafts,
     pick,
     addAssets,
+    addFailed,
     remove,
     reset,
     attachmentIds: readyAttachmentIds(drafts),

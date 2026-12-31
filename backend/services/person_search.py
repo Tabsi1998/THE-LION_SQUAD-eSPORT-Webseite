@@ -94,11 +94,16 @@ async def findable(db, users: list[dict], contacts: set[str]) -> list[dict]:
     return [user for user in users if user.get("id") not in auto]
 
 
+def person_visible(user: dict, contacts: set[str]) -> bool:
+    """Darf die suchende Person Name und Bild sehen (öffentlich gelistet oder Kontakt)?"""
+    return bool(_listed(user) or user.get("id") in contacts)
+
+
 def shown_person(user: dict, contacts: set[str]) -> dict:
     """Ein Treffer, wie die suchende Person ihn sieht - ohne die Entscheidungsfelder. Ein privates Profil, das kein
     Kontakt ist (also über den exakten Benutzernamen gefunden), nur mit dem Benutzernamen."""
     shown = {key: value for key, value in user.items() if key not in DECISION_FIELDS}
-    if _listed(user) or user.get("id") in contacts:
+    if person_visible(user, contacts):
         return shown
     shown.pop("is_club_member", None)
     shown.update({"display_name": user.get("username"), "avatar_url": None})

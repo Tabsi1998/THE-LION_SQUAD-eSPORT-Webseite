@@ -229,8 +229,10 @@ und landet auf `lionsquad.at/karte/pruefen/…` – ohne Anmeldung.
   „Stand“ und „Prüfcode braucht Netz“, gespeichert im sicheren Speicher des Geräts, Abmelden löscht sie.
 - **Wallet:** Google Wallet gibt es, sobald der Betreiber ein Ausstellerkonto
   einrichtet (#2692, [Betrieb](BETRIEB.md#google-wallet-2692)): Pass ohne Foto und
-  ohne Prüfcode, der Link „Prüfcode öffnen“ führt zur Karte. Apple Wallet braucht
-  ein Apple-Entwicklerkonto mit Pass-Zertifikat (#2647).
+  ohne Prüfcode, der Link „Prüfcode öffnen“ führt zur Karte. Apple Wallet gibt es,
+  sobald der Betreiber Pass Type ID und Pass-Zertifikat einträgt (#3243,
+  [Betrieb](BETRIEB.md#apple-wallet-3243)): derselbe Pass als signierte Datei, ohne
+  Update-Dienst.
 
 ## Einlass bei der Generalversammlung (Vereine ab 1.7.0, #845)
 

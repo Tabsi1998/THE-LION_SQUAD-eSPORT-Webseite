@@ -66,6 +66,10 @@ PURGED = (
     "mail_digest_items", "mail_digest_runs",
     # Seit #2612: die eigenen Stimmen bei Abstimmungen am Event - das Ergebnis zählt danach ohne sie.
     "event_poll_votes",
+    # Seit #1685: das eigene Übungsturnier der Helfer.
+    "practice_drills",
+    # Seit #1676: der Merker, dass die Erinnerung am Tag vorher verschickt ist.
+    "event_day_before_sent",
 )
 # Angaben zur Person, die in den Daten des Adminprotokolls stehen können (#1029). Der Vorgang bleibt, die Angaben nicht.
 AUDIT_PERSONAL_KEYS = ("display_name", "username", "real_name", "first_name", "last_name", "nickname", "email", "phone", "address",
@@ -119,6 +123,8 @@ EXTRA_PERSONAL_USER_FIELDS = (
     # Geänderter Benutzername (#2700): frühere Namen samt Sperrfrist und wann zuletzt geändert, dazu der Schlüssel des
     # Namens für den eindeutigen Index - der Name wird beim Löschen ersetzt und soll danach für andere frei sein.
     "username_history", "username_changed_at", "username_lower",
+    # Apple Wallet (#3243): die zufällige Seriennummer des Passes.
+    "apple_wallet_serial",
 )
 
 
@@ -683,6 +689,10 @@ async def erase_related(db, user: dict, now: str, erased_at: str | None = None) 
     await duty_requests.scrub_person(db, user_id)
     # Schicht-Wünsche (#2718): eigene gehen samt Notiz; als einladende Leitung fällt die Kennung heraus.
     await duty_shift_wishes.scrub_person(db, user_id)
+    # Live-Abstimmung (#1670): Die Antwort bleibt, die Kennung der Person dahinter fällt heraus - auch aus dem eingefrorenen Sieg.
+    from services import event_polls
+
+    await event_polls.scrub_person(db, user_id)
     unlinked_contacts = await _records(db, user, now, until)
     # Aufgelöste Teams (#2128, TM8): die Person kommt beim Wiederherstellen nicht zurück.
     from services.team_forget import forget_person
