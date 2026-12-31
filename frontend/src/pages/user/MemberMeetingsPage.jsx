@@ -22,7 +22,7 @@ export function formatDay(day) {
 
 export function meetingWhen(meeting) {
   const parts = [formatDay(meeting.day)];
-  if (meeting.time) parts.push(`${meeting.time} Uhr`);
+  if (meeting.time) parts.push(meeting.time);
   if (meeting.timezone && meeting.timezone !== "Europe/Vienna") parts.push(meeting.timezone);
   return parts.join(" · ");
 }

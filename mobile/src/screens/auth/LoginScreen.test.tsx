@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 import { Passkey } from "react-native-passkey";
 import { LoginScreen } from "./LoginScreen";
 
@@ -91,6 +92,21 @@ test("scheitert die Passwort-Anmeldung ohne Grund vom Server, steht „Anmeldung
   expect(await screen.findByText("Anmeldung fehlgeschlagen.")).toBeTruthy();
   expect(screen.queryByText(/Login fehlgeschlagen/)).toBeNull();
   expect(navigation.goBack).not.toHaveBeenCalled();
+});
+
+test("eine abgelehnte Anmeldung schüttelt das Passwortfeld mit Fehler-Vibration, jede weitere wieder (#1680)", async () => {
+  (Passkey.isSupported as jest.Mock).mockReturnValue(false);
+  mockLogin.mockRejectedValue({ response: { data: { detail: "E-Mail oder Passwort stimmt nicht." } } });
+  await render(<LoginScreen navigation={navigation} />);
+  expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText("E-Mail"), "paula@club-mail.at");
+  await fireEvent.changeText(screen.getByLabelText("Passwort"), "geheim");
+  await fireEvent.press(screen.getByText("Anmelden"));
+  expect(await screen.findByText("E-Mail oder Passwort stimmt nicht.")).toBeTruthy();
+  await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledWith("error"));
+  await fireEvent.press(screen.getByText("Anmelden"));
+  await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledTimes(2));
+  expect(screen.getByTestId("login-password-shake")).toBeTruthy();
 });
 
 // Mehrere Passkeys (#939): fand die stille Abfrage auf diesem Handy keinen, sagt die Anmeldung das weiter - die App lädt

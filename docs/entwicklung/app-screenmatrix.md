@@ -120,6 +120,7 @@ keinen Emulator. Issue #1021 bleibt offen, bis die Ergebnisse hier stehen.
 | `EasterHunt` | Ostereiersuche | alle | Gast, gefunden | offen |
 | `MyInvoices` | Meine Rechnungen | Mitglied | leer, viele | offen |
 | `MyPrizes` | Meine Gewinne | Konto | leer | offen |
+| `MyRequests` | Meine Anfragen | Konto | leer, Ladefehler, langer Verlauf | offen |
 | `MyMembership` | Meine Mitgliedschaft | Mitglied | aktiv, beendet | offen |
 | `MemberDocuments` | Dokumente | Mitglied | leer | offen |
 | `MyDocuments` | Deine Unterlagen | Mitglied | leer | offen |
