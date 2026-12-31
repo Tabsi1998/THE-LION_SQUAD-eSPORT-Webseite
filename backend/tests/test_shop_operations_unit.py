@@ -102,7 +102,8 @@ async def test_a_failed_lookup_keeps_the_guard(db, writes_on):
     with pytest.raises(shop_config.PrintfulWritesBlocked):
         await shop_config.require_printful_writes(db)
     # Printful wieder erreichbar: der nächste Abgleich hebt die Sperre auf.
-    assert (await shop_restore.after_restore(db, StubProvider({11: "inprocess", 12: "pending"})))["released"]
+    report = await shop_restore.after_restore(db, StubProvider({11: "inprocess", 12: "pending"}))
+    assert report["released"] is True
 
 
 @pytest.mark.asyncio
