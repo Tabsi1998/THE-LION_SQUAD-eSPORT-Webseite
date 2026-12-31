@@ -266,6 +266,7 @@ GitHub sortiert Releases nach Veröffentlichungsdatum, nicht nach Version. Alte 
 
 Neueste oben.
 
+- `1.9.1`: Build 114, Sticker und GIFs der Tastatur im Chat, ein Datumsformat wie im Web, Turnier und Fast Lap vor Ort mit „Jetzt / Als Nächstes“, Wochen-Aufgaben, Selbst-Check-in per QR, „Jetzt einchecken“ aus der Meldung, Mitgliedskarte in Google Wallet, eigene Anfragen, Live-Abstimmung, Event-Erinnerung, Mikro-Feedback, Schimmer beim Laden, Tastatur beim Anmelden, Kamera-Hinweis am Einlass (#1013, #1307, #1637, #1669, #1654, #1165, #2692, #2252, #1670, #1676, #1680, #1679, #1021, #1020, #1014, #1955, #2240, #2477, #2590, #2173)
 - `1.9.0`: Build 113, Aufruf als große Karte mit Countdown und Aufruf-Ton, Check-in und Stationen in der Turnierleitung, Änderungswünsche und Tausch bei Diensten, Wappen, Szenen und Plaketten bei Erfolgen, Tickets beim Veranstalter, „Einstellungen“ statt „Mein Bereich“, Schriftstufen wie im Web; iOS mit Xcode 27 (#1164, #2393, #2635, #2742, #1689, #3030, #2753, #2597, #3064, #2240, #3076, #3109)
 - `1.8.0`: Build 112, Ligen an Profil und Team mit Saisonverlauf, Maps und Aufstellungen am Liga-Spiel, Startgeld vor Ort, Thema „Shop-Bestellungen“, Mitgliedschaft wie im Web (#2590, #2881, #2902, #1722, #2173, #2025)
 - `1.7.17`: Build 111, Events: Teilnehmer mit Gesichtern und Einlass-Tisch, „Mein Dienst“ am Event und unter Mein Bereich, Thema „Dienstplan“, Zeitregel wie Web (#2676, #2635, #2684)
