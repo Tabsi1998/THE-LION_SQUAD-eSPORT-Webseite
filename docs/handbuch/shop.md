@@ -70,6 +70,11 @@ Einmalig, in dieser Reihenfolge:
    lehnt die Seite das mit Hinweis ab. Ohne diese Freigabe bleibt „Öffentlich“ gesperrt. Neue Regeln gelten nur für
    neue Bestellungen. Erreicht der Shop-Umsatz eines Jahres 90 % der Grenze, steht oben auf der Seite eine Warnung;
    dann mit der Buchhaltung reden.
+
+   ![Abschnitt „Steuerregeln“ mit Beispielwerten, Grund und Knopf zum Speichern](bilder/shop-steuerregeln.png)
+
+   Im Bild stehen nur Platzhalter. Welches Profil, welcher Text und welche Grenze gelten, sagt die Antwort der
+   Buchhaltung.
 6. **Notschalter**: Er steht auf „Aus“, bis der Printful-Zugang hinterlegt ist. Solange er aus ist, geht keine
    Bestellung an Printful. Empfehlung: erst einschalten, wenn Zugang und Preise geprüft sind.
 
@@ -217,12 +222,13 @@ auch wenn sie freigegeben ist.
 **CSV für den Kassier** exportiert die Bestellungen eines Zeitraums, mit Spalten wie Waren, Versand,
 Gesamt und Rechnung.
 
-### Trikot mit Vereinsnummer
+### Trikot mit Name und Nummer
 
-Trikots mit Name und Nummer sind nur für Mitglieder. Gedruckt wird die **Trikotnummer**, die sich das Mitglied unter
-Einstellungen → Mitgliedschaft selbst ausgesucht hat (die „Wunschnummer“, in Dolibarr als ergänzendes Attribut beim
-Mitglied gespeichert, siehe [Verein](verein.md), Abschnitt 3.12). Die **Mitgliedsnummer** des Vereins (die Nummer
-am Ausweis) wird nie gedruckt. Den Aufbau beschreibt [`docs/SHOP.md`](../SHOP.md), Abschnitt „Trikot einrichten“. An der Kasse setzt das Mitglied je Trikot den Haken
+Trikots mit Name und Nummer sind nur für Mitglieder. Gedruckt wird die **Wunschnummer**, die sich das Mitglied unter
+Einstellungen → Mitgliedschaft → Meine Nummer selbst ausgesucht hat (in Dolibarr als ergänzendes Attribut beim
+Mitglied gespeichert, siehe [Verein](verein.md), Abschnitt 3.12). Im Produkt heißt diese Option „Vereinsnummer“.
+Die **Mitgliedsnummer** des Vereins (die Nummer am Ausweis) wird nie gedruckt. Den Aufbau beschreibt
+[`docs/SHOP.md`](../SHOP.md), Abschnitt „Trikot einrichten“. An der Kasse setzt das Mitglied je Trikot den Haken
 für die Einwilligung; ohne Haken, ohne Nummer oder ohne Mitgliedschaft lehnt die Kasse ab. Die Nummer sehen nur das
 Mitglied und die Finanzen, auf der Rechnung steht sie nie.
 
