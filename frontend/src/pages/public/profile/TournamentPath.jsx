@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { ResultShareButton } from "@/components/tls/ResultShareButton";
 import { clarificationNote } from "@/lib/resultShare";
+import { SkeletonLines } from "@/components/tls/Skeleton";
 
 // Profil (#1193): „Dein Weg“ je Turnier in den Referenzen (aufklappen) und die Bilanz gegen Gegner als Karte in der
 // Übersicht. Farben wie im Turnierbaum (#1340, Fabians Auswahl): Siege hell mit Zahl in Cyan, Niederlagen grau -
@@ -93,7 +94,7 @@ export function ReferenceWithPath({ item, username, own = false, publicView = fa
       </button>
       {open ? (
         <div className="mt-2 ml-1 border-l border-white/10 pl-4 py-2" data-testid={`tournament-path-${item.id}`}>
-          {state === "loading" ? <div className="tls-type-small text-quiet">Lade den Weg …</div> : null}
+          {state === "loading" ? <SkeletonLines lines={3} label="Lade den Weg" testId={`tournament-path-loading-${item.id}`} /> : null}
           {state === "error" ? <div className="tls-type-small text-white/45">Für dieses Turnier gibt es keinen Weg zum Anzeigen.</div> : null}
           {state === "ready" && path ? (
             <>

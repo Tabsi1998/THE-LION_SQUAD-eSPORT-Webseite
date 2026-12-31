@@ -13,7 +13,7 @@ export const INK_LIGHT = "#FFFFFF";
 export const INK_DARK = "#0A0A0A";
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 // Schriftgröße je Plakettengröße (Outfit 800); längere Kürzel (5+ Zeichen) etwas kleiner.
-const FONT = { 20: 9, 24: 10, 34: 13, 44: 16 };
+export const PLAQUE_FONT = { 20: 9, 24: 10, 34: 13, 44: 16 };
 
 export function isPlaqueColor(value) {
   return typeof value === "string" && HEX.test(value.trim());
@@ -69,7 +69,7 @@ export function plaqueLook(game, size = 24) {
   const color = plaqueColor(game);
   const ink = plaqueInk(color);
   const label = plaqueLabel(game);
-  const font = FONT[px] * (label.length > 4 ? 0.82 : 1);
+  const font = PLAQUE_FONT[px] * (label.length > 4 ? 0.82 : 1);
   return {
     size: px,
     color,

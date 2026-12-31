@@ -28,6 +28,7 @@ export function MediaImage({
   imageStyle,
   resizeMode = "cover",
   width,
+  onFallbackChange,
 }: {
   uri?: string | null;
   fallback?: React.ReactNode;
@@ -36,6 +37,11 @@ export function MediaImage({
   resizeMode?: ImageResizeMode;
   /** Feste Fassung statt Messen - etwa wenn die Adresse schon eine Breite trägt. */
   width?: UploadWidth;
+  /**
+   * Meldet, ob gerade der Rückfall steht - vor dem Messen oder weil das Bild nicht geladen hat -, damit die Karte nichts
+   * doppelt zeigt (#1317).
+   */
+  onFallbackChange?: (showing: boolean) => void;
 }) {
   const [layoutWidth, setLayoutWidth] = useState<number | null>(null);
   const chosen = width ?? (layoutWidth == null ? null : widthForLayout(layoutWidth));
@@ -46,6 +52,13 @@ export function MediaImage({
     setFailed(false);
   }, [sourceUrl]);
 
+  const showingFallback = !sourceUrl || failed;
+  useEffect(() => {
+    onFallbackChange?.(showingFallback);
+    // Nur der Stand zählt; eine neue Rückruf-Funktion je Zeichnen meldet nichts neu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showingFallback]);
+
   const onLayout = (event: LayoutChangeEvent) => {
     const measured = event.nativeEvent.layout.width;
     // Die erste sinnvolle Breite zählt; ein späteres Umbrechen lädt nicht neu.
@@ -54,7 +67,7 @@ export function MediaImage({
 
   return (
     <View style={[styles.shell, style]} onLayout={width ? undefined : onLayout} testID="media-image-shell">
-      {sourceUrl && !failed ? (
+      {!showingFallback ? (
         <Image
           source={{ uri: sourceUrl }}
           style={[StyleSheet.absoluteFill, imageStyle]}

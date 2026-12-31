@@ -78,6 +78,9 @@ const ADDRESSES: Array<[string, unknown]> = [
   // Turnierleitung am Handy (#1156, #1160): die Ansicht der Turnierleitung, mit Spiel oder Fall.
   ["/tournaments/herbst-cup/leitung", detail("TournamentLead", { id: "herbst-cup" })],
   ["/tournaments/herbst-cup/leitung?spiel=m-1&fall=rm-m-1", detail("TournamentLead", { id: "herbst-cup", spiel: "m-1", fall: "rm-m-1" })],
+  // Selbst-Check-in an der Station (#1654): der QR-Code an der Station - ohne Code bleibt es die Turnierseite.
+  ["/tournaments/herbst-cup/antreten/st-2?code=abc", detail("StationCheckin", { id: "herbst-cup", station: "st-2", code: "abc" })],
+  ["/tournaments/herbst-cup/antreten/st-2", detail("TournamentDetail", { id: "herbst-cup" })],
   ["/events/herbst-lan", detail("EventDetail", { id: "herbst-lan" })],
   // „Mein Dienst“ (#2635 Stufe 3): beide Adressen - aus Glocke, Push und Mail (/dienst/…) und von der Website.
   ["/dienst/herbst-lan", detail("EventDuty", { id: "herbst-lan" })],
@@ -181,6 +184,7 @@ const MEIN_BEREICH: Array<[string, unknown]> = [
   ["/mein-bereich/rechnungen?invoice=../x", detail("MyInvoices", undefined)],
   ["/mein-bereich/rechnungen?tab=unterlagen", detail("MyDocuments")],
   ["/mein-bereich/rechnungen?tab=gewinne", detail("MyPrizes")],
+  ["/einstellungen/rechnungen?tab=anfragen", detail("MyRequests")],
   ["/mein-bereich/rechnungen?tab=strafen", detail("MeinBereichGruppe", { gruppe: "rechnungen", ziel: "strafen" })],
   // Verein: die Übersicht ist der Tab Verein, die Seiten darunter ihre Screens.
   ["/mein-bereich/verein", tab("VereinTab", "VereinHub")],
@@ -327,6 +331,10 @@ test("Benachrichtigungen: Chats, Teams, Turniere, Gewinne und Freunde - sonst di
   // Hinweis der Turnierleitung (#1166, #2393): öffnet die Seite, auf der das Banner steht - Turnier oder ganzes Event.
   expect(targetFromNotification(note("tournament_notice", { tournament_id: "t-1", notice_id: "n1" }, "/tournaments/fc-cup") as never)).toEqual(detail("TournamentDetail", { id: "fc-cup" }));
   expect(targetFromNotification(note("tournament_notice", { tournament_id: "t-1", event_id: "e-1" }, "/events/herbst-lan") as never)).toEqual(detail("EventDetail", { id: "herbst-lan" }));
+  // „Jetzt einchecken“ (#1165): das Turnier mit dem Wunsch einzuchecken; ohne Knopf nur das Turnier.
+  expect(targetFromNotification(note("tournament_checkin", { tournament_id: "t-1", checkin_now: true }, "/tournaments/cup") as never))
+    .toEqual(detail("TournamentDetail", { id: "t-1", checkinAt: expect.any(Number) }));
+  expect(targetFromNotification(note("tournament_checkin", { tournament_id: "t-1" }, "/tournaments/cup") as never)).toEqual(detail("TournamentDetail", { id: "t-1" }));
   // Erinnerung vor Fristende einer Event-Abstimmung (#2618): die Event-Seite mit den Abstimmungen.
   expect(targetFromNotification(note("event_poll_reminder", { event_id: "e-1", poll_id: "p-1", category: "tournament_updates" }, "/events/herbst-lan") as never)).toEqual(detail("EventDetail", { id: "herbst-lan" }));
   // Dienstplan (#2635 Stufe 3): „Dein Dienstplan“, „Dienst entfällt“, „gilt wieder“ öffnen „Mein Dienst“ - nicht mehr die Glocke,

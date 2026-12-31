@@ -41,7 +41,8 @@ export function AccountLevelPill({ level, className = "" }) {
   );
 }
 
-export function AccountLevelProgress({ level, points = 0, nextLevelPoints = 100, progress = 0, compact = false, title = null, unit = "Punkte" }) {
+// `count` ({ from, key }, etwa nach Extra-XP aus den Wochen-Aufgaben, #1669): die XP zählen vom alten Stand hoch.
+export function AccountLevelProgress({ level, points = 0, nextLevelPoints = 100, progress = 0, compact = false, title = null, unit = "Punkte", count = null }) {
   const tier = accountLevelTier(level);
   const pct = Math.max(0, Math.min(100, Number(progress || 0)));
   const lvlNum = Number(level || 1);
@@ -64,7 +65,7 @@ export function AccountLevelProgress({ level, points = 0, nextLevelPoints = 100,
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between tls-type-label text-white/45">
               <span style={{ color: tier.color }} data-testid="account-level-title">{title || tier.title}</span>
-              <span className="tabular-nums"><CountUp value={Number(points) || 0} /> / {nextLevelPoints} {unit}</span>
+              <span className="tabular-nums"><CountUp value={Number(points) || 0} from={count?.from} playKey={count?.key || ""} /> / {nextLevelPoints} {unit}</span>
             </div>
             <div className="mt-2 h-2.5 rounded-sm bg-white/10 overflow-hidden relative">
               <motion.div

@@ -1084,13 +1084,13 @@ def backend_lint(context: Context) -> str:
 
 
 def backend_audit(context: Context) -> str:
-    """pip-audit, failing as the CI fails: on any known vulnerability."""
-    completed = context.run(venv_python(), "-m", "pip_audit", "-r", BACKEND / "requirements.txt",
+    """pip-audit as in the CI: any known vulnerability fails, except the dated ones in backend-audit.py."""
+    completed = context.run(venv_python(), ROOT / "scripts/backend-audit.py",
                             check=False, timeout=1800)
     context.log("pip-audit", completed.stdout + completed.stderr)
     if completed.returncode != 0:
         raise StepFailed("pip-audit found vulnerable backend dependencies:\n" + tail(completed))
-    return "no known vulnerabilities in backend/requirements.txt"
+    return "no unaccepted vulnerabilities in backend/requirements.txt"
 
 
 def backend_tests(context: Context) -> str:

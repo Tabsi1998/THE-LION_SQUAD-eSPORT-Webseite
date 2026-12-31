@@ -30,7 +30,14 @@ jest.mock("@react-navigation/native", () => {
   };
 });
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
-jest.mock("../../components/MediaImage", () => ({ MediaImage: () => null }));
+// Das Bild zeichnet nichts; ohne Adresse steht sein Rückfall (die Spiel-Plakette, #1317). Die Adressen merkt sich der Test.
+const mockImageUris: Array<string | null | undefined> = [];
+jest.mock("../../components/MediaImage", () => ({
+  MediaImage: ({ uri, fallback }: { uri?: string | null; fallback?: unknown }) => {
+    mockImageUris.push(uri);
+    return uri ? null : fallback;
+  },
+}));
 jest.mock("../../seasons/anchors", () => ({ SeasonPerch: () => null, useSeasonOverlay: () => null }));
 jest.mock("../../seasons/SeasonStage", () => ({ SeasonBackdropSlot: () => null, SeasonEdgeSlot: () => null, SeasonWidgetSlot: () => null }));
 jest.mock("../../advent/entry", () => ({ AdventHint: () => null }));
@@ -73,6 +80,7 @@ function answer(path: string) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockImageUris.length = 0;
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   timing = jest.spyOn(Animated, "timing");
   dashboard = { me: { tournaments, events: [], matches: [], staff_matches: [], actions }, public: { tournaments: [], events: [] }, news: [post(1), post(2)], streams: [] };
@@ -259,4 +267,16 @@ test("Benachrichtigungen (#1208): die Startseite meldet ihre Anmeldungen - ein n
     tournaments: expect.arrayContaining([expect.objectContaining({ id: "t0" }), expect.objectContaining({ id: "t1" })]),
     events: [expect.objectContaining({ id: "e-lan" })],
   })));
+});
+
+// Spiel-Plakette (#1317): die nächsten Termine zeigen das Spiel als Kürzel auf seiner Farbe - nicht das Cover als Bild.
+test("ein Turnier unter den nächsten Terminen trägt die Plakette statt des Covers", async () => {
+  const game = { id: "mk8", name: "Mario Kart 8", short_name: "MK8", plaque_color: "#E60012", cover_url: "/uploads/mk8-cover.jpg", logo_url: "/uploads/mk8-logo.png" };
+  dashboard = { ...dashboard, me: { ...(dashboard.me as object), tournaments: [{ ...tournaments[0], game }] } };
+  await render(<DashboardScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByText("Cup 0")).toBeTruthy());
+  expect(screen.getByTestId("content-game-plaque", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText("MK8", { includeHiddenElements: true })).toBeTruthy();
+  expect(mockImageUris).not.toContain("/uploads/mk8-cover.jpg");
+  expect(mockImageUris).not.toContain("/uploads/mk8-logo.png");
 });

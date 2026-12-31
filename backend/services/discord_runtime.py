@@ -14,7 +14,7 @@ from services.brand_colors import BRAND_INT
 import asyncio
 import logging
 from datetime import datetime, timezone
-from typing import Callable
+from typing import Awaitable, Callable
 
 from database import get_db
 from models import now_utc
@@ -379,6 +379,24 @@ def wiring() -> Wiring:
     if _wiring is None:
         raise RuntimeError("Discord-Bot: Ereignisse nicht angemeldet - services/discord_bot.py wurde nicht geladen")
     return _wiring
+
+
+AfterRoleSync = Callable[..., Awaitable[object]]
+_after_role_sync: AfterRoleSync | None = None
+
+
+def register_after_role_sync(step: AfterRoleSync) -> None:
+    """Was nach jedem Rollenabgleich mit denselben Servern und Verknüpfungen läuft (#2243: Spiel-Ränge fürs Profil) -
+    services/discord_bot.py meldet es beim Import an."""
+    global _after_role_sync
+    _after_role_sync = step
+
+
+def after_role_sync() -> AfterRoleSync | None:
+    """Der angemeldete Schritt nach dem Rollenabgleich; ohne Anmeldung einmal nachladen (services/wiring.py)."""
+    if _after_role_sync is None:
+        _wiring_safety_net.ensure()
+    return _after_role_sync
 
 
 def confirm_view(on_send, *, timeout: float = 300.0):
@@ -959,6 +977,31 @@ class BotRunner:
         return {"ok": True}
 
     @_relayed
+    async def unpin_message(self, channel_id: str, message_id: str) -> dict:
+        """Eine eigene Nachricht lösen (#2240: ein erneut gesendeter Hinweis ersetzt den alten Pin). Die Nachricht bleibt
+        stehen; ist sie schon weg, zählt das als erledigt."""
+        client = self._client
+        if client is None or not self.connected:
+            return {"ok": False, "reason": "bot_offline"}
+        import discord
+
+        channel, problem = await self._channel(client, channel_id)
+        if problem:
+            return problem
+        try:
+            await self._reopen(channel)
+            await channel.get_partial_message(int(message_id)).unpin(reason="LION Website: Hinweis ersetzt")
+        except (discord.NotFound, ValueError):
+            return {"ok": True, "gone": True}
+        except discord.Forbidden:
+            return {"ok": False, "reason": "forbidden"}
+        except discord.HTTPException as exc:
+            return {"ok": False, "reason": "http", "error": f"Discord {exc.status}: {exc.text}"[:200]}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "reason": "error", "error": f"{type(exc).__name__}: {exc}"[:200]}
+        return {"ok": True}
+
+    @_relayed
     async def create_thread(self, channel_id: str, message_id: str, name: str) -> dict:
         """Einen öffentlichen Thread unter einer eigenen Nachricht öffnen (#572) - braucht „Öffentliche Threads erstellen“.
         Hat die Nachricht schon einen, ist es dieser: Discord gibt einem Thread die ID der Nachricht, unter der er steht."""
@@ -1174,6 +1217,14 @@ class BotRunner:
             servers[guild_id] = result
             if row is not None:
                 await discord_roles.record(db, guild_id, result)
+        # Spiel-Ränge fürs Profil (#2243): aus den Rangrollen derselben Server, nur verknüpfte Konten. Den Abgleich meldet
+        # services/discord_bot.py an (``register_after_role_sync``) - so zeigt kein Import zurück nach oben.
+        after_sync = after_role_sync()
+        if after_sync is not None:
+            try:
+                await after_sync(db, [guilds[guild_id] for guild_id, _row in targets], links)
+            except Exception:  # noqa: BLE001 - die Profil-Ränge dürfen den Rollenabgleich nicht aufhalten
+                logger.warning("[discord-bot] Spiel-Ränge fürs Profil nicht abgeglichen", exc_info=True)
         main = servers[targets[0][0]]
         changes = sum(result["changes"] for result in servers.values())
         errors = sum(result["errors"] for result in servers.values())

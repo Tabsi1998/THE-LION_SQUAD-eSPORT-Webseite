@@ -19,7 +19,7 @@ export function standingSections(data) {
   return list.filter(isGroupEntry).map((entry, index) => {
     const group = entry.group || {};
     const label = group.name || (group.group_key ? `Gruppe ${String(group.group_key).toUpperCase()}` : `Gruppe ${index + 1}`);
-    return { key: group.id || group.group_key || `group-${index}`, label, rows: entry.standings, mine: entry.standings.some((row) => row?.is_mine) };
+    return { key: group.id || group.group_key || `group-${index}`, groupKey: group.group_key ?? null, label, rows: entry.standings, mine: entry.standings.some((row) => row?.is_mine) };
   });
 }
 

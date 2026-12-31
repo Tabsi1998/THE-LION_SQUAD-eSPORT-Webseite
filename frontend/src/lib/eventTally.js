@@ -60,8 +60,9 @@ export function euro(cents) {
   return formatCents(Number(cents) || 0);
 }
 
-/** Schild für den Stand je Person: bezahlt (Haken, ruhig), offen (wartet), keine Striche. */
+/** Schild für den Stand je Person: Guthaben oder bezahlt (Haken, ruhig), offen (wartet), keine Striche. */
 export function payChip(guest) {
+  if (Number(guest?.overpaid_cents) > 0) return { kind: "joined", variant: "quiet", label: "Guthaben" };
   if (guest?.pay_status === "paid") return { kind: "joined", variant: "quiet", label: "Bezahlt" };
   if (guest?.pay_status === "open") return { kind: "waiting", label: "Offen" };
   return { kind: "soon", label: "Keine Striche" };
@@ -80,6 +81,7 @@ export function sumLine(guest) {
   if (Number(guest.paid_cents) > 0) {
     parts.push(`bezahlt ${euro(guest.paid_cents)}`);
     if (Number(guest.balance_cents) > 0) parts.push(`offen ${euro(guest.balance_cents)}`);
+    if (Number(guest.overpaid_cents) > 0) parts.push(`Guthaben ${euro(guest.overpaid_cents)}`);
   }
   return parts.join(" · ");
 }
@@ -121,7 +123,7 @@ export function stockHint(drink) {
 const NO_STOCK = { active: false, warehouse_id: null, warehouse_label: "", reason: "no_warehouse", reason_text: "", read_at: null,
   pending: 0, failed: 0, low_stock: 5, moves: [] };
 
-const NO_TOTALS = { total_cents: 0, paid_cents: 0, open_cents: 0, marks: 0, guests: 0, open_guests: 0 };
+const NO_TOTALS = { total_cents: 0, paid_cents: 0, open_cents: 0, credit_cents: 0, credit_guests: 0, cash_cents: 0, marks: 0, guests: 0, open_guests: 0 };
 
 /** Die Antwort der Verwaltung in fester Form - fehlt etwas, ist es leer statt kaputt. */
 export function normalizeAdminTally(data) {
@@ -148,6 +150,24 @@ export function normalizeAdminTally(data) {
       return { ...NO_STOCK, ...stock, active: stock.active === true, moves: Array.isArray(stock.moves) ? stock.moves : [] };
     })(),
   };
+}
+
+/** Höchstens so viel nimmt die Kasse auf einmal an (Cent) - wie am Server. */
+export const PAY_IN_MAX_CENTS = 50000;
+
+/** Ein eingetippter Betrag in Cent: „20“, „3,50“, „3.5“ - sonst (leer, 0, Unsinn, zu hoch) `null`. */
+export function amountCents(value) {
+  const text = String(value ?? "").trim();
+  if (!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(text)) return null;
+  const cents = Math.round(Number(text.replace(",", ".")) * 100);
+  return cents > 0 && cents <= PAY_IN_MAX_CENTS ? cents : null;
+}
+
+/** Was nach dieser Zahlung gilt: „bleiben 3,50 € offen“, „genau bezahlt“ oder „13,00 € Guthaben“. */
+export function afterPayment(guest, cents) {
+  const rest = (Number(guest?.paid_cents) || 0) + cents - (Number(guest?.total_cents) || 0);
+  if (rest < 0) return `Danach sind noch ${euro(-rest)} offen.`;
+  return rest === 0 ? "Danach ist alles bezahlt." : `Danach: ${euro(rest)} Guthaben.`;
 }
 
 /** Ist ein Preis eine gültige Eingabe („3,50“, „2“, „0“)? Leer heißt: fehlt. */

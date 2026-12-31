@@ -31,9 +31,9 @@ describe("PrivacyTab – Erfolge öffentlich", () => {
   it("zeigt den gespeicherten Wert und den Hinweis bei privatem Profil", () => {
     renderTab({ privacy_achievements_public: false, privacy_public_profile: false });
     expect(screen.getByTestId("profile-privacy-achievements")).toHaveAttribute("aria-checked", "false");
-    // Der Hinweis steht an den vier Schaltern, die am öffentlichen Profil hängen (Erfolge, vereinsinterne Erfolge #2516,
-    // Aufstiege im Discord #2238, Saison-Fundstücke).
-    expect(screen.getAllByText("Wirkt erst, sobald das Profil öffentlich ist.")).toHaveLength(4);
+    // Der Hinweis steht an den fünf Schaltern, die am öffentlichen Profil hängen (Erfolge, vereinsinterne Erfolge #2516,
+    // Aufstiege im Discord #2238, Spiel-Ränge #2243, Saison-Fundstücke).
+    expect(screen.getAllByText("Wirkt erst, sobald das Profil öffentlich ist.")).toHaveLength(5);
   });
 
   it("Vereinsinterne Erfolge zeigen (#2516): ohne Wert an, mit Erklärung, steht bei den Erfolgen", () => {
@@ -71,6 +71,22 @@ describe("PrivacyTab – Erfolge öffentlich", () => {
   it("Aufstiege im Discord melden: ein gespeichertes Aus bleibt aus", () => {
     renderTab({ privacy_rank_ups_public: false });
     expect(screen.getByTestId("profile-privacy-rank-ups")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("Spiel-Ränge im Profil zeigen (#2243): ohne Wert an, steht nach den Aufstiegen, Ausschalten speichert", () => {
+    const set = renderTab();
+    const toggle = screen.getByTestId("profile-privacy-game-ranks");
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText("Spiel-Ränge im Profil zeigen")).toBeInTheDocument();
+    const switches = screen.getAllByRole("switch").map((node) => node.getAttribute("data-testid"));
+    expect(switches.indexOf("profile-privacy-game-ranks")).toBe(switches.indexOf("profile-privacy-rank-ups") + 1);
+    fireEvent.click(toggle);
+    expect(set).toHaveBeenCalledWith("privacy_game_ranks_public", false);
+  });
+
+  it("Spiel-Ränge im Profil zeigen: ein gespeichertes Aus bleibt aus", () => {
+    renderTab({ privacy_game_ranks_public: false });
+    expect(screen.getByTestId("profile-privacy-game-ranks")).toHaveAttribute("aria-checked", "false");
   });
 
   it("Saison-Fundstücke öffentlich (#678): Vorgabe aus, Umschalten speichert", () => {

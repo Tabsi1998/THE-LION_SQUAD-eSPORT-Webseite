@@ -1,0 +1,22 @@
+// Eigenes Expo-Modul (#239, #1013): Sticker und GIFs der Android-Tastatur als Bild ins Eingabefeld.
+// Autolinking findet die Klasse über ../expo-module.config.json.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'at.lionsquad.app.keyboardimage'
+version = '1.0.0'
+
+android {
+  namespace "at.lionsquad.app.keyboardimage"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // ViewCompat.setOnReceiveContentListener und ContentInfoCompat; Gradle nimmt die höchste Fassung im Build.
+  implementation "androidx.core:core-ktx:1.13.1"
+}

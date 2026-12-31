@@ -19,7 +19,7 @@ export const GRUPPEN: Gruppe[] = [
   { key: "start", label: "Einstellungen", icon: "checkmark-done-outline", text: "Was gerade zu tun ist." },
   { key: "profil", label: "Profil", icon: "person-circle-outline", text: "Gamertag, Bild, Banner, Spiel-IDs und Socials." },
   { key: "mitgliedschaft", label: "Mitgliedschaft", icon: "card-outline", text: "Status, Ausweis, Beitrag, Wunschnummer, Anschrift und Austritt." },
-  { key: "rechnungen", label: "Rechnungen & Unterlagen", icon: "receipt-outline", text: "Rechnungen, Unterlagen, Gewinne und Strafen." },
+  { key: "rechnungen", label: "Rechnungen & Unterlagen", icon: "receipt-outline", text: "Rechnungen, Unterlagen, Gewinne, Strafen und Anfragen." },
   { key: "verein", label: "Verein", icon: "shield-checkmark-outline", text: "Versammlungen, Dokumente, Helfen, News und Vorteile.", memberOnly: true },
   { key: "benachrichtigungen", label: "Benachrichtigungen", icon: "notifications-outline", text: "Was wie zu dir kommt, Newsletter und Ruhezeit." },
   { key: "konto", label: "Konto & Sicherheit", icon: "key-outline", text: "Passwort, Zwei-Faktor, Passkeys, Geräte und Google." },
@@ -68,12 +68,14 @@ export const VEREIN_SEITEN = [
 
 export const vereinPfad = (seite = "") => (seite ? `${BEREICH}/verein/${seite}` : `${BEREICH}/verein`);
 
-export type Schnellweg = { key: string; label: string; icon: IconName; to: string };
+/** `kachel`: der Text in der schmalen Kachel, mit weichem Trennstrich (U+00AD) in langen Wörtern - Android bricht dort
+ * mit Bindestrich um statt mitten im Wort („Wunschnumme|r“). `label` bleibt das ganze Wort für Vorlesen und Tests. */
+export type Schnellweg = { key: string; label: string; kachel?: string; icon: IconName; to: string };
 
 /** „Häufig gebraucht“ (Abnahme #2059): dieselben fünf Wege wie im Web - Wunschnummer und Anschrift nur für Mitglieder. */
 export function schnellwege({ mitglied = false }: { mitglied?: boolean } = {}): Schnellweg[] {
   const alle: Array<Schnellweg | false> = [
-    mitglied && { key: "nummer", label: "Wunschnummer", icon: "keypad-outline", to: `${BEREICH}/mitgliedschaft#nummer` },
+    mitglied && { key: "nummer", label: "Wunschnummer", kachel: "Wunsch\u00ADnummer", icon: "keypad-outline", to: `${BEREICH}/mitgliedschaft#nummer` },
     mitglied && { key: "anschrift", label: "Anschrift ändern", icon: "location-outline", to: `${BEREICH}/mitgliedschaft#meine-daten` },
     { key: "rechnungen", label: "Rechnungen", icon: "receipt-outline", to: `${BEREICH}/rechnungen` },
     // Das Passwort ändert die Website - in der App führt der Weg zur Zeile in Konto & Sicherheit, die dorthin öffnet.
@@ -137,6 +139,7 @@ export const EINSTELLUNGEN: Einstellung[] = [
   { gruppe: "rechnungen", ziel: "unterlagen", label: "Unterlagen", detail: "Deine Schreiben aus der Vereinsakte", fuer: "konto", to: MB("rechnungen", "?tab=unterlagen"), worte: ["deine unterlagen", "schreiben", "briefe", "bestätigung", "dokumente"] },
   { gruppe: "rechnungen", ziel: "gewinne", label: "Gewinne", detail: "Offen oder bereit zum Abholen", fuer: "konto", to: MB("rechnungen", "?tab=gewinne"), worte: ["preise", "abholen", "gewonnen"] },
   { gruppe: "rechnungen", ziel: "strafen", label: "Strafen", detail: "Moderation und Liga", fuer: "konto", to: MB("rechnungen", "?tab=strafen"), worte: ["moderation", "sanktion", "einspruch", "verwarnung"] },
+  { gruppe: "rechnungen", ziel: "anfragen", label: "Anfragen", detail: "Kontaktformular und Tickets im Discord", fuer: "konto", to: MB("rechnungen", "?tab=anfragen"), worte: ["ticket", "tickets", "kontakt", "support", "frage", "discord"] },
   // Verein
   { gruppe: "verein", ziel: "versammlungen", label: "Versammlungen", detail: "Einladungen und Abstimmungen", fuer: "mitglied", to: vereinPfad("versammlungen"), worte: ["generalversammlung", "abstimmung", "abstimmen", "einladung"] },
   { gruppe: "verein", ziel: "helfen", label: "Helferdienste", detail: "Schichten bei Veranstaltungen", fuer: "mitglied", to: vereinPfad("helfen"), worte: ["helfen", "schicht", "helfer"] },

@@ -1,6 +1,7 @@
 import { api } from "./api";
 import { idSegment, isValidId } from "./apiIds";
-import { asInstant, dayBefore, viennaDate, viennaDay, viennaTime } from "./vienna";
+import { formatWhen } from "./format";
+import { asInstant, dayBefore, viennaDay, viennaTime } from "./vienna";
 
 // Alle Chats an einem Ort (#1148): Direktnachrichten, Team-, Turnier- und Match-Chats aus `/api/chats`, das Neueste oben.
 // Der Server kennt je Unterhaltung „gelesen bis“ - Web und App setzen die Marke beim Öffnen, die Zahl ist überall gleich.
@@ -71,7 +72,7 @@ export function badgeText(count: number) {
   return count > 99 ? "99+" : String(count);
 }
 
-/** Uhrzeit für heute, „gestern“, sonst der Tag - wie in der Vorschau der Chat-Liste. Tage zählen in Wien. */
+/** Uhrzeit für heute, „gestern“, sonst der Tag in der einen Form („Mi 7. Oktober“, #1307). Tage zählen in Wien. */
 export function chatTime(value?: string | null, now: Date = new Date()) {
   if (!value) return "";
   // Ohne Zone ist es Wiener Uhr (#1049), wie überall in App und Web.
@@ -80,7 +81,7 @@ export function chatTime(value?: string | null, now: Date = new Date()) {
   const today = viennaDay(now);
   if (viennaDay(date) === today) return viennaTime(date, { hour: "2-digit", minute: "2-digit" });
   if (viennaDay(date) === dayBefore(today)) return "gestern";
-  return viennaDate(date, { day: "2-digit", month: "2-digit" });
+  return formatWhen(date, { now, time: false });
 }
 
 /** Wohin ein Eintrag der Liste führt - der Chat selbst, über dem aktuellen Tab. */

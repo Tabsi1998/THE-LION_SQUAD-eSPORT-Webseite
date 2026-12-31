@@ -1,4 +1,4 @@
-import { TAP_REUSE_MS, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, readAgo, stockHint, sumLine, tallyError } from "./eventTally";
+import { TAP_REUSE_MS, afterPayment, amountCents, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, readAgo, stockHint, sumLine, tallyError } from "./eventTally";
 
 // Getränke-Strichliste (#2616): Beschriftung, Suche und Kennung je Tipp - gerechnet wird am Server.
 
@@ -7,6 +7,17 @@ test("je Tipp eine eigene Kennung, die der Server annimmt", () => {
   const second = newTapId();
   expect(first).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
   expect(first).not.toBe(second);
+});
+
+test("freier Betrag an der Kasse: gültig oder nicht, und was danach gilt", () => {
+  expect(["20", "3,50", "3.5", " 500 "].map(amountCents)).toEqual([2000, 350, 350, 50000]);
+  expect(["", "0", "0,00", "-5", "abc", "3,505", "500,01", "1000"].map(amountCents)).toEqual(Array(8).fill(null));
+  const guest = { total_cents: 1200, paid_cents: 500 };
+  expect(afterPayment(guest, 200)).toBe("Danach sind noch 5,00 € offen.");
+  expect(afterPayment(guest, 700)).toBe("Danach ist alles bezahlt.");
+  expect(afterPayment(guest, 2000)).toBe("Danach: 13,00 € Guthaben.");
+  expect(payChip({ pay_status: "paid", overpaid_cents: 1300 }).label).toBe("Guthaben");
+  expect(sumLine({ count: 2, total_cents: 700, paid_cents: 2000, balance_cents: 0, overpaid_cents: 1300 })).toBe("2 Striche · 7,00 € · bezahlt 20,00 € · Guthaben 13,00 €");
 });
 
 test("Schilder für Stand und Liste", () => {

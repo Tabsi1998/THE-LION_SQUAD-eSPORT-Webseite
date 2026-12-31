@@ -27,6 +27,8 @@ export type QueueEntry = {
   report_by?: string | null;
   no_show_due_at?: string | null;
   no_show_names?: string[];
+  /** Selbst-Check-in an der Station (#1654): wer zum Aufruf schon per QR angetreten ist. */
+  appeared_names?: string[];
   started_at?: string | null;
   paused_at?: string | null;
   paused_seconds?: number | null;
@@ -53,6 +55,8 @@ export type LiveQueue = {
   unplaced?: string[];
   summary?: { delay_minutes?: number | null; last?: { label?: string | null; forecast_at?: string | null } | null } | null;
   operate?: { all?: boolean; station_ids?: string[] } | null;
+  /** Ist der Selbst-Check-in an der Station bei diesem Turnier an (#1654)? */
+  self_checkin?: boolean;
 };
 
 // Ab so viel Verschiebung heißt es „Verzug“ - darunter ist es Rauschen (wie am TV, #1564).
@@ -117,6 +121,14 @@ export function calledLine(entry: QueueEntry): string {
     entry.no_show_due_at ? `nicht erschienen ab ${clock(entry.no_show_due_at)}` : "",
     entry.no_show_names?.length ? `${entry.no_show_names.join(", ")} nicht erschienen` : "",
   ].filter(Boolean).join(" · ");
+}
+
+/** Selbst-Check-in (#1654): „Angetreten: Lea · es fehlen noch 1“ - dieselben Wörter wie im Web (appearedLine). */
+export function appearedLine(entry: QueueEntry | null | undefined): string {
+  const appeared = entry?.appeared_names || [];
+  const missing = Math.max(0, (entry?.names || []).length - appeared.length);
+  if (!appeared.length) return "Noch niemand per QR angetreten";
+  return `Angetreten: ${appeared.join(", ")}${missing ? ` · es fehlen noch ${missing}` : ""}`;
 }
 
 export type StationTone = "running" | "called" | "broken" | "free" | "other" | "stuck";
@@ -253,4 +265,34 @@ export function callAllText(called: number, refused: string[]): string {
     called ? `${called === 1 ? "1 Station" : `${called} Stationen`} aufgerufen – die Spieler bekommen Bescheid.` : "",
     refused.join(" · "),
   ].filter(Boolean).join(" ");
+}
+
+export type QueueLineTone = "live" | "call" | "next" | "later";
+
+/**
+ * Spieler-Sicht vor Ort (#1637, wie myQueueLine im Web aus #1556): Titel, eine Zeile darunter und der Ton - für einen
+ * Eintrag aus `/live-queue/me` (`entries`). „Du bist als Nächstes an Station 2“, „Du bist dran: Station 2“.
+ */
+export function myQueueLine(entry: QueueEntry | null | undefined): { title: string; detail: string; tone: QueueLineTone } | null {
+  if (!entry) return null;
+  const where = entry.station_text || "";
+  if (entry.state === "running") return { title: where ? `Läuft an ${where}` : "Läuft", detail: "", tone: "live" };
+  if (entry.state === "called") {
+    return {
+      title: where ? `Du bist dran: ${where}` : "Du bist dran",
+      detail: entry.report_by ? `Bitte bis ${clock(entry.report_by)} antreten` : "Bitte jetzt antreten",
+      tone: "call",
+    };
+  }
+  const detail = queueWhen(entry);
+  if (!where) return { title: "Dein nächstes Spiel", detail, tone: "later" };
+  if (entry.position === 1) return { title: `Du bist als Nächstes an ${where}`, detail, tone: "next" };
+  if (entry.position === 2) return { title: `Danach an ${where}`, detail, tone: "later" };
+  return { title: `Später an ${where}`, detail, tone: "later" };
+}
+
+/** Die Stationen, an denen gerade etwas läuft oder als Nächstes steht - die Sicht „Jetzt / Als Nächstes“ für alle. */
+export function stationsNowNext(queue: LiveQueue | null | undefined): QueueStation[] {
+  if (!queue?.applies) return [];
+  return (queue.stations || []).filter((station) => station.running || station.next);
 }
