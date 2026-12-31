@@ -73,3 +73,10 @@ test("Texte: Stand und Raum wie im Web", () => {
   expect(roomText({ state: "closed", deleted_at: "2026-12-01" })).toBeNull();
   expect(roomText({ state: "failed" })).toBeNull();
 });
+
+test("der Titel steht nur in der Kopfzeile, nicht noch einmal über der Liste", async () => {
+  mockGet.mockResolvedValue({ data: { items: [] } });
+  await render(<MyRequestsScreen navigation={navigation} route={route} />);
+  expect(await screen.findByText(/Deine Anfragen an das Team/)).toBeTruthy();
+  expect(screen.queryByText("Meine Anfragen")).toBeNull();
+});
