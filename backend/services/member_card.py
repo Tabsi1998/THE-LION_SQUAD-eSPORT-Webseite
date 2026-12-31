@@ -79,6 +79,8 @@ async def card_details(user: dict, db=None) -> dict:
         "type_label": _type_label(membership),
         "member_since": membership.get("member_since"),
         "valid_until": _valid_until(membership),
+        # Nur ein eingetragener Austritt beendet die Karte; „bezahlt bis“ nicht (Apple-Pass: expirationDate, #3243).
+        "membership_ends": (membership.get("dolibarr") or {}).get("membership_ends") or None,
         "accent_color": brand_or_default(branding.get("primary_color"), "#FFD700"),
     }
 
@@ -138,7 +140,7 @@ def wallet_model(card: dict) -> dict:
         "colors": {"background": "#0A0A0A", "foreground": "#FFFFFF", "label": card.get("accent_color") or "#FFD700"},
         "barcode": {"format": "QR", "message": card.get("verify_url"), "rotates": True, "rotation_minutes": TOKEN_MINUTES},
         "needs": {
-            "apple": "Apple-Entwicklerkonto, Pass Type ID und Zertifikat (kostenpflichtig); Passes werden signiert ausgeliefert",
+            "apple": "Apple-Developer-Konto des Vereins, Pass Type ID und Pass-Zertifikat (ohne Zusatzkosten); signierte .pkpass-Datei",
             "google": "Google-Pay-Business-Konto, Issuer-ID und Dienstkonto; Klassen und Objekte über die Wallet-API",
         },
     }

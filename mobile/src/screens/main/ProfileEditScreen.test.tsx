@@ -1,5 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 import { ProfileEditScreen } from "./ProfileEditScreen";
 
 // Profil bearbeiten (#1061): „Profil speichern“ geht durch dieselbe Speicher-Warteschlange wie die Einstellungen -
@@ -54,6 +55,20 @@ test("zweimal Speichern tippen schickt genau einen PATCH, nur mit dem Geänderte
   await act(async () => { resolveFirst({ data: { ...mockUser.value, display_name: "Neon Falke" } }); });
   await waitFor(() => expect(screen.getByTestId("profile-edit-message")).toHaveTextContent("Profil gespeichert."));
   expect(mockPatch).toHaveBeenCalledTimes(1);
+});
+
+test("nach dem Speichern zeichnet sich der Haken mit Erfolgs-Vibration; ein Fehler zeigt keinen (#1680)", async () => {
+  mockPatch.mockImplementationOnce(async () => { throw new Error("offline"); });
+  await render(<ProfileEditScreen />);
+  expect(screen.queryByTestId("profile-edit-saved")).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText("Bio"), "Neu.");
+  await fireEvent.press(screen.getByTestId("profile-edit-save"));
+  await waitFor(() => expect(screen.getByTestId("profile-edit-message")).toHaveTextContent("Profil konnte nicht gespeichert werden."));
+  expect(screen.queryByTestId("profile-edit-saved")).toBeNull();
+  expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId("profile-edit-retry"));
+  await waitFor(() => expect(screen.getByTestId("profile-edit-saved")).toBeTruthy());
+  expect(Haptics.notificationAsync).toHaveBeenCalledWith("success");
 });
 
 test("ein Fehler lässt die Eingabe stehen, Erneut versuchen speichert sie", async () => {

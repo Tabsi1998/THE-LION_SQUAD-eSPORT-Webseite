@@ -132,6 +132,23 @@ def test_role_names_and_the_plan_stay_inside_the_managed_roles():
 
 
 @pytest.mark.asyncio
+async def test_after_the_role_sync_the_game_ranks_follow_on_the_same_servers(flow, monkeypatch):
+    """Spiel-Ränge fürs Profil (#2243): der Bot meldet den Schritt an, der Abgleich ruft ihn mit seinen Servern auf -
+    ohne dass die Laufzeit die Spiel-Rang-Logik importiert (Import-Kreise, #1420)."""
+    assert discord_runtime.after_role_sync() is discord_bot.sync_game_rank_profiles
+    runner, main, cod, _off, people = await setup(flow)
+    calls = []
+
+    async def record(db, guilds, links):
+        calls.append(([str(guild.id) for guild in guilds], dict(links)))
+
+    monkeypatch.setattr(discord_runtime, "_after_role_sync", record)
+    await runner.sync_roles()
+    assert calls == [([MAIN, COD], {PAULA: people["paula"]["id"], OTTO: people["otto"]["id"], LEON: people["leon"]["id"]})], \
+        "nur die eingeschalteten Server, alle verknüpften Konten"
+
+
+@pytest.mark.asyncio
 async def test_every_switched_on_server_gets_club_and_game_roles_and_opting_out_removes_them(flow):
     runner, main, cod, off, _ = await setup(flow)
     result = await runner.sync_roles()

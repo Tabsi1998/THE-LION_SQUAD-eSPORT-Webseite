@@ -28,3 +28,15 @@ export function entryRowKeys(entries: KeyedEntry[]): string[] {
     return count === 1 ? base : `${base}~${count}`;
   });
 }
+
+export type SeenRows = { board: string; keys: string[] };
+
+/**
+ * Neue Zeilen beim Nachladen (#1637, wie `fresh` in useLapBoardMotion im Web): wer vorher nicht in derselben Tabelle
+ * stand, ist neu - etwa die erste Zeit eines Fahrers. Beim Öffnen und nach einem Streckenwechsel ist nichts neu.
+ */
+export function freshRowKeys(previous: SeenRows | null, board: string, keys: string[]): Set<string> {
+  if (!previous || previous.board !== board) return new Set();
+  const before = new Set(previous.keys);
+  return new Set(keys.filter((key) => !before.has(key)));
+}

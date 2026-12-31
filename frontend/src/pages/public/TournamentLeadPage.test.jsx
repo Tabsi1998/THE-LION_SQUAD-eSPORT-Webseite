@@ -74,6 +74,32 @@ test("„Nicht erschienen?“ (#1551): die Turnierleitung wählt die fehlende Se
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/fc-cup/lead/no-show/m8", { action: "extend", minutes: 5 }));
 });
 
+test("„Nicht erschienen?“ mit Selbst-Check-in (#1654): per QR angetreten bleibt wählbar, aber nur nach Rückfrage", async () => {
+  apiMock.post.mockResolvedValue({ data: { ok: true, status: "forfeit" } });
+  const confirm = vi.spyOn(window, "confirm");
+  renderLead({
+    tournament: { id: "t1", slug: "fc-cup", title: "FC 26 Herbst-Cup" }, matches: [ENTRY], recent: [], counts: { open: 1 }, stations: [],
+    attention: [{
+      id: "ns-m8", kind: "no_show", title: "Nicht erschienen?", action: "no_show", match_id: "m8", station_text: "PC 4",
+      label: "Halbfinale B", names: "Jo gegen Tina", detail: "Frist um",
+      participants: [{ registration_id: "r4", name: "Jo" }, { registration_id: "r3", name: "Tina", appeared: true }],
+    }],
+  });
+  expect(await screen.findByTestId("lead-no-show-r3")).toHaveTextContent("per QR angetreten");
+  confirm.mockReturnValueOnce(false);
+  fireEvent.click(screen.getByTestId("lead-no-show-r3"));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Tina ist per QR angetreten"));
+  expect(apiMock.post).not.toHaveBeenCalled();
+  confirm.mockReturnValueOnce(true);
+  fireEvent.click(screen.getByTestId("lead-no-show-r3"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/fc-cup/lead/no-show/m8", { action: "confirm", registration_id: "r3", despite_qr: true }));
+  confirm.mockClear();
+  fireEvent.click(screen.getByTestId("lead-no-show-r4"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/tournaments/fc-cup/lead/no-show/m8", { action: "confirm", registration_id: "r4" }));
+  expect(confirm).not.toHaveBeenCalled();
+  confirm.mockRestore();
+});
+
 test("„Nicht erschienen“ im Lauf (#1823): die Rückmeldung sagt, dass der Lauf offen bleibt - im Duell „kampflos“", async () => {
   const { toast } = await import("sonner");
   const heat = {

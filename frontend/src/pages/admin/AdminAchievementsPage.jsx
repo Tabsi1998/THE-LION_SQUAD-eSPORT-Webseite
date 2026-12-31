@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertOctagon, Award, BarChart3, BookOpen, CalendarCheck, Eye, LayoutDashboard, Sparkles, Zap } from "lucide-react";
+import { AlertOctagon, Award, BarChart3, BookOpen, CalendarCheck, Eye, LayoutDashboard, Sparkles, Target, Zap } from "lucide-react";
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { OverviewTab } from "./achievements/OverviewTab";
 import { CatalogTab } from "./achievements/CatalogTab";
@@ -13,6 +13,7 @@ import { AwardTab } from "./achievements/AwardTab";
 import { SeasonTab } from "./achievements/SeasonTab";
 import { YearReviewTab } from "./achievements/YearReviewTab";
 import { XpTab } from "./achievements/XpTab";
+import { WeeklyTasksTab } from "./achievements/WeeklyTasksTab";
 import { PreviewTab } from "./achievements/PreviewTab";
 import { NegativeTab } from "./achievements/NegativeTab";
 import { StatsTab } from "./achievements/StatsTab";
@@ -29,6 +30,7 @@ export const TABS = [
   { key: "season", label: "Saison", icon: CalendarCheck },
   { key: "year", label: "Jahresrückblick", icon: Sparkles },
   { key: "xp", label: "XP", icon: Zap },
+  { key: "weekly", label: "Wochen-Aufgaben", icon: Target },
   { key: "preview", label: "Vorschau", icon: Eye },
   { key: "negative", label: "Negativ & Vorfälle", icon: AlertOctagon },
   { key: "stats", label: "Statistik", icon: BarChart3 },
@@ -84,6 +86,7 @@ export default function AdminAchievementsPage() {
         {tab === "season" && <SeasonTab />}
         {tab === "year" && <YearReviewTab />}
         {tab === "xp" && <XpTab board={board} />}
+        {tab === "weekly" && <WeeklyTasksTab />}
         {tab === "preview" && <PreviewTab />}
         {tab === "negative" && <NegativeTab />}
         {tab === "stats" && <StatsTab />}

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 
+from services import discord_relay
 from services.log_safe import log_safe
 
 logger = logging.getLogger("tls.discord.tickets")
@@ -32,6 +33,15 @@ def _client():
 
 def _offline() -> dict:
     return {"ok": False, "reason": "bot_offline"}
+
+
+async def _from_leader(name: str, *args, **kwargs):
+    """Ohne Verbindung in einem Prozess, der nicht führt (#1803): der Leader legt den Raum an - ``services/discord_relay.py``."""
+    from services.discord_runtime import bot
+
+    if not discord_relay.forwarding(bot):
+        return discord_relay.NO_ANSWER
+    return await discord_relay.call(f"ticket_rooms.{name}", args, kwargs)
 
 
 def _failed(exc: BaseException) -> dict:
@@ -81,7 +91,9 @@ async def create_room(*, guild_id: str, parent_id: str, mode: str, name: str, di
     """Den privaten Raum anlegen. ``parent_id``: die Kategorie (Kanal) bzw. der Textkanal (Thread)."""
     client = _client()
     if client is None:
-        return _offline()
+        answer = await _from_leader("create_room", guild_id=guild_id, parent_id=parent_id, mode=mode, name=name,
+                                    discord_user_id=discord_user_id, role_id=role_id)
+        return _offline() if answer is discord_relay.NO_ANSWER else answer
     import discord
 
     guild = client.get_guild(int(guild_id)) if str(guild_id).isdigit() else None
@@ -127,7 +139,8 @@ async def set_closed(channel_id: str, closed: bool, *, name: str = "") -> dict:
     """Schließen: ein Thread wird gesperrt und archiviert, ein Kanal bekommt „geschlossen“ in den Namen. Öffnen: zurück."""
     client = _client()
     if client is None:
-        return _offline()
+        answer = await _from_leader("set_closed", channel_id, closed, name=name)
+        return _offline() if answer is discord_relay.NO_ANSWER else answer
     import discord
 
     room, error = await _room(client, channel_id)
@@ -147,7 +160,8 @@ async def delete_room(channel_id: str) -> dict:
     """Nach der Frist weg - der Verlauf steht weiter in der Website, bis deren Aufbewahrung ihn löscht."""
     client = _client()
     if client is None:
-        return _offline()
+        answer = await _from_leader("delete_room", channel_id)
+        return _offline() if answer is discord_relay.NO_ANSWER else answer
     room, error = await _room(client, channel_id)
     if error:
         # Schon weg (von Hand gelöscht): erledigt.
@@ -163,6 +177,15 @@ async def delete_room(channel_id: str) -> dict:
 def member_role_ids(member) -> set[str]:
     """Die Rollen einer Person aus einer Interaktion - im Direktchat gibt es keine."""
     return {str(role.id) for role in getattr(member, "roles", None) or []}
+
+
+async def guild_options_anywhere(guild_id: str) -> dict:
+    """``guild_options`` für die Einstellungen - in einem Prozess ohne Verbindung beim Leader erfragt (#1803)."""
+    if _client() is None:
+        answer = await _from_leader("guild_options", guild_id)
+        if answer is not discord_relay.NO_ANSWER:
+            return answer
+    return guild_options(guild_id)
 
 
 def guild_options(guild_id: str) -> dict:

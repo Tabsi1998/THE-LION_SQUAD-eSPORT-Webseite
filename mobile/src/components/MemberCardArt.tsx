@@ -13,6 +13,10 @@ import { Body, Muted } from "./Text";
 
 const MASCOT = require("../../assets/brand/tls-mascot.png");
 export const CARD_RATIO = 1.586;
+/** So weit wächst die Schrift auf der Karte höchstens mit der Systemschrift - mehr hat unter dem Chip keinen Platz. */
+export const CARD_FONT_SCALE = 1.2;
+/** Der Chip in Hundertsteln der Kartenbreite: oben 22, 9 hoch. */
+export const CARD_CHIP = { top: 22, height: 9 };
 
 /** „Nr. TLS-031 · seit 2024“ - was davon da ist. */
 export function cardNumberLine(number?: string | null, since?: string | number | null): string {
@@ -70,22 +74,27 @@ export function MemberCardArt({ name, number, since, typeLabel, validUntil, club
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#tlsCardBg)" />
-        {unit ? <Rect x={6 * unit} y={22 * unit} width={12 * unit} height={9 * unit} rx={1.6 * unit} fill="url(#tlsCardChip)" /> : null}
+        {unit ? <Rect x={6 * unit} y={CARD_CHIP.top * unit} width={12 * unit} height={CARD_CHIP.height * unit} rx={1.6 * unit} fill="url(#tlsCardChip)" /> : null}
       </Svg>
       {unit ? (
         <>
           <Image source={MASCOT} style={[styles.pattern, { width: 66 * unit, height: 66 * unit, right: -14 * unit, top: -22 * unit }]} resizeMode="contain" />
-          <View style={[styles.head, { left: 6 * unit, top: 5.5 * unit, gap: 2.4 * unit }]}>
+          <View style={[styles.head, { left: 6 * unit, top: 5.5 * unit, gap: 2.4 * unit }]} testID={`${testID}-head`}>
             <Image source={MASCOT} style={{ width: 9 * unit, height: 9 * unit, tintColor: colors.gold }} resizeMode="contain" testID={`${testID}-logo`} />
             <View>
-              <Body style={[styles.club, { fontSize: 3.1 * unit }]}>{clubName.toUpperCase()}</Body>
-              <Body style={[styles.club, styles.clubSub, { fontSize: 3.1 * unit }]}>MITGLIED</Body>
+              <Body style={[styles.club, { fontSize: 3.1 * unit, lineHeight: 4.2 * unit }]} numberOfLines={1} maxFontSizeMultiplier={CARD_FONT_SCALE} testID={`${testID}-club`}>{clubName.toUpperCase()}</Body>
+              <Body style={[styles.club, styles.clubSub, { fontSize: 3.1 * unit, lineHeight: 4.2 * unit }]} numberOfLines={1} maxFontSizeMultiplier={CARD_FONT_SCALE}>MITGLIED</Body>
             </View>
           </View>
-          <View style={[styles.body, { left: 6 * unit, right: 34 * unit, bottom: 6 * unit }]}>
-            <Body style={[styles.name, { fontSize: 6.2 * unit, lineHeight: 7 * unit }]} numberOfLines={2} testID={`${testID}-name`}>{name}</Body>
-            {numberLine ? <Body style={[styles.number, { fontSize: 3.5 * unit }]}>{numberLine}</Body> : null}
-            {meta ? <Muted style={[styles.meta, { fontSize: 2.9 * unit }]}>{meta}</Muted> : null}
+          <View style={[styles.body, { left: 6 * unit, right: 34 * unit, bottom: 6 * unit }]} testID={`${testID}-body`}>
+            {/* Der Block hängt unten und wächst nach oben in den Chip. Deshalb hat jede Zeile eine feste Höhe passend zur Karte
+                (nicht die 24 des Fließtexts), bleibt in einer Zeile und wird bei langem Text etwas kleiner. Mit der
+                Systemschrift wächst sie höchstens um CARD_FONT_SCALE - die Karte selbst wächst nicht mit. */}
+            <Body style={[styles.name, { fontSize: 6.2 * unit, lineHeight: 7 * unit }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={CARD_FONT_SCALE} testID={`${testID}-name`}>{name}</Body>
+            {numberLine ? (
+              <Body style={[styles.number, { fontSize: 3.5 * unit, lineHeight: 4.6 * unit }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={CARD_FONT_SCALE} testID={`${testID}-number`}>{numberLine}</Body>
+            ) : null}
+            {meta ? <Muted style={[styles.meta, { fontSize: 2.9 * unit, lineHeight: 3.9 * unit }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={CARD_FONT_SCALE} testID={`${testID}-meta`}>{meta}</Muted> : null}
           </View>
           {!reduce ? (
             <Animated.View pointerEvents="none" style={[styles.shine, { width: 40 * unit, transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-60 * unit, 160 * unit] }) }, { skewX: "-18deg" }] }]} testID={`${testID}-shine`} />

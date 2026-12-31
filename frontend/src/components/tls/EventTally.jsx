@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Beer, Undo2 } from "lucide-react";
+import { Beer, Coins, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { TALLY_REFRESH_MS, euro, forgetTaps, listChip, payChip, stockHint, sumLine, tallyError, tapFor } from "@/lib/eventTally";
+import { TALLY_REFRESH_MS, euro, forgetTaps, listChip, payChip, refusedByServer, stockHint, sumLine, tallyError, tapFor } from "@/lib/eventTally";
+import { CashTiles } from "@/components/tls/TallyCash";
 import { SoldOutStamp, StockLeft } from "@/components/tls/TallyStock";
 import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
 import "@/components/tls/tally.css";
 
 // Getränke-Strichliste am Event (#2616) auf der Event-Seite: die Getränke mit Preis für alle; wer angemeldet ist, setzt
 // hier seine Striche selbst, sieht seine Summe und nimmt eigene Striche zurück, bis die Liste abgeschlossen ist. Bezahlt
-// wird vor Ort - die Verwaltung hakt ab. Fremde Summen stehen nirgends. Jeder Tipp trägt eine Kennung: ein Doppeltipp
+// wird vor Ort, auf Vertrauen: Geld in die Kassa werfen und den Betrag hier antippen (oder die Verwaltung hakt ab). Fremde Summen stehen nirgends. Jeder Tipp trägt eine Kennung: ein Doppeltipp
 // zählt einmal. Jedes Getränk zeigt sein Bild (#2634), ohne Bild ein ruhiges Glas-Symbol. Mit Bestand aus dem
 // Dolibarr-Lager (#2655): ab 5 Stück „Nur noch X“, bei 0 der Stempel „Ausverkauft“ - die Kachel nimmt dann keinen Tipp.
 
@@ -104,6 +105,55 @@ export function EventTally({ event, accessToken = "", now }) {
     }
   };
 
+  const pay = async (cents) => {
+    if (busy) return false;
+    const slot = `cash|${cents}`;
+    const tapId = tapFor(pending.current, slot);
+    setBusy(slot);
+    setMessage("");
+    changes.current += 1;
+    try {
+      const { data } = await api.post(`/events/${event.id}/tally/payments`, { cents, tap_id: tapId }, params);
+      forgetTaps(pending.current, slot);
+      if (data?.tally) setTally(data.tally);
+      setBump((value) => value + 1);
+      if (data?.duplicate) toast.info(`${euro(cents)} waren schon eingetragen.`);
+      else toast.success(`${euro(cents)} eingetragen, danke!`);
+      return true;
+    } catch (err) {
+      if (refusedByServer(err)) forgetTaps(pending.current, slot);
+      setMessage(tallyError(err, "Der Betrag ist vielleicht nicht angekommen – bitte denselben Betrag noch einmal tippen."));
+      if (err?.response?.status === 409) reload();
+      return false;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const revokePayment = async (payment) => {
+    const ok = await confirm({
+      title: "Zahlung zurücknehmen?",
+      description: `${euro(payment.cents)} zählen dann nicht mehr als bezahlt. Nimm das Geld auch wieder aus der Kassa.`,
+      confirmLabel: "Zurücknehmen",
+      cancelLabel: "Behalten",
+      tone: "info",
+    });
+    if (!ok) return;
+    setBusy(`revoke-${payment.id}`);
+    setMessage("");
+    changes.current += 1;
+    try {
+      const { data } = await api.post(`/events/${event.id}/tally/payments/${payment.id}/revoke`, {}, params);
+      if (data?.tally) setTally(data.tally);
+      setBump((value) => value + 1);
+      toast.success("Zahlung zurückgenommen.");
+    } catch (err) {
+      setMessage(tallyError(err, "Zurücknehmen hat nicht geklappt – bitte noch einmal versuchen."));
+    } finally {
+      setBusy("");
+    }
+  };
+
   const revoke = async (mark) => {
     const ok = await confirm({
       title: "Strich zurücknehmen?",
@@ -128,7 +178,7 @@ export function EventTally({ event, accessToken = "", now }) {
     }
   };
 
-  const pay = own ? payChip(own) : null;
+  const chipPay = own ? payChip(own) : null;
   return (
     <section data-testid="event-tally" className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -138,7 +188,7 @@ export function EventTally({ event, accessToken = "", now }) {
         <StatusChip kind={chip.kind} label={chip.label} testId="event-tally-status" />
       </div>
       <p className="mb-4 tls-type-small text-white/60 max-w-2xl">
-        Bezahlt wird vor Ort. Deine Striche und deine Summe siehst nur du – am Terminal im Vereinsheim geht es auch.
+        Bezahlt wird vor Ort in die Kassa. Deine Striche und deine Summe siehst nur du – am Terminal im Vereinsheim geht es auch.
       </p>
 
       {own ? (
@@ -148,7 +198,7 @@ export function EventTally({ event, accessToken = "", now }) {
             <div key={bump} className="tally-bump tls-type-title tls-type-num text-white" data-testid="event-tally-total">{euro(own.total_cents)}</div>
             <div className="tls-type-small text-white/60" data-testid="event-tally-sumline">{sumLine(own)}</div>
           </div>
-          <StatusChip kind={pay.kind} variant={pay.variant} label={pay.label} testId="event-tally-pay" />
+          <StatusChip kind={chipPay.kind} variant={chipPay.variant} label={chipPay.label} testId="event-tally-pay" />
         </div>
       ) : null}
 
@@ -176,6 +226,18 @@ export function EventTally({ event, accessToken = "", now }) {
         <p className="tls-type-small text-white/60">Noch keine Getränke auf der Liste.</p>
       )}
       {tally.can_mark ? <p className="mt-2 tls-type-small text-quiet">Tippen setzt einen Strich für dich.</p> : null}
+
+      {tally.can_mark && own ? (
+        <details className="mt-4 border border-white/10 rounded-sm" data-testid="event-tally-cash">
+          <summary className="tally-press min-h-14 px-4 flex items-center gap-3 cursor-pointer tls-type-card" data-testid="event-tally-cash-open">
+            <Coins className="w-5 h-5 text-event shrink-0" aria-hidden="true" /> Geld eingeworfen? Hier eintragen
+          </summary>
+          <div className="px-4 pb-4 space-y-3">
+            <p className="tls-type-small text-white/60">Tipp an, wie viel du in die Kassa geworfen hast. Mehr als offen bleibt dein Guthaben.</p>
+            <CashTiles balanceCents={own.balance_cents} busy={Boolean(busy)} onPay={pay} testId="event-tally-pay-in" />
+          </div>
+        </details>
+      ) : null}
 
       {!tally.can_mark && tally.reason_text ? (
         <p className="mt-3 tls-type-small text-white/60" data-testid="event-tally-reason">
@@ -207,6 +269,29 @@ export function EventTally({ event, accessToken = "", now }) {
                   <button type="button" onClick={() => revoke(mark)} disabled={Boolean(busy)}
                     className="tally-press tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label shrink-0 disabled:opacity-40"
                     data-testid={`event-tally-revoke-${mark.id}`} aria-label={`${mark.drink_name} zurücknehmen`}>
+                    <Undo2 className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Zurücknehmen</span>
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {own?.payments?.length ? (
+        <div className="mt-5">
+          <h3 className="tls-type-label text-white/45 mb-2">Deine Zahlungen</h3>
+          <ul className="divide-y divide-white/10 border border-white/10 rounded-sm" data-testid="event-tally-payments">
+            {own.payments.map((payment) => (
+              <li key={payment.id} className="flex items-center gap-3 px-3 py-2 min-w-0">
+                <div className="min-w-0 grow">
+                  <div className="tls-type-small text-white/85"><span className="tabular-nums">{euro(Math.abs(payment.cents))}</span> {payment.payout ? "Guthaben ausgezahlt" : "bezahlt"}</div>
+                  <div className="tls-type-small text-quiet">{formatWhen(payment.paid_at, { now: now || new Date() })} · {payment.via_label}</div>
+                </div>
+                {payment.can_revoke ? (
+                  <button type="button" onClick={() => revokePayment(payment)} disabled={Boolean(busy)}
+                    className="tally-press tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label shrink-0 disabled:opacity-40"
+                    data-testid={`event-tally-payment-revoke-${payment.id}`} aria-label={`Zahlung über ${euro(payment.cents)} zurücknehmen`}>
                     <Undo2 className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Zurücknehmen</span>
                   </button>
                 ) : null}

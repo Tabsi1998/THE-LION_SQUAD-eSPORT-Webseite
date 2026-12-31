@@ -40,7 +40,7 @@ Teilen auf mehreren Rechnern gleichzeitig – mit denselben Tests und denselben 
 | Job | Was |
 | --- | --- |
 | Doku-Links | Linkziele aller Markdown-Dateien und die Größe von `CLAUDE.md` (`scripts/check-doc-links.py`), bei jeder Änderung |
-| Backend-Prüfungen | Kompilieren, Shell-Skripte, flake8, pip-audit |
+| Backend-Prüfungen | Kompilieren, Shell-Skripte, flake8, pip-audit (befristete Ausnahmen in `scripts/backend-audit.py`) |
 | Backend-Tests (1/6 … 6/6) | je ein Sechstel der Testdateien, darin vier Prozesse (`pytest-xdist`, `--numprocesses=auto`) |
 | Backend-Coverage | prüft, dass jede Testdatei in genau einem Teil lief, legt die Coverage aller Teile zusammen und verlangt wie bisher **35 % über das ganze Backend** |
 | Backend-Abläufe auf MongoDB (1/2, 2/2) | je die Hälfte der Liga-, Squad-, Match- und Map-Abläufe auf echtem MongoDB, ein eigener Job prüft danach, dass jede Datei in genau einem Teil lief; jeder Prozess mit eigener Datenbank ([Abnahme lokal](abnahme-lokal.md#7-backend-abläufe-auf-echtem-mongodb), #2200) |
@@ -70,6 +70,16 @@ gh run download <lauf-id> -p "backend-test-results-*" -D ci-zeiten/backend
 gh run download <lauf-id> -p "frontend-e2e-timings-*" -D ci-zeiten/browser
 python scripts/test-shards.py durations ci-zeiten/backend/*/backend-junit-*.xml > backend/tests/shard-durations.json
 cd frontend && node scripts/e2e-shards.mjs durations ../ci-zeiten/browser/*/e2e-durations-*.json > e2e/shard-durations.json
+```
+
+Die Abläufe auf MongoDB haben eigene Messwerte (`backend/tests/shard-durations-mongo.json`): Auf echtem MongoDB
+kostet jeder Test einen festen Aufschlag, mit den Dauern von mongomock lief ein Teil über sein Zeitlimit (#3257). Ihr
+Job lädt keine JUnit-Berichte hoch; gemessen wird lokal gegen einen MongoDB-Container
+([Abnahme lokal](abnahme-lokal.md#7-backend-abläufe-auf-echtem-mongodb)), danach dieselbe Umrechnung:
+
+```bash
+FLOW_MONGO_URL=mongodb://127.0.0.1:27217 python scripts/flow_mongo_tests.py -n 4 --junitxml=ci-zeiten/mongo.xml
+python scripts/test-shards.py durations ci-zeiten/mongo.xml > backend/tests/shard-durations-mongo.json
 ```
 
 Lokal ändert sich nichts: `python -m pytest -m "not live"` und `yarn test:e2e` laufen wie bisher ganz.

@@ -727,6 +727,14 @@ async def mobile_dashboard(user: dict | None = Depends(get_optional_user)):
     }
 
 
+@router.get("/leagues")
+async def mobile_my_leagues(user: dict = Depends(get_current_user)):
+    """„Meine Ligen“ (#1643): je laufender Staffel Abzeichen, Platz, Zone, nächstes Spiel und offene Aufgaben der eigenen Seite."""
+    from services.league_mine import for_me
+
+    return await for_me(get_db(), user)
+
+
 @router.get("/profile/references")
 async def mobile_profile_references(user: dict = Depends(get_current_user)):
     return await personal_profile_references(user)

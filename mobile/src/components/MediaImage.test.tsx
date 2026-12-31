@@ -62,3 +62,13 @@ test("lädt das Bild nicht, steht der Rückfall da", async () => {
   await fireEvent(screen.getByTestId("media-image"), "error");
   expect(screen.getByText("Kein Bild")).toBeTruthy();
 });
+
+test("meldet, ob der Rückfall steht - vor dem Messen, mit Bild und nach einem Fehler (#1317)", async () => {
+  const reports: boolean[] = [];
+  await render(<MediaImage uri="/api/static/uploads/foto.webp" fallback={<Text>Rückfall</Text>} onFallbackChange={(showing) => reports.push(showing)} />);
+  expect(reports).toEqual([true]);
+  await layout(300);
+  expect(reports).toEqual([true, false]);
+  await fireEvent(screen.getByTestId("media-image"), "error");
+  expect(reports).toEqual([true, false, true]);
+});
