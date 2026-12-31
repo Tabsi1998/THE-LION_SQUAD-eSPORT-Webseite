@@ -52,7 +52,7 @@ test("Kacheln, Kurven und Tabelle zeigen dieselben Zahlen", async () => {
   expect(screen.getByTestId("vorstand-curve-hours-point-2024")).toHaveTextContent("2024: 2,5");
   expect(screen.getByTestId("vorstand-row-2026")).toHaveTextContent("1.250,25 €");
   expect(screen.getByTestId("vorstand-unknown-exit")).toHaveTextContent("1 ehemaliges Mitglied hat kein bekanntes Austrittsdatum");
-  expect(screen.getByTestId("vorstand-unknown-since")).toHaveTextContent("2 aktive Mitglieder haben kein bekanntes Eintrittsdatum");
+  expect(screen.getByTestId("vorstand-unknown-since")).toHaveTextContent("2 Mitglieder haben kein bekanntes Eintrittsdatum und fehlen im Verlauf");
   expect(screen.getByTestId("vorstand-report-edit")).toHaveAttribute("href", "/admin/vereinsjahr");
 });
 

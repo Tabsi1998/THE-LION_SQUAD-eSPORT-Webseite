@@ -6,17 +6,17 @@ Vereinsjahrs (``services/club_year.py``, #1959). Wer Vereinsverwaltung hat, beko
 
 - **Nur Summen, keine Personen.** Keine Namen, keine Kennungen, keine Einzelbuchungen - auch nicht in der Antwort an den Browser.
 - **Mitglieder:** wer im Jahr eingetreten ist (``member_since``), wer ausgetreten ist (Ende der Mitgliedschaft aus Dolibarr,
-  ``dolibarr.membership_ends``) und der Stand am Jahresende. Ehemalige ohne bekanntes Ende und aktive Mitglieder ohne bekannten
-  Beginn fehlen im Verlauf - die Zahl steht als Hinweis da, statt still zu raten.
-- **Aktiv dabei:** Mitglieder mit mindestens einem Check-in bei einem Event, einer Turnier-Anmeldung oder einem geleisteten
-  Dienst im Jahr.
+  ``dolibarr.membership_ends``) und der Stand am Jahresende. Ruhende Mitglieder zählen mit. Ehemalige ohne bekanntes Ende und
+  Mitglieder ohne bekannten Beginn fehlen im Verlauf - die Zahl steht als Hinweis da, statt still zu raten.
+- **Aktiv dabei:** wer in dem Jahr Mitglied war und mindestens einen Check-in bei einem Event, eine Turnier-Anmeldung oder
+  einen geleisteten Dienst hatte.
 - **Events und Turniere:** alle stattgefundenen (ohne Entwürfe, Absagen und Liga-Spieltage), auch die nur für Mitglieder. Besuche
   sind Check-ins samt Begleitung, Teilnahmen die gültigen Turnier-Anmeldungen.
 - **Helferstunden:** die als geleistet erfassten Minuten am Dienstplan (``services/duty_done.py``), nach dem Tag des Dienstes.
 - **Einnahmen und Ausgaben:** die Bewegungen aller Bankkonten in Dolibarr (nur lesen, Recht „Bankkonten einsehen“), ohne
-  Eröffnungssaldo. Eine Umbuchung zwischen zwei eigenen Konten zählt weder als Einnahme noch als Ausgabe. Erkannt wird sie an
-  Dolibarrs eigener Verknüpfung (Art ``banktransfert``); nachgefragt wird nur bei Paaren mit gleichem Tag und gleichem Betrag
-  auf zwei Konten, nicht bei jeder Buchung. Ist Dolibarr nicht verbunden oder antwortet nicht, steht der Grund da - die
+  Eröffnungssaldo, bis heute und nur Konten in Euro. Eine Umbuchung zwischen zwei eigenen Konten zählt weder als Einnahme
+  noch als Ausgabe. Erkannt wird sie an Dolibarrs eigener Verknüpfung (Art ``banktransfert``); nachgefragt wird nur bei
+  Paaren mit gleichem Tag und gleichem Betrag auf zwei Konten, nicht bei jeder Buchung. Ist Dolibarr nicht verbunden oder antwortet nicht, steht der Grund da - die
   übrigen Zahlen bleiben.
 - Gespeichert wird nichts in der Datenbank. Das Ergebnis bleibt fünf Minuten im Speicher des Servers, damit Dashboard,
   Vorschau und PDF des Vereinsjahrs Dolibarr nicht je einzeln abfragen.
@@ -58,6 +58,11 @@ FINANCE_TEXTS = {
 FINANCE_TITLE = "Einnahmen und Ausgaben"
 
 
+def whole_hours(minutes: int) -> int:
+    """Geleistete Minuten als ganze Stunden, ab einer halben aufgerundet - im Dashboard und im PDF dieselbe Zahl."""
+    return (max(0, int(minutes)) + 30) // 60
+
+
 def trend_years(year: int) -> list[int]:
     return list(range(max(FIRST_YEAR, year - TREND_YEARS + 1), year + 1))
 
@@ -84,41 +89,46 @@ def _day(value) -> date | None:
 
 # ---------------------------------------------------------------- Mitglieder
 async def _members(db, years: list[int], now: date) -> tuple[dict[int, dict], dict]:
+    """Der Verlauf der Mitglieder und je Nutzer die Jahre, in denen er Mitglied war (für „Aktiv dabei“).
+
+    Ruhende Mitglieder (``inactive``) sind weiter Mitglied, nur Ehemalige (``former``) sind ausgetreten. Ein Austritt in der
+    Zukunft (gekündigt, aber noch bezahlt) zählt erst ab dann."""
     from services.membership_service import ACTIVE_STATUSES
 
     rows = {year: {"new": 0, "left": 0, "total": 0} for year in years}
     unknown_exit = 0
     unknown_since = 0
     active_now = 0
-    member_users: set[str] = set()
+    member_years: dict[str, set[int]] = {}
     fields = {"_id": 0, "user_id": 1, "member_status": 1, "member_since": 1, "dolibarr.membership_ends": 1}
     async for row in db.memberships.find({}, fields):
         status = str(row.get("member_status") or "none")
         if status in NON_MEMBER_STATUSES:
             continue
-        if row.get("user_id"):
-            member_users.add(str(row["user_id"]))
-        active = status in ACTIVE_STATUSES
-        active_now += active
+        active_now += status in ACTIVE_STATUSES
         since = _since_year(row.get("member_since"))
-        unknown_since += active and since is None
-        ends = None if active else _day((row.get("dolibarr") or {}).get("membership_ends"))
+        ends = _day((row.get("dolibarr") or {}).get("membership_ends")) if status == "former" else None
+        if status == "former" and not ends:
+            unknown_exit += 1
+            continue
         if ends and ends > now:
             ends = None
-        if not active and not ends:
-            unknown_exit += 1
-            if since in rows:
-                rows[since]["new"] += 1
+        if since is None:
+            unknown_since += 1
             continue
+        held = member_years.setdefault(str(row.get("user_id") or ""), set())
         for year in years:
             if since == year:
                 rows[year]["new"] += 1
             if ends and ends.year == year:
                 rows[year]["left"] += 1
-            if since is not None and since <= year and (not ends or ends > date(year, 12, 31)):
+            if since <= year and (not ends or ends >= date(year, 1, 1)):
+                held.add(year)
+            if since <= year and (not ends or ends > date(year, 12, 31)):
                 rows[year]["total"] += 1
+    member_years.pop("", None)
     return rows, {"active_now": active_now, "unknown_exit": unknown_exit, "unknown_since": unknown_since,
-                  "users": member_users}
+                  "users": member_years}
 
 
 # ---------------------------------------------------------------- Events, Turniere, Dienste
@@ -134,7 +144,7 @@ async def _started(collection, query: dict, start: date, end: date, *, tournamen
     return out
 
 
-async def _activity(db, years: list[int], start: date, end: date, members: set[str]) -> dict[int, dict]:
+async def _activity(db, years: list[int], start: date, end: date, members: dict[str, set[int]]) -> dict[int, dict]:
     from services.event_registration import seats
 
     rows = {year: {"events": 0, "visits": 0, "tournaments": 0, "participations": 0, "shifts": 0, "minutes": 0} for year in years}
@@ -173,7 +183,8 @@ async def _activity(db, years: list[int], start: date, end: date, members: set[s
             people[day.year].add(str(shift["user_id"]))
     for year in years:
         rows[year]["helpers"] = len(helpers[year])
-        rows[year]["active_members"] = len(people[year] & members)
+        # Nur wer in diesem Jahr Mitglied war - Gast-Besuche vor dem Eintritt oder nach dem Austritt zählen nicht.
+        rows[year]["active_members"] = sum(1 for user in people[year] if year in members.get(user, ()))
     return rows
 
 
@@ -255,7 +266,9 @@ async def confirmed_transfers(client, pairs: list[tuple[dict, dict]]) -> list[tu
     return confirmed
 
 
-async def _finance(db, years: list[int]) -> dict:
+async def _finance(db, years: list[int], end: date) -> dict:
+    """``end``: der letzte gezählte Tag - im laufenden Jahr heute, wie bei allen übrigen Zahlen (keine vordatierten Buchungen).
+    Konten in fremder Währung zählen nicht mit; ihre Zahl steht im Hinweis."""
     from services import dolibarr_client
     from services.dolibarr_client import DolibarrClient, DolibarrError
 
@@ -272,21 +285,30 @@ async def _finance(db, years: list[int]) -> dict:
             return {"status": "empty", "text": FINANCE_TEXTS["empty"], **empty}
         lines: list[dict] = []
         capped = False
+        foreign = [row for row in accounts if str(row.get("currency_code") or "EUR").upper() != "EUR"]
         for account in accounts:
-            rows = await client.bank_lines(int(account.get("id")), date(years[0], 1, 1), date(years[-1], 12, 31))
+            if account in foreign:
+                continue
+            rows = await client.bank_lines(int(account.get("id")), date(years[0], 1, 1), end)
             if rows is None:
                 return {"status": "forbidden", "text": FINANCE_TEXTS["forbidden"], **empty}
             capped = capped or len(rows) >= LINES_MAX
             lines += [{**row, "fk_account": row.get("fk_account") or account.get("id")} for row in rows[:LINES_MAX]]
-        clean = clean_lines(lines, years)
+        clean = [row for row in clean_lines(lines, years) if row["day"] <= end]
         transfers = await confirmed_transfers(client, transfer_pairs(clean))
     except (DolibarrError, TypeError, ValueError) as exc:
         text = exc.text if isinstance(exc, DolibarrError) else "Dolibarr hat unlesbare Kontodaten geliefert."
         return {"status": "error", "text": f"Einnahmen und Ausgaben fehlen: {text}", **empty}
     sums = sum_lines(clean, years, transfers)
+    notes = []
+    if capped:
+        notes.append("Mehr Bewegungen, als der Bericht liest - die Summen sind unvollständig.")
+    if foreign:
+        notes.append(f"{len(foreign)} {'Konto' if len(foreign) == 1 else 'Konten'} in fremder Währung "
+                     f"{'zählt' if len(foreign) == 1 else 'zählen'} nicht mit.")
     return {
-        "status": "ok", "text": "Mehr Bewegungen, als der Bericht liest - die Summen sind unvollständig." if capped else "",
-        "accounts": len(accounts), "transfers": len(transfers),
+        "status": "ok", "text": " ".join(notes),
+        "accounts": len(accounts) - len(foreign), "transfers": len(transfers),
         "years": [{"year": year, **sums[year], "balance": sums[year]["income"] - sums[year]["expenses"]} for year in years],
     }
 
@@ -330,12 +352,12 @@ async def collect(db, year: int, *, now: date | None = None) -> dict:
     start, end = date(years[0], 1, 1), min(date(year, 12, 31), now)
     members, member_meta = await _members(db, years, now)
     activity = await _activity(db, years, start, end, member_meta["users"])
-    finance = await _finance(db, years)
+    finance = await _finance(db, years, end)
     return {
         "year": year, "years": years, "end": end.isoformat(),
         "active_now": member_meta["active_now"], "unknown_exit": member_meta["unknown_exit"],
         "unknown_since": member_meta["unknown_since"],
-        "trend": [{"year": y, **members[y], **activity[y], "hours": round(activity[y]["minutes"] / 60, 1)} for y in years],
+        "trend": [{"year": y, **members[y], **activity[y], "hours": whole_hours(activity[y]["minutes"])} for y in years],
         "finance": finance,
     }
 

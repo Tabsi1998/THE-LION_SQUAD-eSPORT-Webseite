@@ -507,12 +507,13 @@ bekommen hat. Wer ihn hat, sieht auch Einnahmen und Ausgaben. Redaktion, Finanze
 Die Entwicklung des Vereins auf einen Blick, über die letzten fünf Jahre. **Nur Summen, keine Personen.** Gespeichert
 wird nichts; die Zahlen bleiben fünf Minuten im Speicher des Servers, danach rechnet der nächste Abruf neu.
 
-- **Mitglieder** am Jahresende, **neue** und **ausgetretene** (Ende der Mitgliedschaft aus Dolibarr).
-- **Aktiv dabei:** Mitglieder mit mindestens einem Check-in bei einem Event, einer Turnier-Anmeldung oder einem
-  geleisteten Dienst im Jahr.
+- **Mitglieder** am Jahresende, **neue** und **ausgetretene** (Ende der Mitgliedschaft aus Dolibarr). Ruhende
+  Mitglieder zählen mit; wer zum Jahresende gekündigt hat, zählt bis zum Ende seiner Mitgliedschaft.
+- **Aktiv dabei:** wer im Jahr Mitglied war und mindestens einen Check-in bei einem Event, eine Turnier-Anmeldung oder
+  einen geleisteten Dienst hatte. Was jemand als Gast vor dem Eintritt oder nach dem Austritt gemacht hat, zählt nicht.
 - **Event-Besuche** (Check-ins samt Begleitung) und **Turnier-Teilnahmen** (gültige Anmeldungen, ohne Liga). Gezählt
   werden alle stattgefundenen Events, auch die nur für Mitglieder.
-- **Helferstunden:** die als „geleistet“ erfassten Minuten am Dienstplan.
+- **Helferstunden:** die als „geleistet“ erfassten Minuten am Dienstplan, in ganzen Stunden – wie im PDF.
 - **Einnahmen und Ausgaben** aus den Bankkonten in Dolibarr, ohne Umbuchungen (siehe `docs/DOLIBARR.md`).
 
 Die Zahlen zählen beim ersten Anzeigen einmal hoch, die Kurven zeichnen sich nach; mit „Bewegung reduzieren“ am Gerät
@@ -525,8 +526,9 @@ führt dorthin – Abschnitte, Einleitung und Vorschau stellst du dort ein.
 Gut zu wissen:
 
 - Ehemalige Mitglieder **ohne bekanntes Austrittsdatum** fehlen im Verlauf; ihre Zahl steht unter der Tabelle.
-- Aktive Mitglieder **ohne bekanntes Eintrittsdatum** zählen bei „aktiv jetzt“, aber nicht im Verlauf; auch ihre Zahl steht
-  unter der Tabelle.
+- Mitglieder **ohne bekanntes Eintrittsdatum** fehlen ebenso im Verlauf; auch ihre Zahl steht unter der Tabelle.
+- Die Kachel „Mitglieder“ zählt wie der Verlauf (samt ruhenden, ohne die ohne Eintrittsdatum). Im PDF steht unter
+  „Mitglieder“ der heutige Stand der aktiven und Ehrenmitglieder – die beiden Zahlen können daher abweichen.
 - Fehlen Einnahmen und Ausgaben, steht der Grund im Dashboard (Dolibarr nicht verbunden, Recht „Bankkonten einsehen“
   fehlt …). Im PDF fehlt dann der Abschnitt ganz – keine Nullen, die nach einem Ergebnis aussehen.
 

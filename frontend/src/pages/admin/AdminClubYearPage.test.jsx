@@ -72,9 +72,18 @@ test("ein anderes Jahr lädt dessen eigene Auswahl", async () => {
 });
 
 test("ohne Vereinsverwaltung gibt es keinen Haken für Geldbeträge", async () => {
+  apiMock.get.mockImplementation((path, options) => {
+    if (path.endsWith("vorschau.png") || path.endsWith("/pdf")) return Promise.resolve({ data: new Blob(["x"]) });
+    return Promise.resolve({ data: view(options?.params?.jahr || 2026) });
+  });
+  const user = userEvent.setup();
   renderPage();
   expect(await screen.findByTestId("vereinsjahr-preview")).toBeInTheDocument();
   expect(screen.queryByTestId("vereinsjahr-money")).toBeNull();
+  // PDF und Vorschau fragen gleich an - ohne Geldbeträge.
+  expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr/vorschau.png", { params: { jahr: 2026, finanzen: 0 }, responseType: "blob" });
+  await user.click(screen.getByTestId("vereinsjahr-pdf"));
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr/pdf", { params: { jahr: 2026, finanzen: 0 }, responseType: "blob" }));
 });
 
 test("der Vorstand nimmt Einnahmen und Ausgaben für einen Aushang aus PDF und Vorschau (#1694)", async () => {

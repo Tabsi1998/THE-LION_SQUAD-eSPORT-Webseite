@@ -113,7 +113,7 @@ export default function AdminClubYearPage() {
             <MonitorPlay className="w-4 h-4" aria-hidden="true" /> Beamer
           </Link>
           <button type="button" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm font-bold uppercase tracking-wider tls-type-small disabled:opacity-50" disabled={!doc} data-testid="vereinsjahr-pdf"
-            onClick={() => download(year, money, doc?.filename || "vereinsjahr.pdf", setError)}>
+            onClick={() => download(year, Boolean(view?.finance_pdf) && money, doc?.filename || "vereinsjahr.pdf", setError)}>
             <Download className="w-4 h-4" aria-hidden="true" /> PDF laden
           </button>
         </div>

@@ -776,7 +776,8 @@ Einzelbuchung verlässt den Server.
 - **Einrichten:** Der API-Benutzer der Website braucht in Dolibarr das Recht **„Bankkonten einsehen“** (Benutzer →
   Rechte → Banken). Dasselbe Recht nutzt schon der Zahlungs-QR-Code.
 - **Gezählt** wird jede Bewegung nach ihrem Buchungstag: Zugang = Einnahme, Abgang = Ausgabe. Der **Eröffnungssaldo**
-  (Art `SOLD`) zählt nicht.
+  (Art `SOLD`) zählt nicht. Im laufenden Jahr endet die Abfrage heute, vordatierte Buchungen fehlen noch. Konten in
+  fremder Währung zählen nicht mit; ihre Zahl steht als Hinweis da.
 - **Abfrage:** Der Filter nennt das Feld `dateo` ohne Tabellen-Kurznamen – bis Dolibarr 20 liest `getLines` die Tabelle
   `llx_bank` ohne Alias `t`, neuere Versionen mit; ohne Kurznamen geht beides.
 - **Umbuchungen** zwischen zwei eigenen Konten zählen weder als Einnahme noch als Ausgabe. Dolibarr verknüpft beide Hälften

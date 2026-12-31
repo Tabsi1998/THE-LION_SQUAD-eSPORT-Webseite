@@ -210,8 +210,9 @@ async def test_income_and_expenses_from_dolibarr(flow, fake):
     assert years[2026] == {"year": 2026, "income": 127025, "expenses": 32025, "balance": 95000}
     assert years[2025] == {"year": 2025, "income": 80000, "expenses": 10000, "balance": 70000}
     assert (body["tiles"]["income"], body["tiles"]["expenses"], body["tiles"]["balance"]) == (127025, 32025, 95000)
-    # Ein Abruf je Konto, über die fünf Jahre des Verlaufs - ``dateo`` ohne Kurznamen, das geht in jeder Dolibarr-Version.
-    assert fake.bank_line_filters[-1] == "(dateo:>=:'2022-01-01') and (dateo:<=:'2026-12-31')"
+    # Ein Abruf je Konto, über die fünf Jahre des Verlaufs bis heute (keine vordatierten Buchungen) - ``dateo`` ohne
+    # Kurznamen, das geht in jeder Dolibarr-Version.
+    assert fake.bank_line_filters[-1] == "(dateo:>=:'2022-01-01') and (dateo:<=:'2026-12-16')"
     # Nachgefragt wird nur bei den beiden möglichen Paaren, nicht bei jeder Buchung.
     assert len(fake.bank_link_calls) == 2 and 11 in fake.bank_link_calls
     assert "Testbuchung" not in json.dumps(body, ensure_ascii=False)
@@ -357,3 +358,94 @@ async def test_bad_year_is_rejected(flow):
     await vorstand(flow)
     for value in ("abc", "2014", "2027"):
         assert (await flow.get(URL, params={"jahr": value})).status_code == 422, value
+
+
+@pytest.mark.asyncio
+async def test_active_members_count_only_in_their_member_years(flow):
+    """„Aktiv dabei“ zählt nur, wer in dem Jahr Mitglied war: Gast-Besuche vor dem Eintritt oder nach dem Austritt zählen nicht.
+    Ruhende Mitglieder sind keine Ehemaligen, und ein Austritt in der Zukunft zählt erst ab dann."""
+    db = flow.db
+    await db.memberships.insert_many([
+        {"id": "m-late", "user_id": "mu-late", "member_status": "active", "member_since": "2026-02-01"},
+        {"id": "m-gone", "user_id": "mu-gone", "member_status": "former", "member_since": "2022-01-01",
+         "dolibarr": {"membership_ends": "2024-06-30"}},
+        {"id": "m-rest", "user_id": "mu-rest", "member_status": "inactive", "member_since": "2023-03-01"},
+        {"id": "m-soon", "user_id": "mu-soon", "member_status": "former", "member_since": "2022-01-01",
+         "dolibarr": {"membership_ends": "2027-01-31"}},
+        {"id": "m-nostart", "user_id": "mu-nostart", "member_status": "former", "dolibarr": {"membership_ends": "2025-03-31"}},
+    ])
+    await db.events.insert_many([
+        {"id": "e24", "name": "LAN 24", "status": "published", "start_date": "2024-09-07T14:00:00+02:00"},
+        {"id": "e25", "name": "LAN 25", "status": "published", "start_date": "2025-09-06T14:00:00+02:00"},
+        {"id": "e26", "name": "LAN 26", "status": "published", "start_date": "2026-09-05T14:00:00+02:00"},
+    ])
+    await db.event_registrations.insert_many(
+        [{"id": f"r-{user}-{event}", "user_id": user, "event_id": event, "status": "checked_in"}
+         for user in ("mu-late", "mu-gone", "mu-rest", "mu-soon") for event in ("e24", "e25", "e26")])
+    await vorstand(flow)
+    body = (await flow.get(URL, params={"jahr": "2026"})).json()
+    trend = {row["year"]: row for row in body["trend"]}
+    # 2024: Ausgetretene (bis Juni), Ruhende, Gekündigte - die Spätere war noch Gast.
+    assert trend[2024]["active_members"] == 3
+    # 2025: Ruhende und Gekündigte; die Ausgetretene kam nur noch als Gast.
+    assert trend[2025]["active_members"] == 2
+    # 2026: dazu die Neue.
+    assert trend[2026]["active_members"] == 3
+    # Stand am Jahresende: Ruhende und Gekündigte (bis Ende Jänner bezahlt) zählen mit.
+    assert (trend[2023]["total"], trend[2024]["total"], trend[2026]["total"]) == (3, 2, 3)
+    assert (trend[2024]["left"], trend[2026]["left"]) == (1, 0)
+    # Keine Ehemalige ohne Austrittsdatum; die ohne Eintrittsdatum steht im Hinweis, statt still zu fehlen.
+    assert (body["unknown_exit"], body["unknown_since"]) == (0, 1)
+
+
+class _LinkClient:
+    """Antwortet auf die Nachfrage nach Verknüpfungen der Reihe nach mit den gegebenen Antworten (Ausnahme = gescheitert)."""
+
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.calls = 0
+
+    async def bank_line_links(self, account_id, line_id):
+        self.calls += 1
+        answer = self.answers.pop(0) if self.answers else []
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def _pairs(count: int) -> list[tuple[dict, dict]]:
+    return [({"id": str(10 + i), "account": "1", "cents": -100}, {"id": str(500 + i), "account": "2", "cents": 100})
+            for i in range(count)]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_link_check_counts_as_transfer_and_stops_asking():
+    """Scheitert eine Nachfrage (5xx, Zeitüberschreitung), gilt das Paar als Umbuchung - lieber zu wenig als doppelt gezählt -,
+    und der Abruf fragt nicht weiter nach."""
+    failed = dolibarr_client.DolibarrError("unavailable", 503)
+    client = _LinkClient([[], failed, []])
+    confirmed = await board_dashboard.confirmed_transfers(client, _pairs(4))
+    assert [out["id"] for out, _ in confirmed] == ["11", "12", "13"]
+    assert client.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_more_pairs_than_link_checks_count_as_transfers(monkeypatch):
+    monkeypatch.setattr(board_dashboard, "LINK_CHECKS_MAX", 2)
+    client = _LinkClient([[], []])
+    confirmed = await board_dashboard.confirmed_transfers(client, _pairs(5))
+    assert [out["id"] for out, _ in confirmed] == ["12", "13", "14"]
+    assert client.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_foreign_currency_accounts_do_not_count(flow, fake):
+    await connect(flow)
+    bank(fake)
+    fake.bank_accounts.append({"id": 3, "ref": "USD", "label": "Dollar", "currency_code": "USD", "clos": "0"})
+    fake.bank_lines[3] = [line("2026-02-02", "999.00", "LIQ", account=3)]
+    await vorstand(flow)
+    finance = (await flow.get(URL, params={"jahr": "2026"})).json()["finance"]
+    assert finance["status"] == "ok", finance
+    assert {row["year"]: row for row in finance["years"]}[2026]["income"] == 127025
+    assert finance["text"] == "1 Konto in fremder Währung zählt nicht mit."

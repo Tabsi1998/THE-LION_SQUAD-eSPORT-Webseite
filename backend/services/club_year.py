@@ -256,13 +256,14 @@ async def _helpers(db, start: date, end: date) -> dict:
             events.add(shift["event_id"])
             if published.get("user_id"):
                 people.add(str(published["user_id"]))
-    # Helferstunden (#1694): die als geleistet erfassten Minuten, nach dem Tag des Dienstes - wie im Vorstands-Dashboard.
+    # Helferstunden (#1694): die als geleistet erfassten Minuten, nach dem Tag des Dienstes - wie im Vorstands-Dashboard und
+    # genauso gerundet (ganze Stunden, ab einer halben aufgerundet).
     minutes = 0
     async for shift in db.duty_shifts.find({"done_state": "done", "removed": {"$ne": True}, "kind": {"$ne": "break"}},
                                            {"_id": 0, "start_at": 1, "done_minutes": 1}):
         if _in(vienna_day(shift.get("start_at")), start, end):
             minutes += max(0, int(shift.get("done_minutes") or 0))
-    return {"shifts": shifts, "people": len(people), "events": len(events), "hours": round(minutes / 60)}
+    return {"shifts": shifts, "people": len(people), "events": len(events), "hours": (minutes + 30) // 60}
 
 
 async def collect(db, year: int) -> dict:
