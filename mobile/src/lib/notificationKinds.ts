@@ -88,6 +88,8 @@ const KIND_LABELS: Record<string, string> = {
   shop_order: "Shop",
   shop_payment_reminder: "Zahlung",
   shop_finance: "Shop",
+  // Neue Turniere (#3298): „Anmeldung offen“ für ein gewähltes Spiel - Ziel /tournaments/<slug> bzw. /fastlap/<slug>.
+  tournament_opening: "Neues Turnier",
   helper_call: "Helfer gesucht",
   helper_reminder: "Helferdienst",
   shift: "Helferdienst",
@@ -128,6 +130,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   helper_shifts: "Helferdienst",
   duty_roster: "Dienstplan",
   shop_orders: "Shop",
+  tournament_openings: "Neues Turnier",
 };
 
 const PREFIX_LABELS: Array<[string, string]> = [

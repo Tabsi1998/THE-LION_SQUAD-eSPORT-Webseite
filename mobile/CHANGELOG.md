@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Einstellungen → Benachrichtigungen: Neu „Benachrichtige mich bei neuen Turnieren für …“ – wähl deine Spiele aus dem Spielekatalog, dann kommt eine Meldung, sobald für eines davon die Anmeldung zu einem Turnier oder einer Fast Lap öffnet. Ein Tipp darauf öffnet die Turnierseite. Wie oft und wie, stellst du beim neuen Thema „Neue Turniere“ ein. Wie im Web unter Profil → Gaming. (#3298)
 - Mobile: Event → Getränke-Strichliste: Hast du an der Kasse mehr bezahlt, als offen war, steht dein Guthaben bei deiner Summe. Die nächsten Getränke zehren es auf. Wie im Web. (#3314)
 - Mobile: Neu „Meine Ligen“: Auf Home steht „Mein nächstes Spiel“ mit den offenen Aufgaben, „Meine Ligen“ zeigt je laufender Staffel der eigenen Co-Teams eine Karte mit Abzeichen, Platz und Zone, nächstem Spiel und – für Captain, Vertreter und Teamleitung – den Aufgaben: Terminvorschlag oder Verschiebung beantworten, Ergebnis melden oder bestätigen, Map-Veto, Ready-Check, Aufstellung. Antippen öffnet das Spiel. Mehrere Ligen und Co-Teams stehen untereinander, auf dem Tablet in zwei Spalten. Die Karten erscheinen gestaffelt, ein Platzwechsel gleitet; mit „Bewegung reduzieren“ steht alles sofort. (#1643)
 

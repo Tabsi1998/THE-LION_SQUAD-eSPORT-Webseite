@@ -179,6 +179,11 @@ export function targetFromNotification(item: UserNotification): AppTarget | null
     const page = targetFromUrl(item.url);
     if (page) return page;
   }
+  // Neue Turniere (#3298): „Anmeldung offen“ nennt die Turnier- bzw. Fast-Lap-Seite in der Adresse.
+  if (kind === "tournament_opening") {
+    const page = targetFromUrl(item.url);
+    if (page) return page;
+  }
   const matchId = stringMeta(meta, "match_id");
   if (matchId && (kind.includes("match") || kind.includes("station"))) return detail("MatchDetail", { id: matchId });
 

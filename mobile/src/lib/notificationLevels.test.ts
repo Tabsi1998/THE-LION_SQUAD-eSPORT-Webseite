@@ -34,10 +34,16 @@ describe("Stufen und Themen", () => {
     expect(levelTopics(["helper_shifts", "duty_roster"]).map((topic) => topic.l)).toEqual(["Helferdienste", "Dienstplan"]);
   });
 
-  test("Shop-Bestellungen (#1722): eigenes Thema, als letztes in der Liste - Wörter wie im Web", () => {
+  test("Shop-Bestellungen (#1722): eigenes Thema, nach dem Dienstplan - Wörter wie im Web", () => {
     const shop = NOTIFICATION_TOPICS.find((topic) => topic.k === "shop_orders");
     expect(shop).toEqual({ k: "shop_orders", l: "Shop-Bestellungen", d: "Stand deiner Bestellungen im Vereinsshop: bezahlt, versendet, zugestellt. Bestätigung, Storno und Zahlungserinnerung kommen immer per Mail.", defaultOn: true });
-    expect(LEVEL_TOPIC_KEYS[LEVEL_TOPIC_KEYS.length - 1]).toBe("shop_orders");
+    expect(LEVEL_TOPIC_KEYS.indexOf("shop_orders")).toBe(LEVEL_TOPIC_KEYS.indexOf("duty_roster") + 1);
+  });
+
+  test("Neue Turniere (#3298): eigenes Thema, als letztes in der Liste, ohne Discord - Wörter wie im Web", () => {
+    const openings = NOTIFICATION_TOPICS.find((topic) => topic.k === "tournament_openings");
+    expect(openings).toEqual({ k: "tournament_openings", l: "Neue Turniere", d: "Anmeldung offen für ein Turnier oder eine Fast Lap deiner Spiele. Ohne gewähltes Spiel kommt nichts.", defaultOn: true, channels: ["in_app", "push", "browser", "email"] });
+    expect(LEVEL_TOPIC_KEYS[LEVEL_TOPIC_KEYS.length - 1]).toBe("tournament_openings");
   });
 
   test("eine Stufe setzt genau die drei Schalter je Thema - und wird danach erkannt", () => {
