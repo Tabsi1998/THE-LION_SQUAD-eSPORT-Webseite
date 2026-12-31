@@ -22,7 +22,7 @@ from __future__ import annotations
 from typing import Any
 
 from models import now_utc
-from services import shop_common
+from services import shop_common, shop_operations
 from services.secret_store import decrypt_secret, encrypt_secret, secret_is_configured
 from services.shop_common import ShopConflict, ShopError
 
@@ -231,6 +231,9 @@ async def require_printful_writes(db) -> None:
     der Notschalter aus oder fehlt ein lesbarer Schlüssel, geht nichts hinaus - unabhängig von der Stufe."""
     if not await printful_writes_allowed(db):
         raise PrintfulWritesBlocked("Bestellungen an Printful senden ist ausgeschaltet.")
+    # Nach einer Wiederherstellung (#1730) erst der Abgleich - sonst ginge eine schon bestätigte Bestellung zweimal raus.
+    if await shop_operations.restore_pending(db):
+        raise PrintfulWritesBlocked(shop_operations.RESTORE_BLOCKED)
 
 
 # Entwürfe (#1705, #2062): ein Entwurf bei Printful wird nie produziert und nie bezahlt. Darum gehen Entwurf anlegen,

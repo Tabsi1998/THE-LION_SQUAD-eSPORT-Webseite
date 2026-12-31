@@ -40,7 +40,7 @@ from urllib.parse import quote
 import httpx
 from pymongo.errors import DuplicateKeyError
 
-from services import money, shop_config
+from services import money, shop_config, shop_operations
 from services.log_safe import log_safe, mask_addresses
 from services.shop_fulfillment import (
     CatalogCategory, CatalogEntry, CatalogProduct, CatalogProductId, CatalogVariant, CatalogVariantId, Costs, DeliveryEstimate, DraftLine,
@@ -1010,6 +1010,11 @@ class PrintfulClient:
         übernommen."""
         require(draft, DraftOrder, "draft")
         await shop_config.require_printful_drafts(db)
+        # Nach einer Wiederherstellung (#1730) kennt die Datenbank womöglich einen Claim nicht, der erst nach dem Backup
+        # entstand - ein neuer Entwurf hinge sich dann an eine schon vergebene external_id. Erst der Abgleich;
+        # Testentwürfe tragen eigene Kennungen und laufen weiter.
+        if not is_test_external_id(draft.external_id) and await shop_operations.restore_pending(db):
+            raise shop_config.PrintfulDraftsBlocked(shop_operations.RESTORE_BLOCKED)
         store = db[DRAFTS]
         claim_id, existing = await self._draft_claim(store, draft.external_id)
         if existing is not None:
