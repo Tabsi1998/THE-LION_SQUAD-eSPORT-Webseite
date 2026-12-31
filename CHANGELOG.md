@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.172.0 (31.12.2026)
+
+### Neu
+
+* Einzug aus der Gruppenphase mit Tabelle und Bewegung im Baum (#3289)
+* flüssige Seitenübergänge mit geteilten Elementen im Web, ruhiges Gleiten in der App (#3283)
+* Strichliste – Kasse nimmt jeden Betrag an, auch zwischendurch (#3314)
+* Strichliste – mehr bezahlt wird Guthaben, der Rest lässt sich auszahlen (#3314)
+* Strichliste – Personen ohne Anmeldung direkt hinzufügen (#3314)
+
 ## 1.171.0 (31.12.2026)
 
 ### Neu
