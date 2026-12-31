@@ -15,6 +15,8 @@ import { stageLines } from "@/lib/bracketLines";
 import { TV_LINE, TV_STAGE_UNIT_PX, treeBlockUnits, treeBox, treeScale } from "@/lib/tvType";
 import { effectiveMatchDuration } from "@/lib/matchDuration";
 import { groupsAdvanceText } from "@/lib/groupsAdvance";
+import { standingSections, tableKind } from "@/lib/standingsTable";
+import { StandingsTable } from "./tournament/StandingsTable";
 import { BracketMotionContext, useBracketMotion, useBracketMotionState } from "./bracket/bracketMotion";
 import { LiveClock, MatchCard, getStationLabel, slotLabel, formatNodeDateTime } from "./bracket/BracketCards";
 import {
@@ -114,7 +116,7 @@ function usePath(matches, edges) {
   return useMemo(() => ({ active, selected, toggle, clear, preview: setPreviewIds }), [active, selected, toggle, clear]);
 }
 
-export function BracketTree({ data, compact = false, viewMode = "standard", onMatchClick, changedMatchIds = EMPTY_SET, mineId = null, layout = "auto", nodeRenderer = null, tvLayout = null, quietUpdate = false, quietSections = false }) {
+export function BracketTree({ data, compact = false, viewMode = "standard", onMatchClick, changedMatchIds = EMPTY_SET, mineId = null, layout = "auto", nodeRenderer = null, tvLayout = null, quietUpdate = false, quietSections = false, groupTables = null }) {
   const { matches_v2: matchesRaw, stages: stagesRaw, registrations: registrationsRaw } = data || {};
   // Rundennamen je Abschnitt fortlaufend (#1591): das Loser Bracket beginnt mit „Loser Runde 1“.
   const matches_v2 = useMemo(() => displayRoundLabels(matchesRaw || []), [matchesRaw]);
@@ -142,7 +144,12 @@ export function BracketTree({ data, compact = false, viewMode = "standard", onMa
     return { edges, byId: new Map(matches_v2.map((match) => [match.id, match])), decisive, matches: matches_v2, finalId: finalMatch?.id || null, loserFrom: loserSources(edges, drawRails(matches_v2)) };
   }, [edges, matches_v2, finalMatch]);
   const path = usePath(matches_v2, edges);
-  const motionValue = useBracketMotion(isTv ? null : matches_v2, { quiet: quietUpdate });
+  // Gruppentabellen auf der Baum-Seite (#1778): je Gruppe eine Tabelle - der Einzug startet dann dort.
+  const groupSections = useMemo(() => {
+    const sections = standingSections(groupTables);
+    return sections.some((section) => section.label) ? sections : [];
+  }, [groupTables]);
+  const motionValue = useBracketMotion(isTv ? null : matches_v2, { quiet: quietUpdate, groupTables: groupSections.length > 0 });
   const narrow = useIsNarrow();
   const steps = !isTv && (layout === "steps" || (layout === "auto" && narrow));
   const tournamentPath = data?.tournament ? `/tournaments/${data.tournament.slug || data.tournament.id}` : "";
@@ -173,7 +180,7 @@ export function BracketTree({ data, compact = false, viewMode = "standard", onMa
       {mine && !finished ? <NextMatchBanner matches={matches_v2} regMap={regMap} mineId={mine} /> : null}
       {steps && !finished ? <LiveStrip matches={matches_v2} regMap={regMap} duration={duration} /> : null}
       <GroupsAdvanceNote advance={motionValue.advance} />
-      <WebStages stages={stages} matches={matches_v2} regMap={regMap} podiumMap={podiumMap} steps={steps} finalMatch={finalMatch} tournamentPath={tournamentPath} />
+      <WebStages stages={stages} matches={matches_v2} regMap={regMap} podiumMap={podiumMap} steps={steps} finalMatch={finalMatch} tournamentPath={tournamentPath} groupSections={groupSections} />
     </div>
   );
 
@@ -413,7 +420,37 @@ function TableHint({ title, tournamentPath }) {
   );
 }
 
-function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tournamentPath }) {
+/**
+ * Die Tabellen der Gruppenphase über dem Baum (#1778): wer einzieht, hebt sich hier an und gleitet auf seinen Platz
+ * (bracketMotion, `data-group-table` und `data-standing-row`). Die Wege zu Tabelle und Spielplan bleiben darunter.
+ */
+function GroupTables({ sections, tournamentPath, titled }) {
+  const inRouter = useInRouterContext();
+  return (
+    <div data-testid="bracket-group-tables" className="space-y-3">
+      {/* Über mehreren Phasen steht „Gruppenphase“ schon als Phasenname darüber. */}
+      {titled ? <h3 className="tls-type-card">Gruppenphase</h3> : null}
+      <div className="grid gap-4 md:grid-cols-2 min-[1920px]:grid-cols-4">
+        {sections.map((section) => (
+          <section key={section.key} data-group-table={groupKeyOf(section)} className="space-y-2 min-w-0">
+            <h4 className="tls-type-label text-white/80">{section.label}</h4>
+            <StandingsTable rows={section.rows} kind={tableKind(section.rows)} label={section.label} />
+          </section>
+        ))}
+      </div>
+      {tournamentPath ? (
+        <div className="flex flex-wrap gap-2">
+          <HintLink inRouter={inRouter} to={`${tournamentPath}/standings`}>Zur Tabelle</HintLink>
+          <HintLink inRouter={inRouter} to={`${tournamentPath}/matches`}>Zum Spielplan</HintLink>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const groupKeyOf = (section) => (section.groupKey == null ? undefined : String(section.groupKey));
+
+function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tournamentPath, groupSections = [] }) {
   const byStage = useMemo(() => groupMatches(matches), [matches]);
   const { loserFrom } = useContext(GraphContext);
   const stagesForView = stages.length ? stages : [{ id: "__default", name: "Turnierbaum", number: 1 }];
@@ -443,7 +480,9 @@ function WebStages({ stages, matches, regMap, podiumMap, steps, finalMatch, tour
     return (
       <div key={stage.id} className="space-y-4">
         {heading}
-        {tableNames.length ? <TableHint title={tableTitle(tableNames, sections)} tournamentPath={tournamentPath} /> : null}
+        {tableNames.length ? (tableTitle(tableNames, sections) === "Gruppenphase" && groupSections.length
+          ? <GroupTables sections={groupSections} tournamentPath={tournamentPath} titled={!multi} />
+          : <TableHint title={tableTitle(tableNames, sections)} tournamentPath={tournamentPath} />) : null}
         {treeNames.length ? (steps ? (
           <div className="space-y-8">
             {treeNames.map((name) => (

@@ -254,7 +254,9 @@ Zu den Besonderheiten:
   zeigt je Gruppe die Plätze, Freilose und einen offenen Gleichstand. Trennen die Tabellenregeln Punktgleiche nicht,
   legt ihr dort die Reihenfolge mit den Pfeilen fest und schreibt eine Begründung (steht im Protokoll). Auf der
   Turnierseite und am TV kommt der Einzug als eigener Moment „Gruppe A beendet – diese ziehen ein“, mit der letzten
-  Gruppe „Gruppenphase beendet …“ (siehe [TV](tv.md)).
+  Gruppe „Gruppenphase beendet …“ (siehe [TV](tv.md)). Auf der Seite **Turnierbaum** stehen die Tabellen der Gruppen
+  über dem Baum: Wer einzieht, hebt sich dort kurz an und gleitet auf seinen Platz im Baum. Bei „Bewegung reduzieren“
+  steht sofort der Endstand.
 - **Gleichstand in Gruppen und bei Jeder gegen jeden:** Unter **Bearbeiten → Struktur** steht **Bei Punktgleichheit in
   der Tabelle**. Ihr klickt die Kriterien in der gewünschten Reihenfolge an: **Direkter Vergleich**, **Differenz**,
   **Mehr erzielt**, **Mehr Siege**. Der direkte Vergleich rechnet wie in der Liga: nur die Spiele der Punktgleichen

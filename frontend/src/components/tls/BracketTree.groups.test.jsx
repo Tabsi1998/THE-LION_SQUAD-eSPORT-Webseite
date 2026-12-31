@@ -95,3 +95,56 @@ describe("Einzug aus der Gruppenphase im Web-Baum", () => {
     expect(screen.queryByTestId("bracket-groups-advance")).toBeNull();
   });
 });
+
+// Fabians Wunsch (#1778): die Gruppentabellen stehen mit auf der Baum-Seite - wer einzieht, hebt sich in der Tabelle
+// an und gleitet von dort auf seinen Platz im Baum. Bei „Bewegung reduzieren“ steht sofort der Endstand.
+function withGroups(data) {
+  const group = (key) => ({
+    id: `g${key}`, stage_id: "grp", section: `group_${key}`, round: 1, order: 1, match_key: `G${key}`, status: "completed", stage_type: "round_robin_groups",
+    slots: [1, 2].map((rank) => ({ slot: rank, registration_id: `${key}${rank}`, status: "filled" })),
+  });
+  return { ...data, stages: [{ id: "grp", name: "Gruppenphase", number: 1, stage_type: "round_robin_groups" }, ...data.stages], matches_v2: [group("A"), group("B"), ...data.matches_v2] };
+}
+
+const tables = ["A", "B"].map((key) => ({
+  group: { id: `group-${key}`, group_key: key, name: `Gruppe ${key}` },
+  standings: [1, 2].map((rank) => ({ registration_id: `${key}${rank}`, display_name: `Team ${key}${rank}`, rank, played: 1, won: 2 - rank, drawn: 0, lost: rank - 1, points: rank === 1 ? 3 : 0, score_diff: rank === 1 ? 1 : -1 })),
+}));
+
+describe("Gruppentabellen auf der Baum-Seite", () => {
+  it("zeigt je Gruppe eine Tabelle statt nur des Hinweises", async () => {
+    render(<BracketTree data={withGroups(bracket())} layout="tree" groupTables={tables} />);
+    expect(screen.getByTestId("bracket-group-tables")).toBeInTheDocument();
+    expect(screen.queryByTestId("bracket-table-hint")).toBeNull();
+    expect(document.querySelector('[data-group-table="A"] [data-standing-row="A1"]')).not.toBeNull();
+    expect(document.querySelector('[data-group-table="B"] [data-standing-row="B2"]')).not.toBeNull();
+  });
+
+  it("ohne Tabellen bleibt der Hinweis mit den Wegen zu Tabelle und Spielplan", async () => {
+    render(<BracketTree data={withGroups(bracket())} layout="tree" />);
+    expect(screen.getByTestId("bracket-table-hint")).toBeInTheDocument();
+    expect(screen.queryByTestId("bracket-group-tables")).toBeNull();
+  });
+
+  it("die Eingezogenen heben sich in der Tabelle an und gleiten aus ihrer Zeile in den Baum", async () => {
+    const { rerender } = render(<BracketTree data={withGroups(bracket())} layout="tree" groupTables={tables} />);
+    rerender(<BracketTree data={withGroups(bracket(["A"]))} layout="tree" groupTables={tables} />);
+    expect(screen.getByTestId("bracket-groups-advance")).toHaveTextContent("Gruppe A beendet – diese ziehen ein");
+    const lifted = [...document.querySelectorAll("[data-group-lift]")].map((row) => row.getAttribute("data-standing-row")).sort();
+    expect(lifted).toEqual(["A1", "A2"]);
+    expect(document.querySelector('[data-group-table="A"]').contains(document.querySelector('[data-standing-row="A1"][data-group-lift]'))).toBe(true);
+    // Je Name ein Flug, kein Auftauchen wie bei der Auslosung.
+    expect(window.Element.prototype.animate).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('[data-row="sf1:A1"]').getAttribute("data-motion")).toBeNull();
+  });
+
+  it("bei „Bewegung reduzieren“ hebt sich nichts und nichts fliegt - der Satz steht trotzdem", async () => {
+    reduce = true;
+    const { rerender } = render(<BracketTree data={withGroups(bracket())} layout="tree" groupTables={tables} />);
+    rerender(<BracketTree data={withGroups(bracket(["A"]))} layout="tree" groupTables={tables} />);
+    expect(screen.getByTestId("bracket-groups-advance")).toHaveTextContent("Gruppe A beendet – diese ziehen ein");
+    expect(document.querySelector("[data-group-lift]")).toBeNull();
+    expect(window.Element.prototype.animate).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Team A1").length).toBeGreaterThan(1);
+  });
+});

@@ -161,7 +161,8 @@ Turnier, wechselt er durch die **Wiedergabeliste**:
   später noch jemand aus einer Gruppe nach (Gleichstand entschieden, ein Eingezogener fällt aus), steht dort „**Aus
   Gruppe A rückt jemand nach**“. Beim Setzmuster Auslosung lost der Server erst, wenn alle Gruppen fertig sind, und
   füllt den Baum im selben Zug – dann kommt gleich „Gruppenphase beendet …“, kein eigener Auslosungs-Moment. Bei
-  „Bewegung reduzieren“ stehen die Namen sofort da.
+  „Bewegung reduzieren“ stehen die Namen sofort da. Am TV ist die Tabelle eine eigene Folie, deshalb kommen die Namen
+  hier nur im Baum herein; auf der Turnierbaum-Seite im Web gleiten sie aus der Gruppentabelle.
 - **Sofort zufällig:** Mit jedem Ergebnis landet der Weiterkommer auf seinem gezogenen Platz – kurz oben „Zufällig
   gezogen · Name → Spiel“, der Platz leuchtet auf.
 - Ist das Turnier noch nicht gestartet, zeigt der TV von selbst **Anmeldung offen** oder **Check-in**. Beim Status
