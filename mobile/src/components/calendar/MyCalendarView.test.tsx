@@ -146,3 +146,9 @@ test("ein Turnier trägt die Plakette seines Spiels, ein Event nicht", async () 
   expect(StyleSheet.flatten(plaque.props.style)).toMatchObject({ height: 24, backgroundColor: "#2E5E8C" });
   expect(screen.queryByTestId("my-calendar-plaque-event-e-lan", { includeHiddenElements: true })).toBeNull();
 });
+
+test("die Zeile sagt das Spiel an - die Plakette selbst schweigt", async () => {
+  await show();
+  expect(screen.getByTestId("my-calendar-item-tournament-t-cup").props.accessibilityLabel).toMatch(/^Rocket Cup, Rocket League, /);
+  expect(screen.getByTestId("my-calendar-item-event-e-lan").props.accessibilityLabel).toMatch(/^Herbst-LAN, Event/);
+});

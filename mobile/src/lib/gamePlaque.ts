@@ -92,7 +92,12 @@ export function gameLabel(game: LabelGame | null | undefined, fallback?: string 
 }
 
 export function plaqueName(game: PlaqueGame): string {
-  return String(game?.display_name || game?.name || game?.short_name || "Spiel").trim();
+  return spokenGame(game) || "Spiel";
+}
+
+/** Der Spielname zum Vorlesen neben einer Plakette, die selbst schweigt (#1317) - leer, wenn das Spiel nichts sagt. */
+export function spokenGame(game: PlaqueGame): string {
+  return String(game?.display_name || game?.name || game?.short_name || "").trim();
 }
 
 function luminance(hex: string): number {

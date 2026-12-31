@@ -34,7 +34,7 @@ const ITEMS = [
   { id: "t-alt", slug: "alt-cup", title: "Alter Cup", start_date: "2026-11-14T18:00:00Z", status: "completed", game_name: "Tetris" },
 ];
 
-test("das Spiel steht als Plakette mit Namen in einer Pille - nicht als Cover", async () => {
+test("das Spiel steht als Plakette mit Namen in einer Pille statt als bloßer Text", async () => {
   const onOpen = jest.fn();
   await render(<TournamentTab items={ITEMS} onOpen={onOpen} />);
   const pill = screen.getByTestId("profile-tournament-game-t-mk");

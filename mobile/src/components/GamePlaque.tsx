@@ -54,9 +54,9 @@ export function GamePlaquePill({ game, size = 20, testID }: { game: PlaqueGame; 
 }
 
 const styles = StyleSheet.create({
+  // Kein eigenes `alignSelf`: in den Zeilen (Titel, Art, Pille) steht die Plakette so mittig, auch wenn der Titel umbricht.
   plaque: {
     alignItems: "center",
-    alignSelf: "flex-start",
     flexShrink: 0,
     justifyContent: "center",
     overflow: "hidden",
