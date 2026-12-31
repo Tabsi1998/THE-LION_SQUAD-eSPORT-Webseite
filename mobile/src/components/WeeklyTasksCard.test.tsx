@@ -62,3 +62,11 @@ test("lädt mit, wenn die Startseite nachlädt - der Fortschritt steht ohne Neus
   await waitFor(() => expect(screen.getByTestId("weekly-task-wt-event")).toHaveTextContent(/1 von 2/));
   expect(mockGet).toHaveBeenCalledTimes(2);
 });
+
+test("ein langer Zeitraum über den Jahreswechsel bricht um, statt aus der Karte zu ragen", async () => {
+  await render(<WeeklyTasksCardView view={{ ...VIEW, week: "2026-W53", starts: "2026-12-28", ends: "2027-01-03" }} />);
+  const range = screen.getByTestId("weekly-tasks-range");
+  expect(range).toHaveTextContent(/28\. Dezember 2026 – .*3\. Jänner 2027/);
+  expect(range).toHaveStyle({ flexShrink: 1 });
+  expect(screen.getByTestId("weekly-tasks-head")).toHaveStyle({ flexWrap: "wrap" });
+});
