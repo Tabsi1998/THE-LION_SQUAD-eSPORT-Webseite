@@ -5,6 +5,7 @@ const path = require("path");
 const { releaseTag, versionProblems } = require("./release-version.cjs");
 const { buildWhatsNew } = require("./whats-new.cjs");
 const { loadPlayNotes } = require("./play-notes.cjs");
+const { nativeModuleProblems } = require("./native-modules.cjs");
 
 const root = path.resolve(__dirname, "..");
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
@@ -53,6 +54,9 @@ check(actualWhatsNew === expectedWhatsNew, "src/whatsnew.json is stale - run `np
 
 // Versionshinweis für Google Play (19.10.2026): Abschnitt in PLAY_NOTES.md, „Neu in <Version>:“, Punkte mit „•“, ≤ 500 Zeichen.
 for (const problem of loadPlayNotes(root, version).problems) failures.push(problem);
+
+// Eigene Expo-Module (#1013): ohne versionierte Kotlin-Klasse baut der Release still ohne das Modul.
+for (const problem of nativeModuleProblems(root)) failures.push(problem);
 
 if (tag) {
   const expectedTag = releaseTag(version, versionCode);
