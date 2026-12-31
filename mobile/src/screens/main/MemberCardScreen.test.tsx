@@ -3,6 +3,11 @@ import { Linking } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { MemberCardScreen } from "./MemberCardScreen";
 import { clearOfflineCard, loadOfflineCard } from "../../lib/memberCardOffline";
+import { TEST_CLOCK_REAL } from "../../testClock";
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 // Mitgliedskarte (#346): Karte mit QR-Code aus dem Prüflink; ohne Mitgliedschaft ein Hinweis. Ohne Netz (#1256) die zuletzt
 // geladene Karte mit „Stand“ und „Prüfcode braucht Netz“ - gespeichert nur für dieses Konto, ohne Prüfcode.
@@ -60,6 +65,8 @@ test("ohne aktive Mitgliedschaft keine Karte, sondern ein Hinweis", async () => 
 });
 
 test("ohne Netz: die zuletzt geladene Karte mit „Stand“, statt des Codes „Prüfcode braucht Netz“", async () => {
+  // Feste Uhr (#1307): der Stand ist „heute 12:00“, ohne Jahr und ohne Raten.
+  jest.useFakeTimers({ now: new Date("2026-06-15T10:00:00Z"), doNotFake: [...TEST_CLOCK_REAL] });
   const first = await render(<MemberCardScreen navigation={navigation} route={route} />);
   await waitFor(() => expect(screen.getByTestId("member-card-qr")).toBeTruthy());
   await waitFor(async () => expect((await loadOfflineCard("u-1"))?.card.name).toBe("Paula"));
@@ -70,7 +77,7 @@ test("ohne Netz: die zuletzt geladene Karte mit „Stand“, statt des Codes „
   await waitFor(() => expect(screen.getByTestId("member-card-offline")).toBeTruthy());
   expect(screen.getByTestId("member-card-art-name")).toHaveTextContent("Paula");
   expect(screen.getByText("Prüfcode braucht Netz")).toBeTruthy();
-  expect(screen.getByTestId("member-card-offline-stand")).toHaveTextContent(/^Stand: \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$/);
+  expect(screen.getByTestId("member-card-offline-stand")).toHaveTextContent("Stand: heute 12:00");
   expect(screen.queryByTestId("member-card-qr")).toBeNull();
 
   // Wieder Netz: der Code ist zurück.

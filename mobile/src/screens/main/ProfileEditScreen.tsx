@@ -13,7 +13,7 @@ import { ACCOUNT_CHANGED_MESSAGE, type SaveResult } from "../../lib/profileSaveQ
 import { useProfileSaveQueue } from "../../lib/useProfileSaveQueue";
 import { Field, labelFor, profileStyles, setField, Toggle, WEB_BASE_URL } from "./profile/parts";
 import { colors, radius } from "../../theme";
-import { selectFeedback } from "../../components/motion";
+import { SavedCheck, selectFeedback } from "../../components/motion";
 
 // Profil bearbeiten (#1146): früher ein Reiter im Profil, jetzt eine eigene Seite - erreichbar über Einstellungen → Konto
 // und über „Nur für dich“ im Profil, wenn noch etwas fehlt. Gespeichert wird nur, was hier steht.
@@ -128,6 +128,9 @@ export function ProfileEditScreen() {
   const savingRef = useRef(false);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
+  // Haken nach dem Speichern (#1680): jede gespeicherte Änderung zählt hoch und zeichnet ihn neu, mit Erfolgs-Vibration.
+  const [savedRound, setSavedRound] = useState(0);
+  const [justSaved, setJustSaved] = useState(false);
   // Verknüpfte Konten (#459): nur lesen; verknüpfen läuft im Web (Rückruf der Plattform im Browser).
   const [links, setLinks] = useState<LinkedAccount[]>([]);
   // Welche Plattformen die Website eingerichtet hat (#521): nur dort gibt es den Knopf.
@@ -189,6 +192,9 @@ export function ProfileEditScreen() {
   // bevor der erste fertig ist, schickt nichts doppelt.
   const report = useCallback((result: SaveResult, done: string) => {
     setFailed(!result.ok);
+    const stored = result.ok && !result.nothing && Boolean(done);
+    setJustSaved(stored);
+    if (stored) setSavedRound((round) => round + 1);
     if (result.ok) setMessage(result.nothing ? "Keine Änderungen zum Speichern." : done);
     else setMessage(saveProblem(result));
   }, []);
@@ -198,6 +204,7 @@ export function ProfileEditScreen() {
     setSaving(true);
     setMessage("");
     setFailed(false);
+    setJustSaved(false);
     try {
       report(await saver.save(), "Profil gespeichert.");
     } finally {
@@ -272,7 +279,11 @@ export function ProfileEditScreen() {
             <Field key={key} label={labelFor(key)} value={form[key]} onChangeText={(v) => setField(setForm, key, v)} />
           ))}
         </Card>
-        {message ? <Muted style={failed ? profileStyles.error : profileStyles.success} testID="profile-edit-message">{message}</Muted> : null}
+        {/* Die Zeile bleibt stehen (ohne Meldung ausgeblendet): so bemerkt der Haken jedes neue Speichern. */}
+        <View style={[styles.message, message ? null : styles.hidden]}>
+          <SavedCheck saved={justSaved} trigger={savedRound} haptic testID="profile-edit-saved" />
+          {message ? <Muted style={[styles.messageText, failed ? profileStyles.error : profileStyles.success]} testID="profile-edit-message">{message}</Muted> : null}
+        </View>
         {failed ? (
           <Pressable onPress={() => { void save(); }} accessibilityRole="button" style={styles.retry} testID="profile-edit-retry">
             <Body style={styles.retryText}>Erneut versuchen – deine Eingaben sind noch da</Body>
@@ -286,6 +297,9 @@ export function ProfileEditScreen() {
 
 const styles = StyleSheet.create({
   devices: { gap: 6 },
+  message: { alignItems: "center", flexDirection: "row", gap: 8 },
+  messageText: { flexShrink: 1 },
+  hidden: { display: "none" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderColor: colors.border, borderRadius: radius.sm, borderWidth: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 12, paddingVertical: 8 },
   chipOn: { backgroundColor: "rgba(35,170,225,0.14)", borderColor: colors.cyan },

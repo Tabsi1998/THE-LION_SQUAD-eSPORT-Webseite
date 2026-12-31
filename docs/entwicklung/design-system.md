@@ -37,6 +37,32 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - **`Press`** – Karten heben sich unter der Maus um 2 px und geben beim Drücken nach (97 %); `lift={false}` für Chips.
   Knöpfe (`tls-btn`) haben das schon.
 
+### Mikro-Rückmeldung (#1680)
+
+Kleine Antworten auf eine Handlung – im Web in `components/tls/motion/`, in der App gleichnamig in
+`mobile/src/components/motion/`. Alle spielen nur bei einer **Änderung**, nie beim ersten Zeichnen und nie für einen
+leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zählen hoch: `CountUp`.
+
+| Baustein | Anstoß | Bewegung | App-Vibration (`haptic`) |
+|---|---|---|---|
+| `SavedCheck` | `trigger` (z. B. Zeit des Speicherns) oder `saved` an | Kreis blendet ein (240 ms), Haken zeichnet sich (150 ms versetzt) | Erfolg |
+| `LikePop` | `active` springt auf an | einmal auf 118 % und zurück (420 ms) | leichter Stoß |
+| `Shake` | `trigger` meldet einen Fehler (Text, Zähler) | ±4 px, dreimal hin und her (420 ms) | Fehler |
+
+- Bewegt wird nur `transform` und `opacity`; der Haken zeichnet sich über seinen Strich (`stroke-dashoffset`).
+- „Bewegung reduzieren“: sofort der Endzustand – Haken sichtbar, Like nur in seiner Farbe, Fehler nur rot umrandet.
+  Die Farben setzt der Inhalt selbst.
+- Vibration nur über `lib/vibration` (`tapFeedback`, `successFeedback`, `errorFeedback`): Schalter „Vibration“ in den
+  Einstellungen, das Handy entscheidet über seine eigene Einstellung. Sie bleibt auch bei „Bewegung reduzieren“.
+- `SavedCheck` sagt Screenreadern bei jedem Speichern „Gespeichert“ an (`label`; im Web über eine Live-Region, deren
+  Text je Runde neu eingesetzt wird, in der App über `announceForAccessibility` – auch unter iOS). Ein Anstoß, während
+  `saved` aus ist, spielt nichts, auch nicht, wenn der Haken danach erscheint. Derselbe Fehler noch einmal: zwischendurch
+  leeren oder einen Zähler als `trigger` nehmen (0 zählt als leer).
+- `LikePop` mit `haptic` gibt selbst den leichten Stoß. Liegt er in einem `Press` mit eigenem `haptic`, nur eines von
+  beiden einschalten, sonst vibriert es doppelt.
+- Im Einsatz: Haken nach dem Speichern der Schicht-Wünsche (Web) und des Profils (App), Schütteln des Passwortfelds nach
+  einer abgelehnten Anmeldung (Web und App). Einen Like-Knopf gibt es noch nirgends – `LikePop` wartet auf den ersten.
+
 ### Wann einsetzen
 
 - Zahlen, die etwas erzählen (Punkte, Plätze, Zeiten, Kennzahlen) – nicht in Formularen und kaum in der Verwaltung.
@@ -44,6 +70,26 @@ Eine Stelle für alles – JS und CSS werden vom Test gleich gehalten:
 - Live-Daten: nie neu zählen, höchstens die Änderung kurz hervorheben.
 - Nur `transform`, `opacity` und Text bewegen. 60 Zeilen bleiben flüssig: `CountUp` schreibt die Zwischenstände
   direkt in den Text, ohne React-Durchlauf je Bild.
+
+## Laden ohne Springen (#1679)
+
+- Beim Laden steht ein Skelett in der Form des Inhalts, nie ein Kreisel: `components/tls/Skeleton.jsx` (`SkeletonLines`,
+  `SkeletonCards`, `SkeletonList`, `SkeletonTable`, `SkeletonImage`, `SkeletonDetailPage`) bzw. `PublicLoadingState` für
+  ganze Seiten; in der App `SkeletonList`/`SkeletonCard` aus `components/ListState.tsx`.
+- Höhen sind reserviert: Bilder über ihr Seitenverhältnis (`SkeletonImage ratio=…`), ganze Seiten mit mindestens einer
+  Bildschirmhöhe.
+- Der Schimmer ist ein Band, das nur per `transform` wandert (`.tls-skeleton::after`, App: `translateX` auf dem nativen
+  Treiber). Dafür trägt jedes `.tls-skeleton` `position: relative; overflow: hidden` – ein Skelett, das selbst absolut
+  sitzen soll, braucht einen Rahmen darum (das Skelett innen, `absolute` außen). Der Inhalt blendet nur über die Deckkraft ein (`SkeletonReveal` bzw. `.tls-content-enter`, App: `FadeIn`).
+  Mit „Bewegung reduzieren“ fehlt der Schimmer, der Inhalt steht sofort da.
+- Fehler und Leerzustand sind eigene Ansichten (`LoadState`, App: `ErrorState`/`EmptyState`) – das Skelett heißt nur
+  „lädt noch“. Wächter: `components/tls/Skeleton.reveal.test.jsx`, `mobile/src/components/ListState.test.tsx`.
+- Abnahme: `e2e/skeleton-reveal.spec.js` lädt Startseite, Turnier, Vereinsmitglied und Spielerprofil über eine langsame
+  Verbindung (1,5 s) bei 390 und 1440 px und misst den Layout-Sprung (CLS unter 0,05). Mit `SHOT_DIR=…` legt er je
+  Seite ein Bild vom Skelett und vom fertigen Inhalt ab.
+- Stand: Die Profilseiten nutzen `SkeletonReveal`, auch der Turnierweg und die Ehrungen im Profil laden als Skelett.
+  Offen (#1679 bleibt dafür offen): die übrigen Seiten mit „Lade …“ oder Kreisel, `SkeletonImage` auf echten Seiten und
+  in der App eigene Platzhalter für Zeile, Bild und Tabelle sowie das App-Profil.
 
 ## Wischleisten (`tls-swipe`)
 
@@ -378,6 +424,13 @@ Jahr nur bei einem anderen Jahr, Nahes als „heute 18:00“ / „morgen 18:00�
   („Sa“), `formatOfficialDate` („23.05.2026“). `formatDateTime`/`formatDate` rufen `formatWhen`.
 - **Server** (`backend/services/date_text.py`): dieselben Hilfen; Mails, Discord, Teilen-Bilder, Kalender-Abo und
   gespeicherte Meldungen nehmen `format_moment` – die feste Form ohne heute/morgen, weil man sie später liest.
+- **App** (`mobile/src/lib/format.ts`): dieselben Hilfen wie die Website – `formatWhen`, `formatRange`, `formatAgo`,
+  `formatClock`, `formatOfficialDate`; `formatDateTime`/`formatDate` rufen `formatWhen` (Platzhalter „Noch offen“).
+  Benachrichtigungen, Helferruf und Feedback nehmen `formatAgo`, Rechnungen `formatOfficialDate`, „Mitglied seit“
+  `formatMemberSince` (nur Jahr bzw. Monat, wenn mehr nicht bekannt ist). Umgestellt sind auch Kalender, Chatliste,
+  Turnier-Hub, Teamseite, nächstes Ligaspiel, Spieltag und Prestige. **Noch mit eigener Form:** Liga (Team, Staffel,
+  Gesamtwertung, Startrechte, Check-in, Anmeldung, Strafen, Slots), Referenzen, Mitgliederbereich, Ehrungen, Serien,
+  Galerie, Tageswahl, Beiträge, Saisonpass, Osterjagd und das Kalender-Abo.
 - **Ohne heute/morgen** (`relative: false`): Sätze mit „am“/„vom“, Gedrucktes, Geteiltes. „· 18:00 Uhr“ gibt es nicht;
   nach der Uhrzeit allein bleibt „Uhr“ („Antreten bis 18:00 Uhr“).
 - **Amtlich „23.05.2026“** bleibt für Rechnungen, Urkunden, PDF-Listen, Mitgliedsausweis, Rechtstexte, Statuten und das

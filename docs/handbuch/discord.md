@@ -577,12 +577,17 @@ eigenen Raum.
 **Aus der Inbox:** Antworten gehen in den Raum statt per Mail; ist der Bot nicht erreichbar, geht wie
 bisher die Mail. Der Kasten „Ticket im Discord“ zeigt den Stand, führt in den Raum, schließt und öffnet
 wieder; ist der Raum nicht aufgegangen (fehlendes Recht, Person nicht auf dem Server), steht der Grund
-dort und „Noch einmal öffnen“ versucht es neu. „Geschlossen“ als Status schließt auch den Raum.
+dort und „Noch einmal öffnen“ versucht es neu. „Geschlossen“ als Status schließt auch den Raum. Neben dem Eingangsdatum steht die
+Bearbeitungszeit: „Erste Antwort nach …“ oder, solange niemand geantwortet hat, „Wartet seit …“.
 
 **Schließen:** Die Person bekommt den Verlauf per Direktnachricht, der Raum wird gesperrt (Thread) bzw.
 in `geschlossen-…` umbenannt (Kanal) und **nach 30 Tagen gelöscht** (einstellbar 1–90, täglicher Job
 `ops_retention`). Der Verlauf bleibt in der Inbox, bis deren Aufbewahrung ihn löscht. Wer eine Anfrage
 löscht, löscht beim nächsten Lauf auch den Raum.
+
+**Für die Person:** Unter **Einstellungen → Rechnungen & Unterlagen → Anfragen** (Web und App) stehen die eigenen
+Anfragen mit Stand, Thema und dem ganzen Verlauf – auch ohne Ticket im Discord und nach dem Schließen. Ist das Ticket
+offen, führt „Im Discord öffnen“ in den Raum. Wer das Ticket übernommen hat, steht dabei; die internen Notizen, die Zuweisung in der Inbox und Fehlertexte für das Team sieht die Person nicht.
 
 **Spam-Schutz:** Jede Person hat höchstens **drei offene Tickets** – egal ob aus dem Kontaktformular, mit
 `/ticket` oder über „Raum öffnen“ in der Inbox. Eine vierte Anfrage landet in der Inbox ohne Raum;

@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { BrandLogo } from "../../components/BrandLogo";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { FormInput } from "../../components/FormInput";
+import { Shake } from "../../components/motion";
 import { Screen } from "../../components/Screen";
 import { Body, Muted } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
@@ -35,6 +37,8 @@ export function LoginScreen({ navigation }: Props) {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(rememberSession);
   const [error, setError] = useState("");
+  // Abgelehnte Anmeldungen zählen (#1680): jede neue schüttelt das Passwortfeld kurz, mit Fehler-Vibration.
+  const [rejected, setRejected] = useState(0);
   const [mfaTicket, setMfaTicket] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   // MFA (#995): der Code aus der Authenticator-App (Ziffern) oder ein Wiederherstellungscode (Buchstaben und Ziffern).
@@ -103,6 +107,7 @@ export function LoginScreen({ navigation }: Props) {
       }
       setVerificationNeeded(!mfaTicket && needsEmailVerification(err));
       setError(errorMessage(err, "Anmeldung fehlgeschlagen."));
+      setRejected((count) => count + 1);
     } finally {
       setSubmitting(false);
     }
@@ -146,7 +151,8 @@ export function LoginScreen({ navigation }: Props) {
 
   return (
     <Screen>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+      {/* Tastatur (#1021): randlos verkleinert Android das Fenster nicht - wie im Chat hält die Fläche selbst Abstand. */}
+      <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.flex}>
         {/* Mit den Wegen aus der Anmeldung (#996) wird die Seite länger: auf kleinen Handys und mit Tastatur scrollt sie. */}
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
@@ -208,14 +214,16 @@ export function LoginScreen({ navigation }: Props) {
                   textContentType="emailAddress"
                   autoComplete="email"
                 />
-                <FormInput
-                  label="Passwort"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  textContentType="password"
-                  autoComplete="password"
-                />
+                <Shake trigger={rejected} haptic testID="login-password-shake">
+                  <FormInput
+                    label="Passwort"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                    textContentType="password"
+                    autoComplete="password"
+                  />
+                </Shake>
               </>
             )}
             <View style={styles.rememberRow}>

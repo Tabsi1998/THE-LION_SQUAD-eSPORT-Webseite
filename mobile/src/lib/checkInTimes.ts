@@ -1,4 +1,5 @@
-import { formatDateTime } from "./format";
+import { formatClock, formatWhen } from "./format";
+import { viennaDay } from "./vienna";
 
 // Die wirksamen Check-in-Zeiten (#1938, App-Teil) - dieselbe Regel wie im Web (frontend/src/lib/checkInTimes.js): was
 // für Spieler wirklich galt. Der Server zieht „Check-in öffnet“ und „Check-in endet“ beim Check-in von Hand nach; ältere
@@ -38,5 +39,8 @@ export function effectiveCheckIn(tournament: CheckInFields | null | undefined, n
 /** Die Zeile „ab … bis …“ - ohne glaubwürdige Öffnung nur „bis …“. */
 export function checkInLine(tournament: CheckInFields | null | undefined, now: number = Date.now()): string {
   const { from, until } = effectiveCheckIn(tournament, now);
-  return [from ? `ab ${formatDateTime(from)}` : "", until ? `bis ${formatDateTime(until)}` : ""].filter(Boolean).join(" ");
+  // Am selben Wiener Tag steht der Tag nur einmal: „ab heute 10:45 bis 10:55“ - wie im Web (#1307).
+  const sameDay = Boolean(from && until) && viennaDay(from) === viennaDay(until);
+  const untilText = sameDay ? formatClock(until) : formatWhen(until, { now: new Date(now) });
+  return [from ? `ab ${formatWhen(from, { now: new Date(now) })}` : "", until ? `bis ${untilText}` : ""].filter(Boolean).join(" ");
 }
