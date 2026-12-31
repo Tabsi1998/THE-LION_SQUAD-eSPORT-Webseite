@@ -8,6 +8,8 @@
   eines Getränks kommt aus Dolibarr (beim Hinzufügen, „neu übernehmen“) oder bei eigenen Einträgen über
   ``.../drinks/{drink}/image`` (#2634).
   Barverkauf in Dolibarr (#2633): ``.../tally/sale`` - nur Finanzen, ein Beleg je Event (``services/event_tally_sale.py``).
+  Freier Betrag, Guthaben und Auszahlung: ``.../tally/guests/{gast}/payments`` - wie „bezahlt“. Gäste ohne Anmeldung
+  aufnehmen: ``POST .../tally/guests`` - Turnierleitung.
   Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
   Statistik (#2633, Teil 2): ``.../tally/stats`` (je Person und Getränk, je Stunde, Verbrauch) und ``/api/admin/tallies/stats``
   (Vergleich zwischen Events), je mit CSV - nur Finanzen, die Turnierleitung sieht sie nicht (``services/event_tally_stats.py``).
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr
@@ -98,6 +101,17 @@ class PaidIn(BaseModel):
     paid: bool
     # Der Betrag, den die Verwaltung beim Abhaken gesehen hat - kommt inzwischen ein Strich dazu, bleibt der Rest offen.
     amount_cents: int | None = Field(default=None, ge=0, le=10**8)
+
+
+class CashIn(BaseModel):
+    # Bar in die Kassa („in“, auch mehr als offen: Guthaben) oder Guthaben zurück an den Gast („out“).
+    direction: Literal["in", "out"] = "in"
+    cents: StrictInt = Field(ge=1, le=10**8)
+    tap_id: str | None = Field(default=None, max_length=64)
+
+
+class DoorGuestIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
 
 
 class TerminalIn(BaseModel):
@@ -378,6 +392,25 @@ async def admin_revoke_mark(event_id: str, mark_id: str, body: RevokeIn, me: dic
 async def admin_set_paid(event_id: str, guest_key: str, body: PaidIn, me: dict = Depends(require_cashier())):
     try:
         return await event_tally.set_paid(get_db(), await _event(event_id), me, guest_key, paid=body.paid, amount_cents=body.amount_cents)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/tally/guests/{guest_key}/payments")
+async def admin_book_cash(event_id: str, guest_key: str, body: CashIn, me: dict = Depends(require_cashier())):
+    """Freier Betrag: zwischendurch zahlen, Guthaben anlegen (``in``) oder Guthaben auszahlen (``out``)."""
+    book = event_tally.pay_in if body.direction == "in" else event_tally.pay_out
+    try:
+        return await book(get_db(), await _event(event_id), me, guest_key, cents=body.cents, tap_id=body.tap_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/tally/guests")
+async def admin_add_door_guest(event_id: str, body: DoorGuestIn, me: dict = Depends(require_admin())):
+    """Jemand kommt ohne Anmeldung dazu - dasselbe Recht wie „Person an der Tür hinzufügen“ in der Event-Leitung."""
+    try:
+        return await event_tally.add_door_guest(get_db(), await _event(event_id), me, body.name)
     except event_tally.TallyError as exc:
         _raise(exc)
 

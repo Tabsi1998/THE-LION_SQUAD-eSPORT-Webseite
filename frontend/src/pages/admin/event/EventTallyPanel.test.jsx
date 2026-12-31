@@ -315,3 +315,52 @@ test("CSV alle Zahlungen (#2633, Teil 3)", async () => {
   fireEvent.click(await screen.findByTestId("tally-admin-export-payments"));
   await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/events/e1/tally/export", { params: { view: "payments" }, responseType: "blob" }));
 });
+
+test("Kassieren: freier Betrag wird Guthaben, der Rest lässt sich auszahlen", async () => {
+  const detail = { key: "user:u1", name: "Paula", marks: [], payments: [], count: 2, total_cents: 700, paid_cents: 0, balance_cents: 700, overpaid_cents: 0, pay_status: "open" };
+  const after = { ...detail, paid_cents: 2000, balance_cents: 0, overpaid_cents: 1300, pay_status: "paid", payments: [{ id: "p1", cents: 2000, payout: false, paid_at: "2026-12-31T21:00:00Z", can_revoke: true }] };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/marks") ? detail : url.endsWith("/products") ? { available: true, products: [] } : VIEW }));
+  apiMock.post.mockResolvedValueOnce({ data: after }).mockResolvedValueOnce({ data: { ...after, paid_cents: 700, overpaid_cents: 0,
+    payments: [{ id: "p2", cents: -1300, payout: true, paid_at: "2026-12-31T22:00:00Z", can_revoke: true }, ...after.payments] } });
+  render(<EventTallyPanel eventId="e1" />);
+  fireEvent.click(await screen.findByTestId("tally-admin-open-user:u1"));
+  const amount = await screen.findByTestId("tally-admin-cash-amount-user:u1");
+  const take = screen.getByTestId("tally-admin-cash-in-user:u1");
+  expect(take).toBeDisabled();
+  fireEvent.click(screen.getByTestId("tally-admin-cash-open-user:u1"));
+  expect(amount).toHaveValue("7,00");
+  expect(screen.getByTestId("tally-admin-cash-hint-user:u1")).toHaveTextContent("alles bezahlt");
+  fireEvent.change(amount, { target: { value: "5" } });
+  expect(screen.getByTestId("tally-admin-cash-hint-user:u1")).toHaveTextContent("noch 2,00 € offen");
+  fireEvent.click(screen.getByTestId("tally-admin-cash-2000-user:u1"));
+  expect(screen.getByTestId("tally-admin-cash-hint-user:u1")).toHaveTextContent("13,00 € Guthaben");
+  fireEvent.click(take);
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/guests/user%3Au1/payments", { direction: "in", cents: 2000, tap_id: expect.any(String) }));
+  fireEvent.click(await screen.findByTestId("tally-admin-cash-out-user:u1"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenLastCalledWith("/admin/events/e1/tally/guests/user%3Au1/payments", { direction: "out", cents: 1300, tap_id: expect.any(String) }));
+  expect(await screen.findByTestId("tally-admin-payment-p2")).toHaveTextContent("13,00 € Guthaben ausgezahlt");
+  expect(screen.queryByTestId("tally-admin-cash-out-user:u1")).toBeNull();
+});
+
+test("Jemand ohne Anmeldung: hinzufügen, gleicher Name fragt nach, danach ist die Person gleich offen", async () => {
+  respond();
+  const added = { ...VIEW, guest_key: "door:r9", guests: [...VIEW.guests, { ...VIEW.guests[0], key: "door:r9", kind: "door", name: "Toni", count: 0, total_cents: 0, pay_status: "none" }] };
+  apiMock.post.mockResolvedValue({ data: added });
+  render(<EventTallyPanel eventId="e1" />);
+  fireEvent.change(await screen.findByTestId("tally-admin-guest-name"), { target: { value: "paula" } });
+  confirmMock.mockResolvedValueOnce(false);
+  fireEvent.click(screen.getByTestId("tally-admin-guest-add"));
+  await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+  expect(apiMock.post).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByTestId("tally-admin-guest-name"), { target: { value: " Toni " } });
+  fireEvent.click(screen.getByTestId("tally-admin-guest-add"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/events/e1/tally/guests", { name: "Toni" }));
+  await waitFor(() => expect(screen.getByTestId("tally-admin-open-door:r9")).toHaveAttribute("aria-expanded", "true"));
+});
+
+test("Finanzen allein nimmt Geld ein, trägt aber niemanden ein; die Kassa nennt das Guthaben", async () => {
+  respond({ view: { ...VIEW, can_manage: false, totals: { ...VIEW.totals, credit_cents: 1300, credit_guests: 1, cash_cents: 2000 } } });
+  render(<EventTallyPanel eventId="e1" />);
+  expect(await screen.findByTestId("tally-admin-credit")).toHaveTextContent("20,00 €, davon 13,00 € Guthaben von 1 Person");
+  expect(screen.queryByTestId("tally-admin-guest-new")).toBeNull();
+});

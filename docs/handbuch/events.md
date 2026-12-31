@@ -760,7 +760,8 @@ Liste aus, Striche und Zahlungen bleiben gespeichert.
 
 - **Turnierleitung:** alles – einschalten, Getränke, Terminals, Korrekturen, abschließen.
 - **Finanzen (Kassier):** unter **Admin → Finanzen → Strichlisten** (`/admin/strichlisten`) alle Events mit Strichliste und ihre
-  Summen; je Event ansehen, **bezahlt** abhaken und CSV. Getränke, Terminals und Korrekturen bleiben bei der Turnierleitung.
+  Summen; je Event ansehen, kassieren, Guthaben auszahlen und CSV. Getränke, Terminals, Korrekturen und Personen ohne Anmeldung
+  bleiben bei der Turnierleitung.
   Nur Finanzen sieht die **Statistik** (unten).
 
 **Getränke:**
@@ -894,12 +895,25 @@ Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Stri
 - Kommt danach noch ein Strich dazu, steht die Person wieder auf **Offen**, mit dem Rest. Das nächste Abhaken bucht nur den Rest als
   weitere Zahlung (**bezahlt 9,00 € in 2 Zahlungen**).
 - **Haken weg** storniert nur die **letzte** Zahlung. Frühere Teilzahlungen bleiben bezahlt.
-- Unter **Striche** stehen bei der Person alle **Zahlungen**, neueste zuerst: Betrag, wann, wer. **Stornieren** nimmt eine bestimmte
+- **Freier Betrag:** Unter **Kasse** bei der Person **Bar bekommen €** eintragen oder **Offen**, **10 €**, **20 €**,
+  **50 €** antippen, dann **Einnehmen**. Das geht jederzeit, auch mitten am Abend und vor dem ersten Getränk. Eingetragen wird, was
+  in der Kassa bleibt, also ohne Wechselgeld. Vor dem Buchen steht da, was danach offen oder Guthaben ist.
+- **Guthaben:** Zahlt jemand mehr, als offen ist, steht der Rest als **Guthaben** bei der Person, auch bei ihr am Handy. Die
+  nächsten Striche zehren es auf; reicht es nicht mehr, steht sie wieder auf **Offen**.
+- **Guthaben auszahlen:** Am Ende bei der Person antippen und das Geld zurückgeben. Mehr als das Guthaben geht nicht. Wurde etwas
+  ausgezahlt, lässt sich die Zahlung davor erst stornieren, wenn die Auszahlung storniert ist.
+- Ist Guthaben da, steht oben, wie viel aus der Strichliste **in der Kassa** liegen muss und wie viel davon Guthaben ist.
+- Unter **Kasse** stehen bei der Person alle **Zahlungen**, neueste zuerst: Betrag, wann, wer. **Stornieren** nimmt eine bestimmte
   Zahlung zurück, ein Grund ist freiwillig. Stornierte Zahlungen bleiben durchgestrichen stehen, mit wer, wann und Grund.
 - Wer abgesagt hat, aber Striche hat, steht weiter in der Liste (**nicht mehr angemeldet**).
 - Zurückgenommene Striche stehen je Person als Zahl daneben (**2 zurückgenommen**).
 
-**Striche einsehen und korrigieren:** **Striche** bei einer Person klappt alle ihre Striche auf: Getränk, Preis, wann, über welchen Weg
+**Jemand kommt ohne Anmeldung dazu:** Über der Liste den Namen eintragen und **Person hinzufügen** tippen. Die Person hat sofort eine
+eigene Liste und nach höchstens 30 Sekunden eine Kachel am Terminal, wo sie selbst bucht. Sie zählt beim Event als anwesend und belegt
+einen Platz – ist das Event voll, zuerst **Max. Teilnehmer** erhöhen. Es ist derselbe Eintrag wie **Person an der Tür** in der
+Event-Leitung. Am eigenen Handy buchen nur Angemeldete mit Konto.
+
+**Striche einsehen und korrigieren:** **Kasse** bei einer Person klappt alle ihre Striche auf: Getränk, Preis, wann, über welchen Weg
 (Handy, Terminal mit Name, Verwaltung) und wer zurückgenommen hat. **Zurücknehmen** und **Nachtragen** gehen für jeden Strich.
 Zurückgenommene Striche bleiben durchgestrichen stehen.
 
@@ -913,7 +927,8 @@ Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – f
 - **Wer:** nur die Kasse (Bereich Finanzen), unten in der Strichliste unter **Barverkauf in Dolibarr**.
 - **Wann:** erst nach **Liste abschließen**. Vorher alles kassieren und abhaken.
 - **Was:** nur das Abgehakte. Wer ganz bezahlt hat, steht je Getränk und Preis auf dem Beleg, Teilzahlungen stehen zusammen in
-  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg.
+  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg. Übriges Guthaben
+  auch nicht: Es ist kein Verkauf. Ein Hinweis nennt den Betrag, damit die Kassa stimmt – auszahlen oder in Dolibarr gesondert eintragen.
 - **Buchen:** Kassakonto wählen (nur Konten der Art **Kasse**) → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
   **Barverkauf Getränke** (legt die Website beim ersten Mal an), bar bezahlt auf das gewählte Konto. Belegdatum ist der letzte
   Tag des Events. Den Steuersatz übernimmt jede Zeile vom Produkt in Dolibarr, eigene Einträge gehen ohne Steuer.
@@ -1164,9 +1179,9 @@ nur Wichtiges zulässt, bekommt sie trotzdem. Die Mail hat eine eigene Vorlage �
 | Name fehlt am Terminal | Die Person steht auf der Warteliste, ist abgemeldet oder ihr Konto ist gelöscht | Nachrücken lassen; an der Tür Eingetragene stehen mit „an der Tür“ da |
 | „Dieser Terminal-Zugang gilt nicht (mehr)“ | Link widerrufen oder falsch kopiert | Neuen Terminal-Link anlegen und am Tablet öffnen |
 | „Die Strichliste öffnet …“ bzw. „… ist am Handy und am Terminal zu“ | Außerhalb des Zeitfensters (zwei Stunden vor Beginn bis zwölf Stunden nach dem Ende) | Gewollt; Korrekturen in der Verwaltung gehen immer |
-| Am Handy fehlt **Zurücknehmen** bei einem Strich | Der Strich kam vom Terminal oder von der Verwaltung | Gewollt; die Verwaltung korrigiert unter **Striche** |
+| Am Handy fehlt **Zurücknehmen** bei einem Strich | Der Strich kam vom Terminal oder von der Verwaltung | Gewollt; die Verwaltung korrigiert unter **Kasse** |
 | Kassier sieht die Strichliste nicht in der Event-Maske | Die Event-Maske braucht den Bereich Turniere | **Admin → Finanzen → Strichlisten** öffnen |
-| „Am Terminal geht Zurücknehmen nur gleich nach dem Tippen“ | Mehr als zwei Minuten her, oder der Strich kam von einem anderen Tablet | Am Handy (eigene Handy-Striche) oder in der Verwaltung unter **Striche** zurücknehmen |
+| „Am Terminal geht Zurücknehmen nur gleich nach dem Tippen“ | Mehr als zwei Minuten her, oder der Strich kam von einem anderen Tablet | Am Handy (eigene Handy-Striche) oder in der Verwaltung unter **Kasse** zurücknehmen |
 | „Die Strichliste ist abgeschlossen“ | Die Liste ist zu | Korrektur in der Verwaltung mit Grund, oder **Wieder öffnen** |
 | „… hat Striche oder Zahlungen – so ein Event lässt sich nicht löschen“ | Striche (auch zurückgenommene) und „bezahlt“ sind Geld mit Nachweis | Event absagen bzw. **Archiviert** setzen |
 | Stempel **Ausverkauft** am Terminal, aber es ist noch etwas da | Dolibarr kennt den Nachschub noch nicht | Ware in Dolibarr ins gewählte Lager einbuchen, dann **Bestand neu lesen**; bis dahin trägt die Verwaltung nach |

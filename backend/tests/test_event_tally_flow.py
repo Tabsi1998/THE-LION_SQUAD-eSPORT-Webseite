@@ -789,7 +789,7 @@ async def test_admin_sees_marks_with_protocol_and_exports_csv_with_official_date
     response = await flow.get(f"/api/admin/events/{event['id']}/tally/export")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/csv")
     lines = response.text.lstrip("﻿").splitlines()
-    assert lines[0] == "Name;Art;Angemeldet;Striche;Summe €;Bezahlt €;Offen €;Stand;Abgehakt am;Abgehakt von"
+    assert lines[0] == "Name;Art;Angemeldet;Striche;Summe €;Bezahlt €;Offen €;Guthaben €;Stand;Abgehakt am;Abgehakt von"
     assert "paula;Angemeldet;ja;2;5,50;0,00;5,50;Offen;;" in lines
     assert not any("@" in line for line in lines), "keine Mail-Adressen"
     marks = (await flow.get(f"/api/admin/events/{event['id']}/tally/export", params={"view": "marks"})).text.lstrip("﻿").splitlines()
