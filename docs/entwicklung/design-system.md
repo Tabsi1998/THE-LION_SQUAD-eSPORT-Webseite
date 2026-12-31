@@ -87,9 +87,11 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
 - **App** (`mobile/src/navigation/transitions.ts`): Unterseiten gleiten von rechts herein, Zurück läuft dieselbe Bahn
   rückwärts (nativer Stapel, auch die Wischgeste). Tabs gleiten kurz (`shift`). Mit „Bewegung reduzieren“ blendet
   eine Unterseite kurz über, Tabs wechseln sofort.
-- **Offen – geteilte Elemente in der App:** Reanimated 4 hat sie nur als Versuch hinter einem Schalter beim Bauen
-  (`ENABLE_SHARED_ELEMENT_TRANSITIONS`), dafür braucht es einen neuen nativen Build. Das kommt mit einem eigenen
-  Issue samt Geräteabnahme; bis dahin gleitet die Unterseite als Ganzes.
+- **Keine geteilten Elemente in der App:** Reanimated 4.5 hat sie nur als Versuch hinter einem Schalter beim Bauen
+  (`ENABLE_SHARED_ELEMENT_TRANSITIONS`). Im Emulator (Android, Dezember 2026) flog mit Schalter, Grenzen je Screen
+  (`SharedTransitionBoundary`) und Vorschau im Profil nichts – nicht einmal ein einfacher Kasten –, und der Schalter tauscht
+  für die ganze App die Layout-Animationen aus; es kamen spürbar weniger Bilder durch. Deshalb gleitet die Unterseite als
+  Ganzes. Neu versuchen, wenn Reanimated die Funktion ohne Versuchs-Schalter anbietet.
 
 ## Laden ohne Springen (#1679)
 

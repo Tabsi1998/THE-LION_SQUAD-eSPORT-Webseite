@@ -160,7 +160,7 @@ test.describe("Seitenwechsel mit der Übergangs-Funktion des Browsers", () => {
   });
 
   // Spielerbild → Profilbild (#1678). Das Profil kommt 150 ms nach dem Wechsel vom Server - so wartet der Übergang
-  // wirklich auf das Ziel. Start auf dem Profil (Code geladen), über die Navigation zur Liste, dann aufs Bild.
+  // wirklich auf das Ziel. Start auf dem Profil (Code geladen), innerhalb der Seite zur Liste, dann aufs Bild.
   test("Spielerbild → Profilbild: das angeklickte Bild wird zum Profilbild", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Die Übergangs-Funktion wird hier in Chromium geprüft");
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -180,7 +180,9 @@ test.describe("Seitenwechsel mit der Übergangs-Funktion des Browsers", () => {
     });
     await page.goto("/u/NeonFalke");
     await expect(page.locator("[data-vt-morph='player-neonfalke']")).toBeVisible();
-    await page.goto("/players");
+    // Zur Liste innerhalb der Seite, nicht mit neuem Laden: sonst lädt der Dev-Server den Code des Profils beim Klick
+    // neu und braucht dafür länger, als der Übergang auf das Ziel wartet.
+    await page.evaluate(() => { window.history.pushState({}, "", "/players"); window.dispatchEvent(new PopStateEvent("popstate")); });
     const tile = page.locator("a[href='/u/NeonFalke'] [data-vt-morph='player-neonfalke']");
     await expect(tile).toBeVisible();
     await tile.click();
