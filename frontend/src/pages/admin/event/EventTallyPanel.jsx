@@ -396,7 +396,8 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
       toast.success(success);
       done = true;
     } catch (err) {
-      if (err?.response) forgetTaps(taps.current, slot);
+      // Nur eine klare Absage (4xx) gibt die Kennung frei. Bei Störung kann die Zahlung schon gebucht sein.
+      if (err?.response?.status >= 400 && err.response.status < 500) forgetTaps(taps.current, slot);
       toast.error(tallyError(err, "Das hat nicht geklappt."));
     }
     setBusy(false);

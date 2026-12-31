@@ -343,7 +343,8 @@ test("Kassieren: freier Betrag wird Guthaben, der Rest lässt sich auszahlen", a
 });
 
 test("Jemand ohne Anmeldung: hinzufügen, gleicher Name fragt nach, danach ist die Person gleich offen", async () => {
-  respond();
+  const blank = { key: "door:r9", name: "Toni", marks: [], payments: [], count: 0, total_cents: 0, paid_cents: 0, balance_cents: 0, overpaid_cents: 0, pay_status: "none" };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/marks") ? blank : url.endsWith("/products") ? { available: true, products: [] } : VIEW }));
   const added = { ...VIEW, guest_key: "door:r9", guests: [...VIEW.guests, { ...VIEW.guests[0], key: "door:r9", kind: "door", name: "Toni", count: 0, total_cents: 0, pay_status: "none" }] };
   apiMock.post.mockResolvedValue({ data: added });
   render(<EventTallyPanel eventId="e1" />);
@@ -363,4 +364,20 @@ test("Finanzen allein nimmt Geld ein, trägt aber niemanden ein; die Kassa nennt
   render(<EventTallyPanel eventId="e1" />);
   expect(await screen.findByTestId("tally-admin-credit")).toHaveTextContent("20,00 €, davon 13,00 € Guthaben von 1 Person");
   expect(screen.queryByTestId("tally-admin-guest-new")).toBeNull();
+});
+
+test("Störung beim Einnehmen: der zweite Versuch trägt dieselbe Kennung, damit nichts doppelt gebucht wird", async () => {
+  const detail = { key: "user:u1", name: "Paula", marks: [], payments: [], count: 2, total_cents: 700, paid_cents: 0, balance_cents: 700, overpaid_cents: 0, pay_status: "open" };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/marks") ? detail : url.endsWith("/products") ? { available: true, products: [] } : VIEW }));
+  apiMock.post.mockRejectedValue({ response: { status: 502, data: {} } });
+  render(<EventTallyPanel eventId="e1" />);
+  fireEvent.click(await screen.findByTestId("tally-admin-open-user:u1"));
+  fireEvent.change(await screen.findByTestId("tally-admin-cash-amount-user:u1"), { target: { value: "20" } });
+  const take = screen.getByTestId("tally-admin-cash-in-user:u1");
+  fireEvent.click(take);
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(take).toBeEnabled());
+  fireEvent.click(take);
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
+  expect(apiMock.post.mock.calls[1][1].tap_id).toBe(apiMock.post.mock.calls[0][1].tap_id);
 });

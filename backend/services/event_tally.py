@@ -1025,6 +1025,9 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
                                                   "paid_cents": target, "total_cents": total})
             else:
                 last = next((entry for entry in reversed(entries) if not entry.get("revoked_at")), None)
+                if last and is_payout(last):
+                    # Das Geld ist schon draußen: der Haken darf die Auszahlung nicht still zurückholen.
+                    raise TallyError(409, "Zuletzt wurde Guthaben ausgezahlt – bitte die passende Zeile unter „Kasse“ stornieren.")
                 if last:
                     _require_covered(already - int(last.get("cents") or 0))
                     last.update({"revoked_at": now, "revoked_by": me["id"], "revoke_reason": ""})

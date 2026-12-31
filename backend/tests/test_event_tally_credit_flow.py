@@ -104,6 +104,12 @@ async def test_unticking_never_takes_away_money_that_was_paid_out(flow):
     await book(flow, kassier, event, key, "in", 1000)
     flow.act_as(kassier)
     base = f"/api/admin/events/{event['id']}/tally/guests/{key}"
+    await book(flow, kassier, event, key, "out", 2200)
+    held = await flow.put(f"{base}/paid", json={"paid": False})
+    assert held.status_code == 409 and "ausgezahlt" in held.json()["detail"], "der Haken holt keine Auszahlung zurück"
+    payout = (await flow.get(f"{base}/marks")).json()["payments"][0]
+    assert payout["payout"] and not payout["revoked_at"]
+    assert (await flow.post(f"{base}/payments/{payout['id']}/revoke", json={})).status_code == 200
     assert (await flow.post(f"{base}/payments/{a['id']}/revoke", json={})).status_code == 200
     refused = await flow.put(f"{base}/paid", json={"paid": False})
     assert refused.status_code == 409, "sonst stünden -8 € da"
