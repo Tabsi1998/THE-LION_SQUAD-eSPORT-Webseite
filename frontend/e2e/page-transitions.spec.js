@@ -182,7 +182,7 @@ test.describe("Seitenwechsel mit der Übergangs-Funktion des Browsers", () => {
     await expect(page.locator("[data-vt-morph='player-neonfalke']")).toBeVisible();
     // Zur Liste innerhalb der Seite, nicht mit neuem Laden: sonst lädt der Dev-Server den Code des Profils beim Klick
     // neu und braucht dafür länger, als der Übergang auf das Ziel wartet.
-    await page.evaluate(() => { window.history.pushState({}, "", "/players"); window.dispatchEvent(new PopStateEvent("popstate")); });
+    await page.evaluate(() => { window.history.pushState({}, "", "/players"); window.dispatchEvent(new window.PopStateEvent("popstate")); });
     const tile = page.locator("a[href='/u/NeonFalke'] [data-vt-morph='player-neonfalke']");
     await expect(tile).toBeVisible();
     await tile.click();
