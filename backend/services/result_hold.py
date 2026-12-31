@@ -486,6 +486,13 @@ async def _revert_published(db, match: dict, *, actor_id: str, hold_id: str | No
         "held": False, "report_id": meta.get("report_id"), "cleared_matches": cleared, **removed,
     })
     await _tell_players_undone(db, match, meta.get("report_id"))
+    # Löwen-Rang (#1669): ohne Ergebnis kein gespieltes Spiel - Spiel- und Sieg-XP gehen zurück, mit ihnen die Extra-XP
+    # einer Wochen-Aufgabe, die dadurch nicht mehr erfüllt ist.
+    try:
+        from services.match_xp import revoke_match_xp
+        await revoke_match_xp(db, match["id"])
+    except Exception as exc:  # noqa: BLE001 - XP halten kein Rückgängig auf
+        logger.warning("[xp] Spiel-XP nicht zurückgenommen type=%s", type(exc).__name__)
     # Gruppenphase (#1778): Ist die Gruppe damit wieder offen, warten ihre Plätze im Baum wieder.
     from services.group_knockout import advance_after_write as groups_advance_after_write
     await groups_advance_after_write(db, match.get("tournament_id"), actor_id=actor_id)

@@ -9,7 +9,7 @@ Was die Website über sich selbst festhält, wo es steht und wann sie sich melde
 | System → Betrieb & Logs → **Fehler** | Gruppen unbehandelter Serverfehler, Antworten mit Status 5xx und Fehler aus Website und App (#1657) – mit Quelle, Anzahl, erstem und letztem Auftreten, Version und oberster Code-Stelle, nie mit Meldungstext; Filter nach Stand, Quelle und Text (auch die Kennung von der Fehlerseite); darüber die Erreichbarkeit von Website, API und Datenbank; „Als gelöst markieren“ direkt in der Zeile, mehrere ankreuzen und „Ausgewählte als gelöst“ (#2447) | `ops_errors`, 30 Tage (einstellbar) |
 | System → Betrieb & Logs → **Tempo** | Anfragen über der Schwelle (Route, Dauer); Datei-Uploads mit Kennzeichen „Upload“ am Ende, sie zählen nicht als langsam (#2447) | `ops_slow_requests` |
 | System → Betrieb & Logs → **Vitals** | Ladezeiten aus dem Browser je Route (LCP, INP, CLS, TTFB), anonym | `ops_vitals` |
-| System → Betrieb & Logs → **Checks** | Auto-Checks alle fünf Minuten: Datenbank, Speicher, Mail-Warteschlange, Twitch, Dolibarr, Fehlergruppen, Besucher-Adresse, eindeutige Indizes, Datei-Nacharbeit, Bild-Erkennung (Tesseract und zweiter Leser, #2018), Shop (Stufe, Notschalter, Printful-Schlüssel, Fehler des letzten Verbindungstests, #1706); darunter die Dateien, deren Löschung scheiterte, mit „Erneut versuchen“. „Jetzt neu prüfen“ läuft sofort, höchstens dreimal je Minute und Person (#2447) | `ops_check_runs`, `ops_check_episodes`, `pending_file_cleanups` |
+| System → Betrieb & Logs → **Checks** | Auto-Checks alle fünf Minuten: Datenbank, Speicher, Mail-Warteschlange, Twitch, Dolibarr, Fehlergruppen, Besucher-Adresse, eindeutige Indizes, Datei-Nacharbeit, Bild-Erkennung (Tesseract und zweiter Leser, #2018), Shop (Stufe, Notschalter, Printful-Schlüssel, Fehler des letzten Verbindungstests, #1706), Shop-Bestellungen (hängend, offene Freigaben, Sperre nach Wiederherstellung), Printful-Meldungen (letzter Webhook, letzter Abgleich) und Mockup-Warteschlange (#1730, [SHOP.md](SHOP.md#betrieb-und-wiederherstellung-1730)); darunter die Dateien, deren Löschung scheiterte, mit „Erneut versuchen“. „Jetzt neu prüfen“ läuft sofort, höchstens dreimal je Minute und Person (#2447) | `ops_check_runs`, `ops_check_episodes`, `pending_file_cleanups` |
 | System → Betrieb & Logs → **Alarme** | Wer bei welchem Ereignis eine Meldung bekommt, Sperrfrist, Testalarm, Aufbewahrung, letzte Alarme | `settings/ops_alerts`, `ops_alert_log` |
 | System → Betrieb & Logs → **Überblick** | Je Quelle Zähler und „X auffällig“ (nur Offenes), darunter die offenen Probleme zum Quittieren – siehe [Quittieren](#quittieren-und-von-selbst-erledigt-2447) | Sammelsicht |
 | System → Betrieb & Logs → **Ereignisse** | Alle Quellen in einer Liste: Serverfehler, Auto-Checks, Alarme, App-Logs, E-Mail-Versand, Mail-Warteschlange, Adminaktionen, Uploads, Dolibarr-Abgleich, Discord-Bot – Filter nach Quelle, Schwere, Zeitraum, Text; „Als CSV“; „Nur offene“ und „Quittierte zeigen“ (#2447). Auto-Checks stehen je **Zustand** darin, nicht je Lauf: ein Eintrag je Wechsel von Ampel oder betroffenen Prüfungen, mit „seit … · 92× geprüft · zuletzt …“ (#2080). Beim ersten Start nach diesem Update trägt der Server die gespeicherten Läufe der letzten 7 Tage einmal nach (Merker `settings/ops_check_episodes_backfill`, zugleich Sperre: bleibt er nach einem Abbruch länger als 10 Minuten auf „running“, übernimmt ihn der nächste Start; Rückweg: `ops_check_episodes` leeren und den Merker löschen) | `GET /api/admin/ops/events` |
@@ -430,6 +430,26 @@ Zuschauer sehen damit Änderungen aus jedem Prozess, und `Last-Event-ID` lässt 
   Zuschauer aus. Scheitert der Start, steht `[change-bus] Start fehlgeschlagen` im Protokoll und der Strom gilt je Prozess.
 - `/admin/system-status` zeigt unter `change_bus`, ob er läuft. `CHANGE_EVENT_BUS=0` schaltet ihn ab (Notbremse).
 
+## Discord über Prozesse (#1803)
+
+Der Discord-Bot ist nur im Leader verbunden. Kommt eine Anfrage mit Discord-Anteil in einem anderen Prozess an
+(Direktnachricht, Kanal- und Rollenlisten im Admin, Testnachricht, Ticket-Raum, „Bot neu starten“, Bot-Status), legt
+dieser Prozess den Aufruf als Auftrag in die Sammlung `discord_bot_calls` (`services/discord_relay.py`). Der Leader holt
+ihn ab, führt ihn mit seiner Verbindung aus und schreibt die Antwort zurück.
+
+- Holt kein Leader den Auftrag binnen 3 Sekunden ab (etwa beim Leader-Wechsel), nimmt der Prozess ihn zurück und meldet
+  wie bisher „Bot offline“; im Protokoll `[discord-relay] Kein Leader holt ab`.
+- Ist er abgeholt, wartet der Prozess bis zu 25 Sekunden (Rollenabgleich 120, Befehle 90) auf die Antwort; sonst
+  „Bot offline“ und `[discord-relay] Keine Antwort vom Leader`. **Achtung:** Die Nachricht kann dann trotzdem
+  rausgegangen sein – vor einem erneuten Versuch im Discord-Kanal nachsehen, sonst steht sie doppelt da.
+- Rangwechsel, Prestige oder Trennen in einem Prozess ohne Bot stoßen den Rollenabgleich ebenfalls beim Leader an.
+- Offene Aufträge, die älter als 30 Sekunden sind, führt der Leader nicht mehr aus (der fragende Prozess hat längst
+  aufgegeben). Erledigte und liegengebliebene löscht MongoDB nach zehn Minuten (TTL-Index), es ist nichts einzurichten.
+- Vormerkungen für Einbettungen und Brackets aus anderen Prozessen landen in `discord_refresh_marks`; der Minuten-Job
+  im Leader holt sie vor jedem Lauf ab.
+- Mit einem Prozess (Standard) oder ohne Wahl (`DISABLE_SCHEDULER=true`) ändert sich nichts. `DISCORD_RELAY=0` schaltet
+  die Weiterleitung ab (Notbremse) - dann bekommen Anfragen an anderen Prozessen wieder „Bot offline“.
+
 
 ## Mehrere Worker-Prozesse (#1803)
 
@@ -442,13 +462,13 @@ ausgelasteten Prozesses (sonst startet er ihn neu und alle seine SSE-Zuschauer r
 
 **Umschalten ist ein Betriebsschritt, kein Standard.** Vor dem ersten Einsatz in Produktion:
 
-1. Offene Punkte aus [Mehrere Worker](entwicklung/mehrere-worker.md) („Bricht“) lesen: Discord-Aufrufe aus Anfragen
-   (Direktnachrichten, Admin-Routen des Bots) erreichen nur den Prozess mit dem Bot. Ohne Lösung bleibt es bei 1 Prozess,
-   wenn der Bot im Betrieb gebraucht wird.
+1. [Mehrere Worker](entwicklung/mehrere-worker.md) lesen: was je Prozess gilt (Zwischenspeicher, Grenzen). Discord-Aufrufe
+   aus Anfragen gehen über den Leader ([Discord über Prozesse](#discord-über-prozesse-1803)).
 2. Backup, dann `BACKEND_WORKERS=2` in `.env`, `docker compose up -d tls-backend`.
 3. Prüfen: Protokoll zeigt zwei `Started server process`, **genau eine** Zeile `[leader] Dieser Prozess führt die
    Einzelläufer aus`; `/api/health/ready` ist 200; `/admin/system-status` zeigt `scheduler.leader` je nach antwortendem
-   Prozess wechselnd `true`/`false`; Live-Ansicht (Turnierbaum) in zwei Browsern aktualisiert sich.
+   Prozess wechselnd `true`/`false`; Live-Ansicht (Turnierbaum) in zwei Browsern aktualisiert sich; der Bot-Status im
+   Admin zeigt bei jedem Neuladen „verbunden“ (die Antwort kommt vom Leader).
 4. Zurück: `BACKEND_WORKERS=1` und neu starten - keine Datenänderung nötig.
 
 Speicher: Jeder Prozess hält die eigenen Zwischenspeicher, Bild- und Passwort-Pools; die
@@ -634,7 +654,9 @@ curl -I -A "Googlebot" "https://lionsquad.at/u/beispiel"
 
 Öffentliche Events und Turniere tragen strukturierte Daten nach schema.org (`Event` bzw. `SportsEvent`, #1688):
 Zeiten mit Wiener Zone, `EventCancelled` bei Absage, die Anmeldung als `Offer`, solange sie offen ist oder noch
-öffnet. Nicht öffentliche Einträge bekommen keine. Prüfen lässt sich das mit dem
+öffnet. Fast-Lap-Challenges tragen dieselben Angaben als Online-`SportsEvent`. Nicht öffentliche Einträge bekommen
+keine. Die Teilen-Vorschau nennt bei eigenen Bildern (Standardbild, Uploads) Breite und Höhe
+(`og:image:width`/`height`), damit Messenger schon beim ersten Teilen die große Karte zeigen. Prüfen lässt sich das mit dem
 [Test für Rich-Suchergebnisse](https://search.google.com/test/rich-results) (öffentliche Adresse, nur lesend)
 oder lokal mit `curl -A "Googlebot" http://127.0.0.1:3000/events/<slug>`.
 
@@ -825,6 +847,42 @@ gesperrt. In `google_wallet_passes` steht je Konto nur, dass es einen Pass gibt.
 Protokoll (`[google_wallet]`); der nächste Lauf versucht es wieder. Im Staging- und Abnahme-Stand (`OUTBOUND_DISABLED`)
 bleibt Google Wallet aus. Der Schlüssel steht nur in der Server-Umgebung.
 
+## Apple Wallet (#3243)
+
+Dieselbe Karte gibt es als Pass in Apple Wallet – ohne Zusatzkosten über das Apple-Developer-Konto des Vereins. Ohne
+Einrichtung fehlt nur der Knopf „Zu Apple Wallet hinzufügen“ auf der Karte im Web (nur auf iPhone, iPad und Mac) (eine iOS-App gibt es noch nicht, #2647).
+
+Im Pass stehen dieselben Daten wie bei Google: Verein, Name, Nummer, Art, „Gültig bis“ und hinten der Link zum Prüfcode.
+Kein Foto, keine E-Mail, kein Barcode. Bilder (Löwe als Symbol und Logo, Vereinsbanner als Streifen) liegen fertig
+unter `backend/assets/apple_wallet/`, daneben das öffentliche Apple-WWDR-Zwischenzertifikat G4 (gültig bis 10.12.2030).
+
+**Stufe 1 ist statisch:** Der Pass hat keinen Update-Dienst. Am Konto speichert der Server nur eine zufällige
+Seriennummer (`apple_wallet_serial`), damit ein neu geladener Pass den alten ersetzt. Die Kennung des Kontos steht nicht
+im Pass. Beim Löschen des Kontos wird die Seriennummer entfernt. Jeder Klick baut den Pass frisch und signiert ihn. Nach Austritt, Sperre oder Deaktivierung gibt die Website keinen mehr heraus. Ist in Dolibarr ein
+Austritt eingetragen, trägt der Pass diesen Tag als Ablaufdatum und erscheint danach in Wallet als abgelaufen. „Bezahlt bis“
+lässt den Pass nicht ablaufen – ein fälliger Beitrag ist kein Austritt, wie bei Google Wallet. **Grenze von Stufe 1:** Ein
+schon gespeicherter Pass ohne Austrittstag bleibt nach Austritt oder Sperre im Wallet (er trägt keinen Prüfcode, gilt also
+nicht als Nachweis); zurückziehen kann ihn erst der Update-Dienst (Stufe 2). Eine Änderung auf dem Gerät kommt erst, wenn
+das Mitglied den Pass neu hinzufügt.
+
+1. Im [Apple-Developer-Portal](https://developer.apple.com/account/resources/identifiers/list/passTypeId) unter
+   „Identifiers“ eine **Pass Type ID** anlegen, z. B. `pass.at.lionsquad.mitgliedskarte`. Die **Team ID** steht unter
+   „Membership details“.
+2. Auf dem Server Schlüssel und Zertifikatsanfrage erzeugen (der Schlüssel bleibt dort):
+   `openssl req -new -newkey rsa:2048 -nodes -keyout pass.key -out pass.csr -subj "/CN=Mitgliedskarte"`.
+3. Im Portal bei der Pass Type ID „Create Certificate“, `pass.csr` hochladen und `pass.cer` herunterladen.
+4. Zertifikat umwandeln und mit dem Schlüssel zusammenlegen:
+   `openssl x509 -inform der -in pass.cer -out pass.pem && cat pass.pem pass.key > pass-bundle.pem`.
+5. In die `.env`: `APPLE_WALLET_PASS_TYPE_ID=<Pass Type ID>`, `APPLE_WALLET_TEAM_ID=<Team ID>` und
+   `APPLE_WALLET_CERTIFICATE=$(base64 -w0 pass-bundle.pem)`. Danach `pass.key`, `pass.csr`, `pass.cer`, `pass.pem` und
+   `pass-bundle.pem` vom Server löschen (eine Kopie gehört in den Passwort-Tresor des Vereins).
+6. `docker compose up -d backend`; auf der Karte steht jetzt der Knopf. Am iPhone in Safari antippen – Wallet zeigt den Pass.
+
+Der Server prüft (einmal je Wert, die Laufzeit bei jedem Abruf), ob Zertifikat und Schlüssel zusammengehören, ob das Zertifikat zur Pass Type ID
+passt, von Apple-WWDR G4 ausgestellt und noch gültig ist und ob der Schlüssel RSA oder EC ist. Sonst bleibt der Knopf weg und
+im Protokoll steht einmal der Grund (`[apple_wallet]`). **Das Pass-Zertifikat läuft nach einem Jahr ab** – rechtzeitig mit Schritt 2–5 erneuern
+(Kalendereintrag). Im Staging- und Abnahme-Stand (`OUTBOUND_DISABLED`) bleibt Apple Wallet aus.
+
 ## Ausfallseite bei Cloudflare (#3019)
 
 Ist die Website nicht erreichbar (Antwort 502/503/504/52x oder keine Antwort binnen 10 Sekunden auf die Antwortköpfe – etwa bei Wartung oder
@@ -976,7 +1034,8 @@ bleiben grün. Ablauf, Schalter und wie man eine Pause von Hand beendet: [`BACKU
 1. Auswirkungen begrenzen: betroffene Integration oder Konto sperren.
 2. Zeitpunkte, Logs und betroffene Daten sichern – Logs nie öffentlich teilen.
 3. Zugangsdaten rotieren, Sitzungen widerrufen.
-4. Aus dem Backup nur nach bestandenem Restore-Check wiederherstellen ([`BACKUP_RESTORE.md`](../BACKUP_RESTORE.md)).
+4. Aus dem Backup nur nach bestandenem Restore-Check wiederherstellen ([`BACKUP_RESTORE.md`](../BACKUP_RESTORE.md)). Danach bestätigt der Shop
+   nichts bei Printful, bis der Abgleich gelaufen ist ([SHOP.md](SHOP.md#betrieb-und-wiederherstellung-1730)).
 5. Datenschutz einbeziehen, gesetzliche Meldefristen prüfen.
 6. Ursache, Maßnahmen und Nachkontrolle intern festhalten.
 

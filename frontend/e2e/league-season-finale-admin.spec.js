@@ -4,7 +4,8 @@ const { test, expect } = require("@playwright/test");
 // Saisonfinale am TV (#1641) und Liga im Discord (#1642) in der Verwaltung der Season, Server nachgestellt: der Kasten „Saisonfinale am
 // TV“ im Reiter „Abschluss“ (Weiter aus einem veralteten Fenster: 409, der Stand wird neu geladen) und der Kasten „Discord“ im Reiter
 // „Termine“ (Kanal nur aus den freigegebenen Kanälen je Zweck, Nr. 234; Hinweise zu unklaren und aufgegebenen Meldungen, je Hinweis
-// „Noch einmal senden“ nach der Bestätigung, Nr. 239). Bei 390 und
+// „Noch einmal senden“ nach der Bestätigung, Nr. 239), darunter „Matchräume im Discord“ (#1672: Einschalten verlangt eine Kategorie,
+// Speichern schickt die Werte, Zähler und letzter Grund des Scheiterns). Bei 390 und
 // 1440 px ohne seitliches Scrollen. Mit E2E_SCREENS_DIR legt der Test die Bilder ab. Nur erfundene Namen, kein Discord.
 
 const json = (body, status = 200) => (route) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -75,6 +76,18 @@ async function mockServer(page, { tv = TV, discord = DISCORD } = {}) {
     const body = route.request().postDataJSON();
     state.releases.push(body);
     return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ...discord, problems: discord.problems.filter((row) => row.key !== body.key) }) });
+  });
+  state.rooms = [];
+  const rooms = { settings: { enabled: false, category_id: "", lead_role_id: "", lead_hours: 72, keep_hours: 24 },
+    defaults: { enabled: false, category_id: "", lead_role_id: "", lead_hours: 72, keep_hours: 24 },
+    counts: { open: 2, archived: 5, deleted: 9, failed: 1, given_up: 0 }, problem: "Der Discord-Bot ist nicht verbunden." };
+  await page.route("**/api/admin/leagues/seasons/s1/discord/match-rooms", async (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      state.rooms.push(body);
+      rooms.settings = { ...body };
+    }
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(rooms) });
   });
   return state;
 }
@@ -185,6 +198,25 @@ test.describe("Liga: Saisonfinale am TV und Discord in der Verwaltung", () => {
       await noSideScroll(page);
       await box.scrollIntoViewIfNeeded();
       await shot(box, `admin-discord-ohne-freigabe-${width}`);
+    });
+
+    test(`Termine bei ${width} px: Matchräume mit Kategorie einschalten`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const state = await mockServer(page);
+      await page.goto("/admin/leagues/seasons/s1#matchraeume");
+      await expect(page.getByTestId("season-tab-termine")).toHaveAttribute("aria-selected", "true");
+      const box = page.getByTestId("match-rooms");
+      await expect(box.getByTestId("match-rooms-counts")).toHaveText("Offen 2 · archiviert 5 · gelöscht 9 · gescheitert 1");
+      await expect(box.getByTestId("match-rooms-problem")).toContainText("nicht verbunden");
+      await box.getByTestId("match-rooms-enabled").check();
+      await expect(box.getByTestId("match-rooms-category-missing")).toBeVisible();
+      await box.getByTestId("match-rooms-category").fill("100000000000000077");
+      await expect(box.getByTestId("match-rooms-category-missing")).toHaveCount(0);
+      await noSideScroll(page);
+      await box.scrollIntoViewIfNeeded();
+      await shot(box, `admin-matchraeume-${width}`);
+      await box.getByTestId("match-rooms-save").click();
+      await expect.poll(() => state.rooms).toEqual([{ enabled: true, category_id: "100000000000000077", lead_role_id: "", lead_hours: 72, keep_hours: 24 }]);
     });
   }
 });

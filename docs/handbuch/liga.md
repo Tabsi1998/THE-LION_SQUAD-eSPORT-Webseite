@@ -1085,6 +1085,30 @@ Spieltag-Zusammenfassung, vor jeder Liga N der Saisonende-Meldung und vor der Zi
 
 <img src="../assets/liga/liga-season-discord-pc.png" alt="Kasten Discord im Reiter Termine: Kanal Events und Turniere · Liga › #liga-ergebnisse, darunter Meldungen, die du prüfen solltest; beim Saisonende ist das Häkchen Ich habe im Kanal nachgesehen, die Meldung fehlt gesetzt, daneben Freigeben und Abbrechen, beim Spieltag 9 der Knopf Noch einmal senden" width="820">
 
+### 2.7h Matchräume im Discord
+
+Unter dem Kasten Discord steht im Reiter **Termine** der Kasten **Matchräume im Discord** (Zuständigkeit „Season konfigurieren“)
+mit eigenem **Matchräume speichern**. Ist er an, bekommt jedes Spiel aller Staffeln der Season einen privaten Raum im
+Vereins-Discord: einen Textkanal und einen Sprachkanal für beide Teams und die Leitung. **Ohne Einstellung ist alles aus.**
+
+- **Kategorie (Discord-ID):** Dort entstehen die Räume. In Discord: Rechtsklick auf die Kategorie → ID kopieren. Der Bot braucht
+  dort „Kanäle verwalten“ und „Berechtigungen verwalten“. Eine Kategorie fasst 50 Kanäle, also höchstens 25 Räume gleichzeitig.
+- **Rolle der Leitung:** leer heißt die Bot-Rolle „Turnierleitung“. Gibt es weder die eingetragene Rolle noch „Turnierleitung“ auf
+  dem Server, entsteht **kein** Raum – der Kasten nennt dann den Grund.
+- **Vorlauf** (Vorgabe 72 Stunden): so lange vor dem Termin entsteht der Raum. Ein Spiel ohne Termin bekommt keinen Raum, ein
+  laufendes oder strittiges schon.
+- **Archiv aufbewahren** (Vorgabe 24 Stunden): Nach dem Ergebnis (gewertet, kampflos, abgesagt) verschwindet der Sprachkanal, der
+  Textkanal ist nur noch lesbar und heißt „archiv-…“. Nach dieser Zeit wird er gelöscht.
+- **Nur mit verknüpftem Konto:** In beiden Teams muss mindestens ein Spieler sein Discord-Konto verknüpft haben, sonst gibt es für
+  das Spiel keinen Raum – gespielt wird dann wie bisher über die Website. Hinein kommt nur, wer verknüpft und auf dem Server ist.
+  Wer sich erst später verknüpft oder neu ins Team kommt, kommt binnen 5 Minuten hinein, solange das Spiel offen ist.
+- **Im Raum** steht eine kurze Nachricht mit dem Termin und zwei Knöpfen: **Matchseite und Map-Veto** und **Ergebnis melden**.
+- Unten im Kasten steht, wie viele Räume offen, archiviert, gelöscht oder gescheitert sind, und warum zuletzt einer scheiterte.
+  Gescheiterte Räume versucht der Job (alle 5 Minuten) höchstens dreimal im Abstand von 30 Minuten. Hast du den Grund behoben,
+  speichere den Kasten einmal – dann versucht der Bot es für alle gescheiterten Spiele neu.
+
+Technik und Rechte im Discord: [Discord-Handbuch 4.14](discord.md#414-matchräume-je-spiel).
+
 ### 2.8 Sichtbarkeit
 
 | Einstellung | Ligaseite und Menüpunkt „Liga“ | Staffel-Turnier |
@@ -1563,6 +1587,9 @@ Bestätigungs- und Nachtragsfristen ruhen in der Sperrzeit, das Einspruchsfenste
   statt eines Termins – dann legt ihr ihn fest.
 - **Startseite:** Offene Vorschläge der Gegenseite stehen bei Captain und Vertreter unter **Zu tun** (App: **Offene Aktionen**) als
   „Terminvorschlag beantworten“ – auf der Website und in der App.
+- **App → Meine Ligen:** Auf der Startseite der App steht **Mein nächstes Spiel** mit dem Weg zu **Meine Ligen**. Dort hat jede
+  laufende Staffel der eigenen Co-Teams eine Karte: Abzeichen, Platz und Zone, nächstes Spiel und – für Captain, Vertreter bzw. die
+  Teamleitung – die offenen Aufgaben (Termin, Ergebnis, Map-Veto, Ready-Check, Aufstellung). Antippen öffnet das Spiel.
 
 **Mit Terminregeln (2.7a):**
 

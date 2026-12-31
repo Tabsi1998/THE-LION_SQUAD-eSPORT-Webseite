@@ -7,6 +7,7 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { toast } from "sonner";
 import { Inbox, MailOpen, Trash2, ArrowLeft, AlertCircle, ShieldCheck, Search, Send } from "lucide-react";
 import { formatWhen } from "@/lib/datetime";
+import { handlingTime } from "@/lib/contactTiming";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 import { wordFor } from "@/lib/adminWords";
 import { TicketBox, TicketSettings } from "./ContactTickets";
@@ -265,6 +266,7 @@ export default function AdminContactPage() {
             <h1 className="tls-type-title mb-3 break-words">{active.subject}</h1>
             <div className="tls-type-small text-white/60 mb-4 break-words">
               <strong>{active.name}</strong> &lt;<a href={`mailto:${active.email}`} className="text-brand hover:underline">{active.email}</a>&gt; · {formatWhen(active.created_at)}
+              {handlingTime(active) && <span data-testid="contact-handling-time"> · {handlingTime(active)}</span>}
             </div>
             <div className="border-t border-white/10 pt-4">
               <pre className="whitespace-pre-wrap break-words tls-type-body text-white/85 font-sans leading-relaxed">{active.message}</pre>

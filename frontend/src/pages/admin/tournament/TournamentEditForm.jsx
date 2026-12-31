@@ -110,6 +110,7 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
     site_banner_enabled: !!source.site_banner_enabled,
     discord_skip: !!source.discord_skip,
     auto_start_enabled: !!source.auto_start_enabled,
+    station_self_checkin: !!source.station_self_checkin,
     event_mode: source.event_mode || "online",
     result_entry_mode: source.result_entry_mode || "",
     schedule_mode: source.schedule_mode || "",
@@ -175,6 +176,7 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
     site_banner_enabled: !!tournament.site_banner_enabled,
     discord_skip: !!tournament.discord_skip,
     auto_start_enabled: !!tournament.auto_start_enabled,
+    station_self_checkin: !!tournament.station_self_checkin,
     event_mode: tournament.event_mode || "online",
     result_entry_mode: tournament.result_entry_mode || "",
     schedule_mode: tournament.schedule_mode || "",
@@ -400,6 +402,8 @@ export function TournamentEditForm({ tournament, stages = [], onSaved, onRebuild
             <AutoBannerStats kind="tournament" refId={tournament.id} />
             {/* Vor Ort startet die Turnierleitung selbst (#2111, W4): der Schalter steht dort nur noch, solange er an ist. */}
             {(f.event_mode !== "local" || f.auto_start_enabled) && <CheckField label="Start-/Endzeit darf Turnier automatisch live/beendet schalten" hint={f.event_mode === "local" ? "Vor Ort startet die Turnierleitung selbst – besser ausschalten." : undefined} checked={f.auto_start_enabled} onChange={(v)=>set("auto_start_enabled",v)} testId="tr-edit-auto-start" />}
+            {/* Selbst-Check-in an der Station per QR (#1654): nur vor Ort, Standard aus - ohne ihn ruft und startet die Leitung wie bisher. */}
+            {(f.event_mode === "local" || f.station_self_checkin) && <CheckField label="Selbst-Check-in an der Station per QR" hint="Spieler scannen den QR-Code an der aufgerufenen Station und gelten als angetreten. Sind alle da, startet das Spiel von selbst – sonst bleibt es beim Aufruf mit Frist." checked={f.station_self_checkin} onChange={(v)=>set("station_self_checkin",v)} testId="tr-edit-station-checkin" />}
             <CheckField label="Vereinsmitglieder von der Selbstanmeldung ausschließen, z.B. wenn wir das Turnier für externe Teilnehmer veranstalten" checked={f.block_club_member_registration} onChange={(v)=>set("block_club_member_registration",v)} accent={ROLE_COLORS.honor} />
             {/* Turnier nur mit Event-Anmeldung (#875): nur sinnvoll, wenn das Turnier zu einem Event gehört. */}
             {f.event_id && <CheckField label="Anmeldung nur mit Event-Anmeldung – wer nicht beim Event angemeldet ist, kann sich nicht anmelden (Teams: so viele Spieler wie die Teamgröße)" checked={f.requires_event_registration} onChange={(v)=>set("requires_event_registration",v)} accent="#23AAE1" testId="tr-edit-event-gate" />}

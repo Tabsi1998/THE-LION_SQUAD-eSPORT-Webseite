@@ -11,15 +11,16 @@ import { Body, Muted } from "./Text";
 // „Discord verknüpfen“ in Mein Bereich (#2240) - wie im Web: nur solange das Konto kein Discord verknüpft hat und die Website
 // Discord anbietet; das sagt der Server (`/me/discord-link-hint`). Verknüpft wird auf der Website (lib/platformLinks.ts);
 // zurück in der App fragt die Karte neu und ist dann weg. Ausblenden merkt der Server für 30 Tage, in Web und App gleich.
+// Eben verknüpft, kommt statt der Karte einmal die Bestätigung (`confirm`), was jetzt im Discord passiert.
 export function DiscordLinkHint() {
-  const [show, setShow] = useState(false);
+  const [mode, setMode] = useState<"" | "hint" | "confirm">("");
   const run = useRef(0);
   const linking = useRef(false);
 
   const load = useCallback(() => {
     const nr = ++run.current;
-    api.get<{ show?: boolean }>("/me/discord-link-hint")
-      .then(({ data }) => { if (nr === run.current) setShow(Boolean(data?.show)); })
+    api.get<{ show?: boolean; confirm?: boolean }>("/me/discord-link-hint")
+      .then(({ data }) => { if (nr === run.current) setMode(data?.confirm ? "confirm" : data?.show ? "hint" : ""); })
       .catch(() => {});
   }, []);
 
@@ -33,7 +34,7 @@ export function DiscordLinkHint() {
     return () => subscription?.remove?.();
   }, [load]);
 
-  if (!show) return null;
+  if (!mode) return null;
 
   const link = () => {
     linking.current = true;
@@ -41,10 +42,28 @@ export function DiscordLinkHint() {
   };
   const dismiss = () => {
     run.current += 1;
-    setShow(false);
+    setMode("");
     // Geht das Merken schief, steht die Karte beim nächsten Besuch eben noch einmal da.
     api.post("/me/discord-link-hint/close").catch(() => {});
   };
+
+  if (mode === "confirm") {
+    return (
+      <View style={[styles.card, styles.confirm]} testID="discord-link-confirm">
+        <View style={styles.head}>
+          <Ionicons name="checkmark-circle" size={22} color={colors.success} />
+          <Body style={styles.title} accessibilityRole="header">Discord ist verknüpft</Body>
+        </View>
+        <Muted>
+          Vergibt der Server Rang-Rollen, bekommst du deine in den nächsten Minuten. Ab jetzt zählen deine Nachrichten für Erfolge und XP, und
+          zu Turnieren und Events meldest du dich direkt im Discord an.
+        </Muted>
+        <View style={styles.actions}>
+          <Button compact variant="quiet" label="Ausblenden" onPress={dismiss} testID="discord-link-confirm-close" />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.card} testID="discord-link-hint">
@@ -74,6 +93,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
   },
+  confirm: { borderColor: "rgba(31,208,142,0.4)" },
   head: { alignItems: "center", flexDirection: "row", gap: 10 },
   title: { flex: 1, fontWeight: "900" },
 });

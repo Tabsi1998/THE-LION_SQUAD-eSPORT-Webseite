@@ -14,6 +14,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from services.asgi_layers import BodyRewrite, OnResponseStart, RequestGate
+from services.procedure_response_guard import ProcedureGuard
 from contextlib import asynccontextmanager
 
 from database import get_db, init_indexes, close_client
@@ -30,6 +32,7 @@ from routes.team_admin_routes import router as team_admin_router
 from routes.team_day_routes import router as team_day_router
 from routes.feedback_routes import router as feedback_router, admin_router as feedback_admin_router
 from routes.helper_call_routes import router as helper_call_router
+from routes.practice_routes import router as practice_router
 from routes.share_routes import router as share_router
 from routes.year_review_routes import admin_router as year_review_admin_router, router as year_review_router
 from routes.profile_record_routes import router as profile_record_router
@@ -65,6 +68,7 @@ from routes.league_checkin_routes import admin_router as league_checkin_admin_ro
 from routes.league_protest_routes import admin_router as league_protest_admin_router, router as league_protest_router
 from routes.league_reminder_routes import admin_router as league_reminder_admin_router
 from routes.league_finale_routes import admin_router as league_finale_admin_router
+from routes.match_room_routes import router as match_room_router
 from routes.league_veto_routes import admin_router as league_veto_admin_router, router as league_veto_router
 from routes.league_incident_routes import router as league_incident_router
 from routes.league_platform_routes import admin_router as league_platform_admin_router
@@ -180,8 +184,10 @@ from routes.sponsor_report_routes import router as sponsor_report_router
 from routes.news_report_routes import router as news_report_router
 from routes.sponsor_reach_routes import router as sponsor_reach_router
 from routes.club_stats_routes import router as club_stats_router
+from routes.mediadaten_routes import public_router as mediadaten_public_router
 from routes.mediadaten_routes import router as mediadaten_router
 from routes.club_year_routes import router as club_year_router, public_router as club_year_public_router
+from routes.board_dashboard_routes import router as board_dashboard_router
 from routes.search_routes import router as search_router
 from routes.settings_routes import settings_router
 from routes.season_routes import season_router
@@ -190,6 +196,7 @@ from routes.dsgvo_routes import dsgvo_router
 from routes.export_routes import pdf_router
 from routes.print_routes import print_router
 from routes.audit_routes import audit_router
+from routes.weekly_task_routes import router as weekly_task_router
 from services.image_variants import resolve_variant as resolve_image_variant
 from services import maintenance, ops_monitor, route_prefilter, share_image_cache, svg_logo
 from services.change_events import (
@@ -281,9 +288,21 @@ async def _start_singletons() -> None:
         await discord_bot.start_if_enabled()
     except Exception as exc:
         logger.warning(f"[discord-bot] failed to start: {exc}")
+    try:
+        # Discord-Aufrufe der anderen Prozesse (#1803 Teil 4): nur der Leader hat die Verbindung und beantwortet sie.
+        from services import discord_relay
+        from services.discord_bot import bot as discord_bot
+        await discord_relay.start_server(get_db, lambda: discord_bot)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[discord-relay] Start fehlgeschlagen type=%s", type(exc).__name__)
 
 
 async def _stop_singletons() -> None:
+    try:
+        from services import discord_relay
+        await discord_relay.stop_server()
+    except Exception:
+        logger.warning("[shutdown] Discord-Weiterleitung nicht sauber gestoppt", exc_info=True)
     try:
         from services.discord_bot import bot as discord_bot
         await discord_bot.stop()
@@ -499,6 +518,7 @@ app.include_router(team_day_router)
 app.include_router(feedback_router)
 app.include_router(feedback_admin_router)
 app.include_router(helper_call_router)
+app.include_router(practice_router)
 app.include_router(share_router)
 app.include_router(year_review_router)
 app.include_router(year_review_admin_router)
@@ -546,6 +566,7 @@ app.include_router(league_checkin_admin_router)  # Check-in-Regeln je Season (do
 app.include_router(league_checkin_router)  # Check-in und Start am Spiel (#1652)
 app.include_router(league_reminder_admin_router)  # Erinnerungen je Season (docs/LIGA.md, E.5, #1647)
 app.include_router(league_finale_admin_router)  # Saisonfinale am TV und Liga im Discord je Season (#1641, #1642)
+app.include_router(match_room_router)  # Matchräume im Discord je Liga- und Online-Spiel (#1672)
 app.include_router(league_protest_admin_router)  # Proteste je Season: Einstellungen und Eingang (docs/LIGA.md, E.2, #1619)
 app.include_router(league_protest_router)  # Beanstandung, Protest, Einspruch und MOSS-Datei am Spiel (#1619, #2297)
 app.include_router(league_veto_admin_router)  # Veto-Vorlage je Season (docs/LIGA.md, D.3, #1618)
@@ -679,11 +700,14 @@ app.include_router(news_report_router)
 app.include_router(sponsor_reach_router)  # Klicks auf Sponsor-Logos zählen (#1955)
 app.include_router(club_stats_router)  # Statistik-Übersicht der Verwaltung (#3090)
 app.include_router(mediadaten_router)  # Mediadaten-Blatt (#1956)
+app.include_router(mediadaten_public_router)  # Mediadaten-Blatt: öffentlicher Link mit Ablaufdatum
 app.include_router(club_year_router)  # Vereinsjahr in Zahlen für die Generalversammlung (#1959)
+app.include_router(board_dashboard_router)  # Vorstands-Dashboard und Jahresbericht (#1694)
 app.include_router(club_year_public_router)
 app.include_router(search_router)
 app.include_router(penalty_router)
 app.include_router(penalty_admin_router)
+app.include_router(weekly_task_router)
 
 # Static uploads: only public media files are served directly. Documents are
 # streamed through visibility-aware /api/documents/{id}/download.
@@ -765,8 +789,9 @@ async def legacy_public_upload(filename: str, request: Request, w: int | None = 
 
 
 
-@app.middleware("http")
-async def csrf_protection(request, call_next):
+# Die Schichten unten sind reine ASGI-Middlewares (#1804, services/asgi_layers.py) - vorher je eine BaseHTTPMiddleware
+# per ``@app.middleware("http")``, mit eigener Task-Gruppe je Anfrage. Reihenfolge unverändert: zuletzt angemeldet = außen.
+def csrf_protection(request):
     rejection = csrf_rejection_detail(
         request,
         trusted_browser_origins,
@@ -774,102 +799,103 @@ async def csrf_protection(request, call_next):
     )
     if rejection:
         return JSONResponse(status_code=403, content={"detail": rejection})
-    return await call_next(request)
+    return None
+
+
+app.add_middleware(RequestGate, check=csrf_protection)
 
 
 # Security headers middleware
-@app.middleware("http")
-async def security_headers(request, call_next):
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+async def security_headers(request, status_code: int, headers):
+    headers["X-Content-Type-Options"] = "nosniff"
+    headers["X-Frame-Options"] = "SAMEORIGIN"
     # Strengere Regel einer Route bleibt stehen: Adressen mit Schlüssel im Pfad (Kalender-Link #1189, Druckdateien
     # #1708) sagen „no-referrer“, sonst ginge der Schlüssel als Referer weiter.
-    if "referrer-policy" not in response.headers:
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if "referrer-policy" not in headers:
+        headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.url.scheme == "https":
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     # Sticker-Bilder des Startpakets ändern sich nie und stehen in jedem Chat
     # dutzendfach - die dürfen im Browser und in der App zwischengespeichert werden. Die Jahreszeiten-
     # Abfrage (#632) setzt ihre Cache-Regel selbst: eine Minute öffentlich, Vorschau ohne Cache. „Discord jetzt“ (#854)
     # steht im Footer jeder Seite und ist für alle gleich (nur Zahlen) - eine Minute öffentlich.
     if request.url.path.startswith("/api/") and not request.url.path.startswith(("/api/stickers/files/", "/api/seasonal/", "/api/home/discord")):
         # Eine Karte, die die Route selbst „private, no-store“ nennt (geheimer Erfolg, #2743), bleibt privat - unten.
-        if response.status_code == 200 and share_image_cache.is_public_share_image(request.url.path) \
-                and response.headers.get("Cache-Control") != "private, no-store":
+        if status_code == 200 and share_image_cache.is_public_share_image(request.url.path) \
+                and headers.get("Cache-Control") != "private, no-store":
             # Teilen-Bilder (#1412): öffentlich und für alle gleich - fünf Minuten zwischenspeicherbar. Genau diese
             # Pfade und nur bei Erfolg; alles andere bleibt no-store, auch das private Bild des Jahresrückblicks.
-            response.headers["Cache-Control"] = share_image_cache.CACHE_CONTROL
-        elif request.url.path.startswith("/api/calendar") and response.headers.get("Cache-Control"):
+            headers["Cache-Control"] = share_image_cache.CACHE_CONTROL
+        elif request.url.path.startswith("/api/calendar") and headers.get("Cache-Control"):
             # Kalender (#1190, Codex-Prüfung #1460): die Route entscheidet selbst - öffentliche Liste, Feed und Dateien
             # kurz zwischenspeicherbar, alles Persönliche „private, no-store“. Ohne eigene Regel (Fehler) gilt no-store.
             pass
-        elif request.url.path == "/api/mobile/app-version" and response.status_code == 200 and response.headers.get("Cache-Control"):
+        elif request.url.path == "/api/mobile/app-version" and status_code == 200 and headers.get("Cache-Control"):
             # Update-Prüfung der App (#1002): ohne Anmeldung und für alle gleich - die Route erlaubt fünf Minuten
             # öffentlich. Fehler und 429 bleiben no-store.
             pass
-        elif response.headers.get("Cache-Control") == "private, no-store" or is_private_friends_path(request.url.path):
+        elif headers.get("Cache-Control") == "private, no-store" or is_private_friends_path(request.url.path):
             # Persönliche Antworten (Rückblick mit „Du warst dabei“, Freunde beim Event, #1187/#1188) sagen zusätzlich
             # „private“ - strenger als das bloße no-store, deshalb bleibt es stehen. Die Freunde-Pfade bekommen es immer,
             # auch bei einer Absage vor dem Handler (401 ohne Konto, Codex-Prüfung #1500).
-            response.headers["Cache-Control"] = "private, no-store"
-            response.headers["Pragma"] = "no-cache"
-            response.headers["Expires"] = "0"
+            headers["Cache-Control"] = "private, no-store"
+            headers["Pragma"] = "no-cache"
+            headers["Expires"] = "0"
         else:
-            response.headers["Cache-Control"] = "no-store"
-            response.headers["Pragma"] = "no-cache"
-            response.headers["Expires"] = "0"
-    return response
+            headers["Cache-Control"] = "no-store"
+            headers["Pragma"] = "no-cache"
+            headers["Expires"] = "0"
 
 
-@app.middleware("http")
-async def raster_logos_for_apps(request, call_next):
+app.add_middleware(OnResponseStart, hook=security_headers)
+
+
+class RasterLogosForApps(BodyRewrite):
     """Logos als SVG (#1952): Die App kann noch kein SVG. Nur sie (``svg_logo.client_is_app``) und nur bei GET bekommt
     in JSON-Antworten die PNG-Fassung eines hochgeladenen SVG; Antworten auf Änderungen und alle anderen Abrufer
     bekommen die gespeicherte Adresse. Die PNG-Fassung liegt immer neben dem SVG (``<name>.png``)."""
-    response = await call_next(request)
-    path = request.url.path
-    if (request.method != "GET" or not path.startswith("/api/") or path.startswith("/api/static/")
-            or not svg_logo.client_is_app(request.headers)
-            or not response.headers.get("content-type", "").startswith("application/json")):
-        return response
-    body = b"".join([chunk async for chunk in response.body_iterator])
-    changed = svg_logo.raster_urls_in_bytes(body)
-    rebuilt = Response(content=changed, status_code=response.status_code, background=response.background)
-    rebuilt.raw_headers = [(key, value) for key, value in response.raw_headers if key.lower() != b"content-length"]
-    rebuilt.headers["content-length"] = str(len(changed))
-    return rebuilt
+
+    def wants(self, request) -> bool:
+        path = request.url.path
+        return (request.method == "GET" and path.startswith("/api/") and not path.startswith("/api/static/")
+                and svg_logo.client_is_app(request.headers))
+
+    def wants_response(self, request, headers) -> bool:
+        return headers.get("content-type", "").startswith("application/json")
+
+    async def rewrite(self, request, body: bytes) -> bytes:
+        return svg_logo.raster_urls_in_bytes(body)
 
 
-@app.middleware("http")
-async def api_change_notifications(request, call_next):
-    response = await call_next(request)
+app.add_middleware(RasterLogosForApps)
+
+
+async def api_change_notifications(request, status_code: int, _headers=None):
+    """Meldet eine erfolgreiche Änderung, bevor die Antwort hinausgeht (``OnResponseStart``)."""
     if (
         request.method.upper() in UNSAFE_METHODS
         and request.url.path.startswith("/api/")
-        and response.status_code < 400
+        and status_code < 400
     ):
         # Die Meldung nennt das Turnier (#1801) - nachgeschlagen meist aus dem Zwischenspeicher in change_events.
-        await publish_api_change(request.method, request.url.path, response.status_code)
+        await publish_api_change(request.method, request.url.path, status_code)
         # Live-Einbettungen (#569): Events, Turniere und Saisons ändern „Nächste Events“ und die Rangliste.
         path = request.url.path
         if path.startswith(("/api/events", "/api/tournaments", "/api/admin/events", "/api/admin/tournaments", "/api/f1")):
             discord_embeds.request_refresh("events")
         if path.startswith(("/api/seasons", "/api/tournaments", "/api/f1", "/api/matches")):
             discord_embeds.request_refresh("ranking")
-    return response
+
+
+app.add_middleware(OnResponseStart, hook=api_change_notifications)
 
 
 # Betriebssicht (#233): unbehandelte Ausnahmen und 5xx-Antworten werden zu
 # Fehlergruppen, Anfragen über der Schwelle zu Einträgen unter "Tempo". Die
 # Liga-Verfahren (#1619, E.2, Nr. 133/137): Jede JSON-Antwort der API läuft durch den Wächter - Spiele darin tragen ihre Verfahren
 # nur für die nicht befangene Leitung ungekürzt. Gilt für jede Route, auch für künftige (services/procedure_response_guard.py).
-@app.middleware("http")
-async def procedure_guard(request, call_next):
-    from services.procedure_response_guard import guard_response
-
-    return await guard_response(request, call_next)
+app.add_middleware(ProcedureGuard)
 
 
 # Zuletzt angemeldet, also ganz außen: sieht jede Ausnahme der inneren Schichten. Reine ASGI-Middleware (#2446) - sie

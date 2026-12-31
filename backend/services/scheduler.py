@@ -367,6 +367,18 @@ async def _safe_duty_reminders_soon():
         _log_task_failure("duty_reminders_soon", exc)
 
 
+async def _safe_event_day_before():
+    """Events (#1676): am Vortag an alle Angemeldeten - Beginn, Packliste je Spiel, Anfahrt und Parken; je Anmeldung einmal."""
+    try:
+        from database import get_db
+        from services.event_day_before import send_day_before
+        res = await send_day_before(get_db())
+        if res.get("sent"):
+            logger.info(f"[scheduler] event_day_before {res}")
+    except Exception as exc:
+        _log_task_failure("event_day_before", exc)
+
+
 async def _safe_year_review_notices():
     """Jahresrückblick (#1195): im Zeitraum einmal je Person und Jahr „Dein Jahr ist da“ - nur mit Aktivität."""
     try:
@@ -509,12 +521,23 @@ async def _safe_billing_orders():
         _log_task_failure("billing_orders", exc)
 
 
+async def _pull_discord_marks(db) -> None:
+    """Vormerkungen anderer Prozesse (#1803, services/discord_marks.py) vor dem Lauf übernehmen."""
+    from services import discord_bracket_state, discord_embed_queue, discord_marks
+
+    try:
+        await discord_marks.pull(db, lambda kind: discord_embed_queue._dirty.add(kind), discord_bracket_state.merge_remote)
+    except Exception as exc:  # noqa: BLE001 - der volle Abgleich alle zehn Minuten holt es nach
+        logger.warning("[scheduler] discord_marks: Abholen fehlgeschlagen type=%s", type(exc).__name__)
+
+
 async def _safe_discord_embeds():
     """Live-Einbettungen (#569): geänderte Nachrichten bearbeiten - höchstens eine je Einbettung pro Minute."""
     try:
         from database import get_db
         from services.discord_bracket import sweep as sweep_brackets
         from services.discord_embeds import sweep
+        await _pull_discord_marks(get_db())
         res = await sweep(get_db())
         if res.get("edited") or res.get("posted") or res.get("errors"):
             logger.info(f"[scheduler] discord_embeds {res}")
@@ -963,6 +986,18 @@ async def _safe_league_discord():
         _log_task_failure("league_discord", exc)
 
 
+async def _safe_match_rooms():
+    """Matchräume im Discord (#1672): je Liga- oder Online-Spiel anlegen, nach dem Ergebnis archivieren, nach der Frist löschen."""
+    try:
+        from database import get_db
+        from services.match_rooms import sweep
+        result = await sweep(get_db())
+        if any(result.values()):
+            logger.info(f"[scheduler] match_rooms opened={result['opened']} joined={result['joined']} archived={result['archived']} deleted={result['deleted']}")
+    except Exception as exc:
+        _log_task_failure("match_rooms", exc)
+
+
 async def _safe_league_start_rights():
     """Startrechte der Liga (#1627, F.2a): Fristen für die Zusage, Nachrücken, Erinnerung - nur für Seasons mit der Einstellung."""
     try:
@@ -1183,16 +1218,28 @@ async def _safe_ops_retention():
         # Gamertag-Mockups der Kasse (#1710): ohne Bestellung nach 2 Tagen, bestellte mit den Druckdateien.
         from services.shop_buyer_mockups import purge as purge_buyer_mockups
         await purge_buyer_mockups(get_db())
-        # Reserveabgleich mit Printful (#1720): verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
+    except Exception as exc:
+        _log_task_failure("ops_retention", exc)
+    # Reserveabgleich mit Printful (#1720) in eigenem try: Nach einer Wiederherstellung hebt er die Sperre auf (#1730) -
+    # ein Fehler beim Aufräumen davor darf ihn nicht verhindern.
+    try:
+        from database import get_db
+        # Verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
         from services import printful_client, shop_config
         from services.shop_printful_webhooks import reconcile as reconcile_printful
         printful_key = await shop_config.printful_api_key(get_db())
         if printful_key:
-            reconciled = await reconcile_printful(get_db(), printful_client.PrintfulClient(printful_key))
-            if reconciled["changed"] or reconciled["failed"]:
+            # Nach einer Wiederherstellung (#1730) der vollständige Abgleich - ohne Fehler hebt er die Sperre auf.
+            from services import shop_operations, shop_restore
+            provider = printful_client.PrintfulClient(printful_key)
+            if await shop_operations.restore_pending(get_db()):
+                reconciled = await shop_restore.after_restore(get_db(), provider)
+            else:
+                reconciled = await reconcile_printful(get_db(), provider)
+            if reconciled["changed"] or reconciled["failed"] or reconciled.get("released"):
                 logger.info(f"[scheduler] printful_reconcile {reconciled}")
     except Exception as exc:
-        _log_task_failure("ops_retention", exc)
+        _log_task_failure("ops_retention_printful", exc)
     # Dienstplan (#2635, Stufe 2): Begründungen und Antworten zu Änderungswünschen 30 Tage nach dem Ende des Blocks - eine Frist aus
     # DATA_PROTECTION.md, darum unabhängig von den Schritten oben (Review #2635).
     try:
@@ -1699,6 +1746,9 @@ def start_scheduler() -> AsyncIOScheduler:
     # Liga im Discord (#1642): fertige Spieltage und das Saisonende melden - alle 15 Minuten, nie doppelt (league_discord_posts).
     sched.add_job(_single_replica("league_discord", _safe_league_discord, lease_seconds=300.0), IntervalTrigger(minutes=15),
                   id="league_discord", max_instances=1, coalesce=True)
+    # Matchräume im Discord (#1672): anlegen, archivieren, löschen - alle 5 Minuten, nie doppelt (discord_match_rooms).
+    sched.add_job(_single_replica("match_rooms", _safe_match_rooms, lease_seconds=240.0), IntervalTrigger(minutes=5),
+                  id="match_rooms", max_instances=1, coalesce=True)
     # Startrechte der Liga (#1627, F.2a): Fristen und Nachrücken - alle 15 Minuten, jede Season unter ihrer eigenen Sperre.
     sched.add_job(_single_replica("league_start_rights", _safe_league_start_rights, lease_seconds=300.0), IntervalTrigger(minutes=15),
                   id="league_start_rights", max_instances=1, coalesce=True)
@@ -1738,6 +1788,8 @@ def start_scheduler() -> AsyncIOScheduler:
                   CronTrigger(hour=17, minute=0, timezone="Europe/Vienna"), id="duty_reminders_day", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("duty_reminders_soon", _safe_duty_reminders_soon, lease_seconds=240.0), IntervalTrigger(minutes=5),
                   id="duty_reminders_soon", max_instances=1, coalesce=True)
+    sched.add_job(_single_replica("event_day_before", _safe_event_day_before, lease_seconds=900.0),
+                  CronTrigger(hour=17, minute=0, timezone="Europe/Vienna"), id="event_day_before", max_instances=1, coalesce=True)
     sched.add_job(_single_replica("year_review_notices", _safe_year_review_notices, lease_seconds=900.0), CronTrigger(hour=10, minute=15, timezone="Europe/Vienna"),
                   id="year_review_notices", max_instances=1, coalesce=True)
     # Jobs zu festen Uhrzeiten holen einen Lauf in der Schreibpause nach, statt ihn bis morgen auszulassen (#1009).

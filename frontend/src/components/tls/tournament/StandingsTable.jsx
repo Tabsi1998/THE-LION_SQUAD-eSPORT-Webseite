@@ -153,6 +153,7 @@ export function StandingsTable({ rows, kind = "league", changed, registerRow, ce
                 key={key}
                 ref={registerRow ? registerRow(key) : undefined}
                 data-testid={`standing-row-${row.registration_id}`}
+                data-standing-row={row.registration_id || undefined}
                 data-changed={isChanged ? "true" : undefined}
                 data-mine={row.is_mine ? "true" : undefined}
                 data-champion={championKey && key === championKey ? "true" : undefined}

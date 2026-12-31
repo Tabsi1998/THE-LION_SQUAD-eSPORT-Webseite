@@ -59,8 +59,8 @@ test("die Linie läuft - mit „Bewegung reduzieren“ steht sie still", () => {
   expect(css).toMatch(/\.tls-route-progress::before \{[^}]*animation: tls-route-progress/);
   const reduced = css.split("@media (prefers-reduced-motion: reduce)").slice(1).join("\n");
   expect(reduced).toMatch(/\.tls-route-progress::before[^{]*\{ animation: none !important; width: 100%/);
-  // Skelette schimmern statt zu pulsieren.
-  expect(css).toMatch(/\.tls-skeleton \{[^}]*animation: tls-skeleton-shimmer/);
+  // Skelette schimmern statt zu pulsieren - das Band wandert seit #1679 als ::after.
+  expect(css).toMatch(/\.tls-skeleton::after \{[^}]*animation: tls-skeleton-shimmer/);
 });
 
 test("Start-Löwe: nur in der installierten Website, einmal je Sitzung, weg sobald nichts mehr lädt", () => {

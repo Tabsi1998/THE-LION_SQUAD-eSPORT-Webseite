@@ -88,7 +88,7 @@ export function PasskeysCard({ style }: { style?: object }) {
         <View key={row.id} style={styles.row} testID={`passkey-${row.id}`}>
           <View style={styles.flex}>
             <Body style={styles.name}>{row.name}</Body>
-            <Muted>{row.last_used_at ? `Zuletzt benutzt am ${formatDate(row.last_used_at)}` : `Angelegt am ${formatDate(row.created_at)}`}</Muted>
+            <Muted>{row.last_used_at ? `Zuletzt benutzt am ${formatDate(row.last_used_at, { relative: false })}` : `Angelegt am ${formatDate(row.created_at, { relative: false })}`}</Muted>
           </View>
           <Pressable
             onPress={() => start({ kind: "remove", row })}

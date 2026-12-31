@@ -41,11 +41,12 @@ import logging
 from typing import Any
 
 from models import now_utc
+from services import shop_operations
 from services import shop_order_status as status_machine
 from services.log_safe import log_safe
 from services.printful_client import verify_webhook_signature
 from services.shop_common import SHIPMENT_PERSONAL, ShopConflict, ShopError, scrub_erased_shipments
-from services.shop_fulfillment import FulfillmentError, FulfillmentProvider, PrintfulOrderId
+from services.shop_fulfillment import FulfillmentError, FulfillmentPermanent, FulfillmentProvider, PrintfulOrderId
 from services.shop_order_events import append_event
 
 logger = logging.getLogger("tls-arena.shop-printful-webhooks")
@@ -276,12 +277,23 @@ async def handle(db, body: bytes, signature: str | None, secret_hex: str | None)
     payload = _parse(body)
     if payload is None:
         return {"result": "rejected", "reason": "malformed"}
+    await shop_operations.record_webhook(db, payload["type"])  # Betrieb → Checks (#1730): Printful stellt noch zu
     return await apply(db, payload)
 
 
-async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> dict:
-    """Reserveabgleich: offene Bestellungen mit Printful-Auftrag bei Printful abfragen und den Stand nachführen."""
+MISSING_AT_PRINTFUL = "Printful kennt den Auftrag nicht mehr – Stand und Zahlung prüfen."
+
+
+async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200, record: bool = True,
+                    missing_ok: bool = False) -> dict:
+    """Reserveabgleich: offene Bestellungen mit Printful-Auftrag bei Printful abfragen und den Stand nachführen.
+    ``record``: Zeit und Zähler für Betrieb → Checks merken (#1730); der Abgleich nach einer Wiederherstellung merkt
+    selbst. ``missing_ok`` (nur nach einer Wiederherstellung): ein Auftrag, den Printful nicht mehr kennt (etwa ein nach
+    dem Backup gelöschter Entwurf), wird markiert und als ``missing`` gezählt statt als Fehler - sonst fiele die Sperre
+    nie von selbst."""
     counts = {"checked": 0, "changed": 0, "skipped": 0, "failed": 0}
+    if missing_ok:
+        counts["missing"] = 0
     query = {"printful_order_id": {"$nin": [None, ""]}, "status": {"$nin": sorted(status_machine.CLOSED)}}
     # Am längsten nicht geprüfte zuerst (nie geprüfte vorne) - sonst kämen hinter ``limit`` hängenden nie andere dran.
     orders = await db.shop_orders.find(query, {"_id": 0}).sort([("printful_checked_at", 1), ("created_at", 1)]) \
@@ -292,6 +304,11 @@ async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> d
         try:
             remote = await provider.get_order(PrintfulOrderId(int(order["printful_order_id"])))
         except (FulfillmentError, TypeError, ValueError) as exc:
+            if missing_ok and isinstance(exc, FulfillmentPermanent) and exc.reason == "not_found":
+                counts["missing"] += 1
+                await _flag(db, order["id"], MISSING_AT_PRINTFUL, "reconcile",
+                            key=f"reconcile:not_found:{status_machine.version_of(order)}")
+                continue
             counts["failed"] += 1
             logger.warning("[printful-reconcile] lookup failed: order=%s error=%s", log_safe(order["id"]),
                            log_safe(type(exc).__name__))
@@ -308,4 +325,12 @@ async def reconcile(db, provider: FulfillmentProvider, *, limit: int = 200) -> d
             counts["skipped"] += 1
     if counts["checked"]:
         logger.info("[printful-reconcile] %s", counts)
+    if record:
+        await shop_operations.record_reconcile(db, counts)
     return counts
+
+
+# Öffentliche Namen für den Abgleich nach einer Wiederherstellung (``shop_restore``, #1730).
+flag = _flag
+steps = _steps
+transition = _transition

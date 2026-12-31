@@ -30,12 +30,15 @@ import { afterDashboard } from "../../notifications/pushPrompt";
 import { openSignIn, openTab } from "../../navigation/rootNavigation";
 import { FeedbackSheet } from "../../components/FeedbackSheet";
 import { YearReviewCard } from "../../components/YearReviewCard";
+import { MyNextMatchCard } from "../../components/league/MyNextMatchCard";
+import { WeeklyTasksCard } from "../../components/WeeklyTasksCard";
 import { useLiveRefresh } from "../../realtime/LiveChangesProvider";
 import type { AppStackParamList } from "../../navigation/types";
 import { colors, radius, typeScale } from "../../theme";
 import type { ClubEvent, DashboardAction, LiveStream, Match, MobileDashboardData, NewsPost, Tournament } from "../../types";
 import { Button } from "../../components/Button";
 import { noteOwnMatches } from "../../seasons/matchPause";
+import { gameLabel } from "../../lib/gamePlaque";
 
 // Was das Dashboard zeigt: eigene Matches, Turniere, Events, News, Streams und die Glocke.
 const DASHBOARD_LIVE_RESOURCES = ["tournaments", "matches", "events", "news", "streams", "notifications", "teams", "f1"];
@@ -88,6 +91,8 @@ export function DashboardScreen({ navigation, route }: Props) {
   const [invitation, setInvitation] = useState<{ open: boolean; note?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // Wochen-Aufgaben (#1669): laden bei jedem Nachladen der Startseite mit (Fokus, Live, Ziehen).
+  const [weeklyRound, setWeeklyRound] = useState(0);
   const [error, setError] = useState("");
   // Rückmeldung (#1196): „Wie war …?“ aus den offenen Aktionen oder aus der Meldung (Parameter `feedback`).
   const [feedbackTarget, setFeedbackTarget] = useState<string | null>(null);
@@ -116,6 +121,7 @@ export function DashboardScreen({ navigation, route }: Props) {
       const nextData = normalizeDashboard(response.data);
       nextData.me.matches = nextData.me.matches.filter((match: any) => OPEN_MATCH_STATUSES.has(String(match.status || "")));
       setData(nextData);
+      setWeeklyRound((round) => round + 1);
       // Turniertag (#1169): Läuft ein eigenes Spiel oder ist es aufgerufen, pausiert die Saison-Deko überall.
       noteOwnMatches(nextData.me.matches, "dashboard");
       if (!isGuest) {
@@ -246,6 +252,12 @@ export function DashboardScreen({ navigation, route }: Props) {
         <AdventHint onOpen={() => navigation.navigate("AdventCalendar")} />
         {/* Jahresrückblick (#1195): ab Mitte Dezember, nur mit Aktivität im Jahr. */}
         {!isGuest ? <YearReviewCard onOpen={() => navigation.navigate("YearReview")} /> : null}
+        {/* Mein nächstes Spiel (#1643): das nächste Liga-Spiel und die offenen Aufgaben - der Weg zu „Meine Ligen“. */}
+        {!isGuest ? (
+          <MyNextMatchCard onOpen={() => navigation.navigate("MyLeagues")} onOpenMatch={(id) => navigation.navigate("MatchDetail", { id })} />
+        ) : null}
+        {/* Wochen-Aufgaben (#1669): drei Aufgaben der Woche für Extra-XP im Löwen-Rang. */}
+        {!isGuest ? <WeeklyTasksCard reloadKey={weeklyRound} /> : null}
 
         {error ? <Muted style={styles.error}>{error}</Muted> : null}
 
@@ -446,7 +458,9 @@ function tournamentToTimeline(tournament: Tournament): TimelineItem {
     phaseState: tournament.public_phase?.state,
     phaseLabel: tournament.public_phase?.label,
     detail: tournament.game?.display_name || tournament.game?.name || tournament.game_name || tournament.event?.name || tournament.format_label,
-    bannerUrl: tournament.banner_url || tournament.game?.cover_url || tournament.game?.logo_url,
+    // Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe statt einer Kopie des Covers.
+    bannerUrl: tournament.banner_url,
+    game: tournament.game ? { ...tournament.game, display_name: gameLabel(tournament.game, tournament.game_name) } : null,
     targetId: tournament.slug || tournament.id,
     registrationStatus: tournament.my_registration?.status,
     eventId: tournament.event?.id || tournament.event_id || null,
@@ -513,6 +527,7 @@ function TimelineCard({ item, onPress, perch }: { item: TimelineItem; onPress: (
       kind={item.kind}
       title={item.title}
       image={item.bannerUrl}
+      game={item.game}
       date={item.date}
       label={item.phaseLabel}
       status={item.status}

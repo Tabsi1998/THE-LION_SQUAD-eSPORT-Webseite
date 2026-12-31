@@ -174,6 +174,10 @@ Aufstieg“** (Vorgabe aus); der Kanal ist das Ziel **„Aufstiege“**, ohne ei
   und herklickt, wird für denselben Rang höchstens einmal am Tag genannt.
 - Den Text stellt ihr unter „Gestaltung“ → „Spiel-Rang gewählt“ ein (`{name}`, `{spiel}`, `{rang}`, `{rang_emoji}`).
 - Fehlt das Rang-Emoji am Server, steht die Meldung ohne Emoji da.
+- **Im Profil:** Wer sein Discord-Konto verknüpft hat, sieht seine gewählten Spiel-Ränge auch im Profil auf der
+  Webseite – mit dem Rang-Emoji des Servers als Emblem. Sie stehen nur da, wo Discord im Profil sichtbar ist. Unter
+  Profil → Privatsphäre lässt sich **„Spiel-Ränge im Profil zeigen“** ausschalten. Wer die Verknüpfung trennt oder den
+  Server verlässt, hat dort keine Ränge mehr.
 
 ### 2.4 Kanäle anlegen und zuordnen
 
@@ -573,12 +577,17 @@ eigenen Raum.
 **Aus der Inbox:** Antworten gehen in den Raum statt per Mail; ist der Bot nicht erreichbar, geht wie
 bisher die Mail. Der Kasten „Ticket im Discord“ zeigt den Stand, führt in den Raum, schließt und öffnet
 wieder; ist der Raum nicht aufgegangen (fehlendes Recht, Person nicht auf dem Server), steht der Grund
-dort und „Noch einmal öffnen“ versucht es neu. „Geschlossen“ als Status schließt auch den Raum.
+dort und „Noch einmal öffnen“ versucht es neu. „Geschlossen“ als Status schließt auch den Raum. Neben dem Eingangsdatum steht die
+Bearbeitungszeit: „Erste Antwort nach …“ oder, solange niemand geantwortet hat, „Wartet seit …“.
 
 **Schließen:** Die Person bekommt den Verlauf per Direktnachricht, der Raum wird gesperrt (Thread) bzw.
 in `geschlossen-…` umbenannt (Kanal) und **nach 30 Tagen gelöscht** (einstellbar 1–90, täglicher Job
 `ops_retention`). Der Verlauf bleibt in der Inbox, bis deren Aufbewahrung ihn löscht. Wer eine Anfrage
 löscht, löscht beim nächsten Lauf auch den Raum.
+
+**Für die Person:** Unter **Einstellungen → Rechnungen & Unterlagen → Anfragen** (Web und App) stehen die eigenen
+Anfragen mit Stand, Thema und dem ganzen Verlauf – auch ohne Ticket im Discord und nach dem Schließen. Ist das Ticket
+offen, führt „Im Discord öffnen“ in den Raum. Wer das Ticket übernommen hat, steht dabei; die internen Notizen, die Zuweisung in der Inbox und Fehlertexte für das Team sieht die Person nicht.
 
 **Spam-Schutz:** Jede Person hat höchstens **drei offene Tickets** – egal ob aus dem Kontaktformular, mit
 `/ticket` oder über „Raum öffnen“ in der Inbox. Eine vierte Anfrage landet in der Inbox ohne Raum;
@@ -586,6 +595,29 @@ löscht, löscht beim nächsten Lauf auch den Raum.
 höchstens **fünf Anfragen je Stunde** möglich, auch wenn der Raum gar nicht aufgeht (etwa weil dem Bot ein
 Recht fehlt) – so weckt niemand den Vorstand im Minutentakt. Wieder öffnen durch das Team zählt nicht gegen
 die Grenze.
+
+### 4.14 Matchräume je Spiel
+
+Für jedes Spiel einer Liga-Season oder eines Online-Turniers kann der Bot einen **privaten Raum** anlegen: einen Textkanal und
+einen Sprachkanal in einer Kategorie des Hauptservers. Hinein kommen die Spieler beider Teams, die ihr Konto verknüpft haben
+(4.10) und auf dem Server sind, und die Rolle der Leitung. Alle anderen sehen den Raum nicht.
+
+**Einrichten:** für eine Liga im Reiter **Termine** der Season, Kasten **Matchräume im Discord** ([Liga-Handbuch
+2.7h](liga.md#27h-matchräume-im-discord)); für ein Online-Turnier ohne Liga auf der Turnierseite der Verwaltung, Kasten
+**Matchräume im Discord**. Einzutragen sind die Kategorie (Discord-ID) und auf Wunsch eine eigene Rolle der Leitung – leer heißt
+„Turnierleitung“ (2.3). **Fehlt die Rolle auf dem Server, entsteht kein Raum.**
+
+**Rechte des Bots in der Kategorie:** „Kanäle verwalten“ und „Berechtigungen verwalten“. Eine Kategorie fasst 50 Kanäle – ein
+Raum braucht zwei.
+
+**Ablauf:** Der Raum entsteht bis zu 72 Stunden vor dem Termin (einstellbar), mit einer kurzen Nachricht und den Knöpfen
+**Matchseite und Map-Veto** und **Ergebnis melden**. Nach dem Ergebnis wird er archiviert: Sprachkanal weg, Textkanal nur noch
+lesbar, Name „archiv-…“. Nach 24 Stunden (einstellbar) löscht der Bot ihn.
+
+**Grenzen:** Ohne verknüpftes Konto in beiden Teams gibt es keinen Raum. Wer sich erst nach dem Anlegen verknüpft oder neu ins
+Team kommt, kommt binnen 5 Minuten hinein, solange das Spiel offen ist. Wer nicht mehr dazugehört (Team gewechselt, Konto getrennt,
+gesperrt), fliegt heraus; wen ihr von Hand dazugenommen habt, bleibt. Ist das Turnier vorbei, wird auch der Raum eines nie
+gespielten Spiels archiviert.
 
 ## 5. Hauptserver und Unterserver
 
@@ -736,6 +768,8 @@ schicken – immer an dasselbe Ziel. Klappt es wieder nicht, steht der Grund in 
 | Auf der Website keine Discord-Zahl | Server-Widget aus, oder niemand online | Servereinstellungen → Widget → aktivieren; „Jetzt prüfen“ |
 | Unterserver bekommt keine Meldungen | Regel „nur Hauptserver“, Spiel ohne eigenen Server, Server aus oder ohne Kanal | Regel unter „Was gemeldet wird“, Spiel → „Discord-Server“, Kanäle im Reiter „Server“ (5.4) |
 | „Einladung erstellen“ scheitert | Recht „Einladung erstellen“ fehlt | Recht geben oder Link von Hand eintragen |
+| Kein Matchraum, Kasten: „Die Rolle der Leitung gibt es auf dem Server nicht“ | weder die eingetragene Rolle noch „Turnierleitung“ vorhanden | Rolle anlegen oder ihre ID im Kasten eintragen (4.14) |
+| Kein Matchraum, kein Hinweis | ein Team ohne verknüpftes Konto, kein Termin oder Termin weiter weg als der Vorlauf | Konto verknüpfen (4.10), Termin festlegen (4.14) |
 
 ---
 

@@ -186,6 +186,26 @@ async def test_numbers_of_the_year_are_only_sums(flow):
 
 
 @pytest.mark.asyncio
+async def test_helper_hours_count_only_done_duties_of_the_year(flow):
+    """Helferstunden (#1694): geleistete Minuten nach dem Tag des Dienstes - Pause, nicht erschienen, entfernt und andere Jahre
+    zählen nicht. Für den Jahresbericht reicht das auch ohne veröffentlichten Dienstplan."""
+    await flow.db.duty_shifts.insert_many([
+        {"id": "h1", "user_id": "u-a", "kind": "duty", "start_at": "2026-03-07T13:00:00+00:00", "done_state": "done", "done_minutes": 150},
+        {"id": "h2", "user_id": "u-b", "kind": "duty", "start_at": "2026-03-07T13:00:00+00:00", "done_state": "done", "done_minutes": 90},
+        {"id": "h3", "user_id": "u-b", "kind": "break", "start_at": "2026-03-07T15:00:00+00:00", "done_state": "done", "done_minutes": 30},
+        {"id": "h4", "user_id": "u-c", "kind": "duty", "start_at": "2026-03-07T13:00:00+00:00", "done_state": "no_show", "done_minutes": 0},
+        {"id": "h5", "user_id": "u-c", "kind": "duty", "start_at": "2026-03-07T13:00:00+00:00", "done_state": "done", "done_minutes": 600,
+         "removed": True},
+        {"id": "h6", "user_id": "u-a", "kind": "duty", "start_at": "2025-12-31T23:30:00+00:00", "done_state": "done", "done_minutes": 60},  # Wien: 1.1.2026, 0:30
+        {"id": "h7", "user_id": "u-a", "kind": "duty", "start_at": "2025-06-01T10:00:00+00:00", "done_state": "done", "done_minutes": 600},
+    ])
+    await editor(flow, "content")
+    doc = (await flow.get(f"{URL}?jahr=2026")).json()["document"]
+    assert tiles(doc, "helpers") == {"Helferstunden": 5}
+    assert "€" not in str(doc)
+
+
+@pytest.mark.asyncio
 async def test_empty_sections_do_not_appear(flow):
     await editor(flow)
     body = (await flow.get(f"{URL}?jahr=2025")).json()
@@ -260,3 +280,15 @@ def test_full_review_breaks_over_pages_without_losing_sections():
     for section in doc["sections"]:
         assert section["title"] in text, section["title"]
     assert len(doc["sections"]) == len(club_year.SECTIONS)
+
+
+def test_very_long_labels_are_cut_in_the_column_not_into_the_neighbour():
+    doc = pdf_catalog.club_year_doc("voll")
+    long_label = "Gigantisches Probe-Turnier mit einem unmöglich langen Namen " * 4
+    section = next(s for s in doc["sections"] if s.get("rows"))
+    section["rows"][0] = {**section["rows"][0], "label": long_label, "note": "01.03.2026", "text": "90 vor Ort"}
+    pdf = pdf_service.pdf_club_year(doc)
+    text = pdf_text(pdf)
+    assert "…" in text
+    assert long_label not in text
+    assert "01.03.2026" in text and "90 vor Ort" in text

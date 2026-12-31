@@ -110,7 +110,8 @@ export function CrestBadge({ badge, size = 36, metal, testID }: { badge?: { leve
     <View style={{ width: size, height: size * 1.25 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
       <ShieldArt tier={tier} metal={tone} size={size} id={id} />
       <View style={[styles.field, { left: FIELD_BOX.x * (size / 64), top: FIELD_BOX.y * (size / 64), width: FIELD_BOX.width * (size / 64), height: FIELD_BOX.height * (size / 64) }]}>
-        <Text allowFontScaling={false} style={[styles.number, { color: tier === "base" ? paint.base : paint.light, fontSize: crestNumberSize(badge?.level, size), lineHeight: crestNumberSize(badge?.level, size) * 1.15 }]}>
+        {/* Die Ziffer sitzt in einer festen Form: sie wächst nicht über das Schild hinaus, sondern passt sich ihm an (#1643, a11y-Prüfung). */}
+        <Text maxFontSizeMultiplier={1} adjustsFontSizeToFit numberOfLines={1} style={[styles.number, { color: tier === "base" ? paint.base : paint.light, fontSize: crestNumberSize(badge?.level, size), lineHeight: crestNumberSize(badge?.level, size) * 1.15 }]}>
           {String(badge?.level)}
         </Text>
       </View>
