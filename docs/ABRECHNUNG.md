@@ -466,7 +466,13 @@ und schreiben. Der Haken „Schreibzugriff einschalten“ ist die Sicherung.
      erzeugen. **Nicht:** Zahlungen erstellen, löschen.
    - Produkte und Leistungen: einsehen; **für den Shop-Abgleich (#3035) zusätzlich erstellen/ändern** (nie löschen) – die Website
      legt je veröffentlichtem Shop-Produkt `SHOP-<KURZNAME>` an, hält Bezeichnung, Preis, Steuersatz und „verkaufbar“ aktuell und
-     deaktiviert archivierte (alle 10 Minuten, nur mit dem Schalter „Rechnungen schreiben“). Fremde Referenzen (`MB-…`, `SPO-…`,
+     deaktiviert archivierte (alle 10 Minuten, nur mit dem Schalter „Rechnungen schreiben“). Einmal am Tag liest sie jedes Produkt
+     zurück: In Dolibarr von Hand geänderte Werte (auch die Referenz) setzt sie wieder auf die des Shops, ein gelöschtes Produkt
+     legt sie neu an. Der Shop führt – Änderungen in Dolibarr fließen nicht in die Website zurück, Bezeichnung und Preis also
+     immer im Shop pflegen. Die Referenz bleibt, auch wenn der Kurzname im Shop wechselt; eine Referenz, die schon ein anderes
+     Shop-Produkt hält, wird nie übernommen. Fehler stehen im Admin-Protokoll (einmal je Fehlerart). Steht dort
+     `ref_conflict` (zwei sehr lange Kurznamen ergeben gekürzt dieselbe Referenz), den Kurznamen des betroffenen, noch nicht
+     verknüpften Produkts im Shop so ändern, dass er sich in den ersten 35 Zeichen unterscheidet – der nächste Lauf legt es an. Fremde Referenzen (`MB-…`, `SPO-…`,
      `GET-…`) bleiben unberührt. Mitglieder: einsehen. Bank: einsehen (für die Kontenliste
      bei den Rechnungskonditionen – sonst Nummer eintippen).
    - Vereine (Österreich): die vier Rechte des Moduls, darunter „Mitglieder und Geschäftspartner

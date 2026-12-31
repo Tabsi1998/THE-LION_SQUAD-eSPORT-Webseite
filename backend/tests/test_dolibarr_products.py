@@ -44,10 +44,11 @@ async def settings(flow, *, write=True):
         "api_key": encrypt_secret(API_KEY), "instance": "verein", "entity": 1, "write_enabled": write}}, upsert=True)
 
 
-async def shop_product(flow, slug="logo-shirt", price=2490, tax="none"):
+async def shop_product(flow, slug="logo-shirt", price=2490, tax="none", sku=None):
     product = await shop_catalog.create_product(flow.db, {"slug": slug, "title": "Logo-Shirt", "base_price_cents": price,
                                                           "tax_profile": tax}, **BY)
-    await shop_catalog.create_variant(flow.db, product["id"], {"sku": f"{slug}-m", "label": "M", "size": "M", "price_cents": price}, **BY)
+    variant = {"sku": sku or f"{slug}-m", "label": "M", "size": "M", "price_cents": price}
+    await shop_catalog.create_variant(flow.db, product["id"], variant, **BY)
     await publish_unchecked(flow.db, product["id"], visibility="public")
     return product
 
@@ -63,11 +64,13 @@ async def test_active_product_is_created_once_and_kept_current(flow, fake):
     assert row["price"] == "24.90" and row["price_base_type"] == "TTC"
     # Wiederholung ohne Änderung: kein Schreibzugriff, kein zweites Produkt.
     writes = len(fake.product_writes)
-    assert (await dolibarr_products.sync_all(flow.db))["unchanged"] == 1
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["unchanged"] == 1
     assert len(fake.product_writes) == writes and len(fake.products) == 1
     # Preisänderung: dasselbe Produkt wird aktualisiert.
     await flow.db.shop_variants.update_many({"product_id": product["id"]}, {"$set": {"price_cents": 2990}})
-    assert (await dolibarr_products.sync_all(flow.db))["updated"] == 1
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["updated"] == 1
     assert len(fake.products) == 1 and next(iter(fake.products.values()))["price"] == "29.90"
 
 
@@ -86,7 +89,8 @@ async def test_archived_product_is_deactivated_never_deleted(flow, fake):
     product = await shop_product(flow)
     await dolibarr_products.sync_all(flow.db)
     await flow.db.shop_products.update_one({"id": product["id"]}, {"$set": {"status": "archived"}})
-    assert (await dolibarr_products.sync_all(flow.db))["deactivated"] == 1
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["deactivated"] == 1
     row = next(iter(fake.products.values()))
     assert row["status"] == 0 and row["status_buy"] == 0
 
@@ -95,7 +99,8 @@ async def test_archived_product_is_deactivated_never_deleted(flow, fake):
 async def test_draft_never_published_creates_nothing(flow, fake):
     await settings(flow)
     await shop_catalog.create_product(flow.db, {"slug": "entwurf", "title": "Entwurf"}, **BY)
-    assert (await dolibarr_products.sync_all(flow.db))["skipped"] == 1
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["skipped"] == 1
     assert not fake.products
 
 
@@ -103,7 +108,8 @@ async def test_draft_never_published_creates_nothing(flow, fake):
 async def test_nothing_is_written_without_the_switch(flow, fake):
     await settings(flow, write=False)
     await shop_product(flow)
-    assert await dolibarr_products.sync_all(flow.db) == {"skipped": "write_off"}
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts == {"skipped": "write_off"}
     assert not fake.product_writes
 
 
@@ -158,10 +164,12 @@ async def test_dolibarr_error_does_not_stop_the_shop(flow, fake):
     assert counts["errors"] == 1 and counts["created"] == 0
     stored = await flow.db.shop_products.find_one({"id": product["id"]}, {"_id": 0})
     assert stored["status"] == "active" and stored["dolibarr_sync"]["error"]
-    assert (await shop_catalog.get_product(flow.db, product["id"]))["status"] == "active"   # der Shop verkauft weiter
-    assert await flow.db.audit_logs.count_documents({"action": {"$regex": "^shop.dolibarr_product"}}) == 0
+    shown = await shop_catalog.get_product(flow.db, product["id"])
+    assert shown["status"] == "active"   # der Shop verkauft weiter
+    assert await flow.db.audit_logs.count_documents({"action": "shop.dolibarr_product.created"}) == 0
     fake.fail_with = None
-    assert (await dolibarr_products.sync_all(flow.db))["created"] == 1   # der nächste Lauf holt es nach
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["created"] == 1   # der nächste Lauf holt es nach
 
 
 @pytest.mark.asyncio
@@ -184,3 +192,135 @@ async def test_invoice_line_points_to_the_dolibarr_product(flow, fake):
                               lambda *a, **k: [{"kind": "item", "label": "Logo-Shirt", "quantity": 1, "total_cents": 2490}]):
         rows = await shop_billing.positions(flow.db, order, items)
     assert rows[0]["dolibarr_product_id"] == product_id
+
+
+async def age_check(flow, product_id):
+    """Den letzten Rücklese-Zeitpunkt in die Vergangenheit legen - statt die Uhr zu verstellen."""
+    await flow.db.shop_products.update_one({"id": product_id}, {"$set": {"dolibarr_sync.checked_at": "2000-01-01T00:00:00+00:00"}})
+
+
+@pytest.mark.asyncio
+async def test_change_in_dolibarr_is_read_back_and_repaired(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow, tax="standard")
+    await dolibarr_products.sync_all(flow.db)
+    row = next(iter(fake.products.values()))
+    row.update({"label": "von Hand", "price_ttc": "19.00000000", "tva_tx": "20.000", "status": "1", "status_buy": "0"})
+    # Innerhalb der Frist wird nicht nachgelesen.
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["unchanged"] == 1 and row["label"] == "von Hand"
+    await age_check(flow, product["id"])
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["repaired"] == 1
+    assert row["label"] == "Logo-Shirt" and row["price_ttc"] == "24.90000000" and len(fake.products) == 1
+    assert await flow.db.audit_logs.count_documents({"action": "shop.dolibarr_product.repaired"}) == 1
+
+
+@pytest.mark.asyncio
+async def test_matching_product_after_the_check_writes_nothing(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow, tax="standard")
+    await dolibarr_products.sync_all(flow.db)
+    row = next(iter(fake.products.values()))
+    row.update({"tva_tx": "20.000", "status": "1", "status_buy": "0"})   # so liefert Dolibarr Zahlen: als Text
+    writes = len(fake.product_writes)
+    await age_check(flow, product["id"])
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["unchanged"] == 1
+    assert len(fake.product_writes) == writes
+    stored = await flow.db.shop_products.find_one({"id": product["id"]}, {"_id": 0})
+    assert stored["dolibarr_sync"]["checked_at"] > "2000-01-02"
+
+
+@pytest.mark.asyncio
+async def test_product_deleted_in_dolibarr_is_created_again(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    fake.products.clear()
+    await age_check(flow, product["id"])
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["created"] == 1
+    assert [r["ref"] for r in fake.products.values()] == ["SHOP-LOGO-SHIRT"]
+
+
+@pytest.mark.asyncio
+async def test_new_slug_keeps_the_linked_reference(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    writes = len(fake.product_writes)
+    await flow.db.shop_products.update_one({"id": product["id"]}, {"$set": {"slug": "logo-shirt-2027"}})
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["unchanged"] == 1
+    await flow.db.shop_products.update_one({"id": product["id"]}, {"$set": {"title": "Logo-Shirt 2027"}})
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["updated"] == 1
+    assert [r["ref"] for r in fake.products.values()] == ["SHOP-LOGO-SHIRT"]
+    assert [w[0] for w in fake.product_writes[writes:]] == ["PUT"]
+
+
+@pytest.mark.asyncio
+async def test_reference_of_another_shop_product_is_never_adopted(flow, fake):
+    await settings(flow)
+    long_slug = "a" * 60
+    await shop_product(flow, slug=long_slug + "-rot", sku="rot-m")
+    await dolibarr_products.sync_all(flow.db)
+    other = await shop_product(flow, slug=long_slug + "-blau", sku="blau-m")   # gekürzt dieselbe Referenz
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["errors"] == 1 and len(fake.products) == 1
+    stored = await flow.db.shop_products.find_one({"id": other["id"]}, {"_id": 0})
+    assert stored["dolibarr_sync"]["error"] == "ref_conflict" and not stored["dolibarr_sync"].get("product_id")
+
+
+@pytest.mark.asyncio
+async def test_error_is_logged_once_per_kind(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    fake.fail_with = 503
+    await dolibarr_products.sync_all(flow.db)
+    await dolibarr_products.sync_all(flow.db)
+    fake.fail_with = 403
+    await dolibarr_products.sync_all(flow.db)
+    rows = await flow.db.audit_logs.find({"action": "shop.dolibarr_product.failed"}, {"_id": 0}).sort("created_at", 1).to_list(None)
+    assert [r["data"]["error"] for r in rows] == ["unavailable", "forbidden"]
+    assert all(r["target_id"] == product["id"] and r["data"]["ref"] == "SHOP-LOGO-SHIRT" for r in rows)
+    assert API_KEY not in str(rows)
+
+
+@pytest.mark.asyncio
+async def test_bare_404_from_a_proxy_never_creates_a_second_product(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    product_id = next(iter(fake.products))
+    await age_check(flow, product["id"])
+    fake.bare_404_paths = {f"/products/{product_id}", "/products/ref/SHOP-LOGO-SHIRT"}
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["errors"] == 1 and counts["created"] == 0
+    assert len(fake.products) == 1 and not [w for w in fake.product_writes if w[0] == "POST"][1:]
+
+
+@pytest.mark.asyncio
+async def test_error_after_a_new_slug_names_the_linked_reference(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    await flow.db.shop_products.update_one({"id": product["id"]}, {"$set": {"slug": "logo-shirt-2027", "title": "Neu"}})
+    fake.fail_with = 503
+    await dolibarr_products.sync_all(flow.db)
+    row = await flow.db.audit_logs.find_one({"action": "shop.dolibarr_product.failed"}, {"_id": 0})
+    assert row["data"]["ref"] == "SHOP-LOGO-SHIRT"
+
+
+@pytest.mark.asyncio
+async def test_reference_changed_in_dolibarr_is_set_back(flow, fake):
+    await settings(flow)
+    product = await shop_product(flow)
+    await dolibarr_products.sync_all(flow.db)
+    row = next(iter(fake.products.values()))
+    row.update({"ref": "VON-HAND", "status": "1", "status_buy": "0"})
+    await age_check(flow, product["id"])
+    counts = await dolibarr_products.sync_all(flow.db)
+    assert counts["repaired"] == 1
+    assert row["ref"] == "SHOP-LOGO-SHIRT" and len(fake.products) == 1
