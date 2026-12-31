@@ -381,3 +381,19 @@ test("Störung beim Einnehmen: der zweite Versuch trägt dieselbe Kennung, damit
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(2));
   expect(apiMock.post.mock.calls[1][1].tap_id).toBe(apiMock.post.mock.calls[0][1].tap_id);
 });
+
+test("im Event-Formular: Kassieren und Hinzufügen schicken das Event nie mit ab, auch nicht mit Enter", async () => {
+  const detail = { key: "user:u1", name: "Paula", marks: [], payments: [], count: 0, total_cents: 0, paid_cents: 0, balance_cents: 0, overpaid_cents: 0, pay_status: "none" };
+  apiMock.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/marks") ? detail : url.endsWith("/products") ? { available: true, products: [] } : VIEW }));
+  apiMock.post.mockResolvedValue({ data: detail });
+  const saveEvent = vi.fn((ev) => ev.preventDefault());
+  const { container } = render(<form onSubmit={saveEvent}><EventTallyPanel eventId="e1" /></form>);
+  fireEvent.click(await screen.findByTestId("tally-admin-open-user:u1"));
+  const amount = await screen.findByTestId("tally-admin-cash-amount-user:u1");
+  fireEvent.change(amount, { target: { value: "20" } });
+  // `false`: der Tastendruck ist abgefangen, der Browser schickt also kein Formular ab.
+  expect(fireEvent.keyDown(amount, { key: "Enter" })).toBe(false);
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
+  expect(container.querySelector("form form")).toBeNull();
+  expect(saveEvent).not.toHaveBeenCalled();
+});

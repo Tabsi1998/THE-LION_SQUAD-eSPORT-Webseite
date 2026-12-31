@@ -2,6 +2,8 @@
 
 - ``GET  /api/events/{event}/tally`` - Getränke und die eigene Liste mit Summe (die Event-Seite bekommt dasselbe in ``tally``).
 - ``POST /api/events/{event}/tally/marks`` und ``.../marks/{mark}/revoke`` - am Handy: eigener Strich, eigenes Zurücknehmen.
+- ``POST /api/events/{event}/tally/payments`` und ``.../payments/{zahlung}/revoke`` - am Handy: eigenes Geld eintragen, das in
+  die Kassa gekommen ist (auf Vertrauen). Am Terminal dasselbe unter ``.../tally/terminal/payments``.
 - ``/api/events/{event}/tally/terminal...?key=`` - das Terminal vor Ort mit seinem Zugang (nur Freigabe ``tally``):
   im Zeitfenster Namen und Getränke lesen, Strich setzen, eigene Striche kurz danach zurücknehmen. Sonst nichts.
 - ``/api/admin/events/{event}/tally...`` - an/aus, Getränke, Korrekturen, Abschluss, Terminals: Turnierleitung. Das Bild
@@ -110,6 +112,20 @@ class CashIn(BaseModel):
     tap_id: str | None = Field(default=None, max_length=64)
 
 
+class SelfCashIn(BaseModel):
+    # Geld, das die Person selbst in die Kassa geworfen hat - nur hinein, nie heraus.
+    cents: StrictInt = Field(ge=1, le=10**8)
+    tap_id: str | None = Field(default=None, max_length=64)
+
+
+class TerminalCashIn(SelfCashIn):
+    guest_key: str = Field(min_length=3, max_length=140)
+
+
+class TerminalCashRevokeIn(BaseModel):
+    guest_key: str = Field(min_length=3, max_length=140)
+
+
 class DoorGuestIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
@@ -148,6 +164,25 @@ async def revoke_own_mark(event_id: str, mark_id: str, access: str | None = None
     event, _link = await _visible_event(event_id, me, access)
     try:
         return await event_tally.revoke_self(get_db(), event, me, mark_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/payments")
+async def add_own_payment(event_id: str, body: SelfCashIn, access: str | None = None, me: dict = Depends(get_current_user)):
+    """Selbst einzahlen, auf Vertrauen: passend oder mehr (Guthaben)."""
+    event, _link = await _visible_event(event_id, me, access)
+    try:
+        return await event_tally.pay_self(get_db(), event, me, cents=body.cents, tap_id=body.tap_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/payments/{payment_id}/revoke")
+async def revoke_own_payment(event_id: str, payment_id: str, access: str | None = None, me: dict = Depends(get_current_user)):
+    event, _link = await _visible_event(event_id, me, access)
+    try:
+        return await event_tally.revoke_payment_self(get_db(), event, me, payment_id)
     except event_tally.TallyError as exc:
         _raise(exc)
 
@@ -208,6 +243,33 @@ async def terminal_revoke(event_id: str, mark_id: str, request: Request, key: st
     event, link = await _terminal(request, event_id, key)
     try:
         return await event_tally.revoke_terminal(get_db(), event, link, mark_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.get("/{event_id}/tally/terminal/guests/{guest_key}/cash")
+async def terminal_cash(event_id: str, guest_key: str, request: Request, key: str | None = None):
+    event, link = await _terminal(request, event_id, key)
+    try:
+        return await event_tally.terminal_cash(get_db(), event, link, guest_key)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/terminal/payments")
+async def terminal_pay(event_id: str, body: TerminalCashIn, request: Request, key: str | None = None):
+    event, link = await _terminal(request, event_id, key)
+    try:
+        return await event_tally.pay_terminal(get_db(), event, link, body.guest_key, cents=body.cents, tap_id=body.tap_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/terminal/payments/{payment_id}/revoke")
+async def terminal_pay_revoke(event_id: str, payment_id: str, body: TerminalCashRevokeIn, request: Request, key: str | None = None):
+    event, link = await _terminal(request, event_id, key)
+    try:
+        return await event_tally.revoke_payment_terminal(get_db(), event, link, body.guest_key, payment_id)
     except event_tally.TallyError as exc:
         _raise(exc)
 

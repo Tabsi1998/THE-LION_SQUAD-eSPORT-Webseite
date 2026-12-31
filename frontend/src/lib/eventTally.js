@@ -163,6 +163,19 @@ export function amountCents(value) {
   return cents > 0 && cents <= PAY_IN_MAX_CENTS ? cents : null;
 }
 
+/** Ein Satz zum Stand beim Zahlen: „Offen: 3,50 €“, „Guthaben: 6,50 €“ oder „Alles bezahlt“ - ohne Stand leer. */
+export function balanceLine(state) {
+  if (!Number.isFinite(state?.balance_cents)) return "";
+  if (state.balance_cents > 0) return `Offen: ${euro(state.balance_cents)}`;
+  return state.overpaid_cents > 0 ? `Guthaben: ${euro(state.overpaid_cents)}` : "Alles bezahlt";
+}
+
+/** Eine klare Absage des Servers (4xx) - bei Störung kann die Zahlung schon gebucht sein, dann bleibt die Kennung. */
+export function refusedByServer(err) {
+  const status = Number(err?.response?.status) || 0;
+  return status >= 400 && status < 500;
+}
+
 /** Was nach dieser Zahlung gilt: „bleiben 3,50 € offen“, „genau bezahlt“ oder „13,00 € Guthaben“. */
 export function afterPayment(guest, cents) {
   const rest = (Number(guest?.paid_cents) || 0) + cents - (Number(guest?.total_cents) || 0);
