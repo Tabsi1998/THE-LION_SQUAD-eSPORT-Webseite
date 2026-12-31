@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.172.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.171.0...v1.172.0) (2026-12-31)
+
+
+### Neu
+
+* Einzug aus der Gruppenphase mit Tabelle und Bewegung im Baum ([#3289](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3289)) ([5c06aa5](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5c06aa5fde6069f17db88ea6689021233dc9af23))
+* flüssige Seitenübergänge mit geteilten Elementen im Web, ruhiges Gleiten in der App ([#3283](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3283)) ([1a1f2ea](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/1a1f2ea315ce1f1694a9626413e53eb9c38c6c56))
+* Strichliste – Kasse nimmt jeden Betrag an, auch zwischendurch ([#3314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3314)) ([be1085b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/be1085b7a3246064435d543b6c747a164f8bce26))
+* Strichliste – mehr bezahlt wird Guthaben, der Rest lässt sich auszahlen ([#3314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3314)) ([be1085b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/be1085b7a3246064435d543b6c747a164f8bce26))
+* Strichliste – Personen ohne Anmeldung direkt hinzufügen ([#3314](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3314)) ([be1085b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/be1085b7a3246064435d543b6c747a164f8bce26))
+
 ## 1.171.0 (31.12.2026)
 
 ### Neu
