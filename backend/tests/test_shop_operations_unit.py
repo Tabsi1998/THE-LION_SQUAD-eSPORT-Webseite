@@ -14,8 +14,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from models import now_utc  # noqa: E402
 from printful_fake import WEBHOOK_SECRET_HEX, FakePrintful  # noqa: E402
-from services import ops_checks, shop_config, shop_operations, shop_restore, shop_schema  # noqa: E402
+from services import ops_alerts, ops_checks, shop_config, shop_operations, shop_restore, shop_schema  # noqa: E402
 from services import shop_printful_webhooks as webhooks  # noqa: E402
+from services.shop_common import ShopConflict  # noqa: E402
 from services.shop_fulfillment import (  # noqa: E402
     Costs, FulfillmentOrder, FulfillmentPermanent, FulfillmentTransient, PrintfulOrderId)
 
@@ -121,6 +122,118 @@ async def test_an_order_created_at_printful_after_the_backup_is_found_and_flagge
     assert untouched["printful_order_id"] is None and untouched["status"] == "awaiting_release"
 
 
+@pytest.mark.parametrize("start, remote, expected", [
+    ("awaiting_release", "pending", "confirmed"),
+    ("awaiting_release", "inprocess", "in_production"),
+    ("paid", "pending", "confirmed"),
+    ("paid", "draft", "printful_draft"),
+    ("price_changed", "inprocess", "in_production"),
+    ("failed", "pending", "confirmed"),
+])
+@pytest.mark.asyncio
+async def test_an_order_confirmed_at_printful_after_the_backup_is_caught_up(db, writes_on, start, remote, expected):
+    # Der Gefahrenfall: nach dem Backup freigegeben, angelegt und schon bestätigt - im Backup noch davor.
+    await order_in(db, start, order_id="neu")
+    await shop_operations.mark_restored(db)
+    report = await shop_restore.after_restore(db, StubProvider({}, by_external={"lsw-neu": (78, remote)}))
+    assert report["found"] == 1 and report["skipped"] == 0 and report["released"] is True
+    found = await status_of(db, "neu")
+    assert found["status"] == expected and found["printful_order_id"] == 78
+    assert found["attention"]["reason"] == shop_restore.FOUND_AFTER_RESTORE
+    open_releases = await db.shop_orders.count_documents({"status": "awaiting_release"})
+    assert open_releases == 0, "keine offene Freigabe mehr - kein zweites Freigeben"
+    # Ein zweiter Abgleich ändert nichts mehr: die Bestellung läuft jetzt über ihre Nummer.
+    again = await shop_restore.after_restore(db, StubProvider({78: remote}))
+    assert again["looked_up"] == 0 and again["changed"] == 0
+    assert (await status_of(db, "neu"))["status"] == expected
+
+
+@pytest.mark.asyncio
+async def test_a_found_order_that_cannot_follow_keeps_the_restore_mark(db, writes_on):
+    # Unbezahlt geht keine Bestellung in die Freigabe - der Stand bleibt, die Markierung sagt beides.
+    await order_in(db, "price_changed", order_id="neu")
+    await db.shop_orders.update_one({"id": "neu"}, {"$set": {"paid_at": None}})
+    await shop_operations.mark_restored(db)
+    report = await shop_restore.after_restore(db, StubProvider({}, by_external={"lsw-neu": (79, "pending")}))
+    assert report["found"] == 1 and report["skipped"] == 1 and report["released"] is True
+    found = await status_of(db, "neu")
+    assert found["status"] == "price_changed" and found["printful_order_id"] == 79
+    assert found["attention"]["reason"].startswith(shop_restore.FOUND_AFTER_RESTORE)
+    assert "bestätigt" in found["attention"]["reason"]
+
+
+@pytest.mark.asyncio
+async def test_a_webhook_during_the_guard_without_a_number_is_still_found(db, writes_on):
+    # Ein Webhook führte während der Sperre den Stand nach, trug aber keine Nummer ein.
+    await order_in(db, "confirmed", order_id="neu")
+    await shop_operations.mark_restored(db)
+    report = await shop_restore.after_restore(db, StubProvider({}, by_external={"lsw-neu": (80, "inprocess")}))
+    assert report["found"] == 1 and report["released"] is True
+    found = await status_of(db, "neu")
+    assert found["status"] == "in_production" and found["printful_order_id"] == 80
+
+
+@pytest.mark.asyncio
+async def test_an_order_printful_no_longer_knows_is_flagged_not_blocking(db, writes_on):
+    # Ein Entwurf, nach dem Backup bei Printful gelöscht: markieren, die Sperre fällt trotzdem.
+    await order_in(db, "printful_draft", order_id="weg", printful_order_id=13)
+    await shop_operations.mark_restored(db)
+    report = await shop_restore.after_restore(db, StubProvider({}))
+    assert report["missing"] == 1 and report["failed"] == 0 and report["released"] is True
+    gone = await status_of(db, "weg")
+    assert gone["status"] == "printful_draft" and gone["attention"]["reason"] == webhooks.MISSING_AT_PRINTFUL
+
+
+@pytest.mark.asyncio
+async def test_a_conflict_keeps_the_guard_and_the_command_reports_it(db, writes_on, monkeypatch):
+    await order_in(db, "awaiting_release", order_id="neu")
+    await shop_operations.mark_restored(db)
+
+    original = shop_restore.transition
+
+    async def lost(*_args, **_kwargs):
+        raise ShopConflict("veraltet")
+    monkeypatch.setattr(shop_restore, "transition", lost)
+    monkeypatch.setattr(shop_config, "printful_api_key", lambda _db: _key())
+    provider = StubProvider({}, by_external={"lsw-neu": (81, "pending")})
+    code, out = await shop_restore.run_command(db, ["reconcile"], provider_factory=lambda _key: provider)
+    assert code == 4 and out["failed"] == 1 and out["guard"] is True
+    assert (await status_of(db, "neu"))["printful_order_id"] is None, "ohne Stand keine Nummer - der nächste Lauf sucht"
+    monkeypatch.setattr(shop_restore, "transition", original)
+    report = await shop_restore.after_restore(db, provider)
+    assert report["released"] is True and (await status_of(db, "neu"))["status"] == "confirmed"
+
+
+async def _key():
+    return "test-key"
+
+
+@pytest.mark.asyncio
+async def test_the_daily_job_reconciles_even_if_an_earlier_step_fails(monkeypatch):
+    import database
+    from services import ops_alerts, scheduler
+
+    calls: list[str] = []
+
+    async def broken(_db, **_kwargs):
+        raise RuntimeError("Protokoll nicht erreichbar")
+
+    async def pending(_db):
+        return True
+
+    async def after_restore(_db, _provider):
+        calls.append("after_restore")
+        return {"changed": 0, "failed": 0, "released": True}
+
+    monkeypatch.setattr(database, "get_db", lambda: object())
+    monkeypatch.setattr(ops_alerts, "purge_old_logs", broken)
+    monkeypatch.setattr(shop_config, "printful_api_key", lambda _db: _key())
+    monkeypatch.setattr(shop_operations, "restore_pending", pending)
+    monkeypatch.setattr(shop_restore, "after_restore", after_restore)
+    await scheduler._safe_ops_retention()
+    assert calls == ["after_restore"]
+
+
 @pytest.mark.asyncio
 async def test_the_guard_is_released_only_with_a_reason(db):
     await shop_operations.mark_restored(db)
@@ -159,7 +272,7 @@ async def test_shop_checks_stay_green_while_the_shop_is_off_and_empty(db):
 
 
 @pytest.mark.asyncio
-async def test_a_hanging_order_turns_the_check_red_and_raises_the_alarm(db):
+async def test_a_hanging_order_turns_the_check_red_and_raises_the_alarm(db, monkeypatch):
     await order_in(db, "awaiting_release", order_id="frisch", hours_ago=2)
     check = await ops_checks.check_shop_orders(db)
     assert check["status"] == "ok" and check["value"].startswith("1 offene Freigaben · 0 hängend")
@@ -174,6 +287,14 @@ async def test_a_hanging_order_turns_the_check_red_and_raises_the_alarm(db):
     run = await ops_checks.run_checks(db, [("shop_orders", "Shop-Bestellungen",
                                             lambda: ops_checks.check_shop_orders(db))])
     assert run["status"] == "crit" and run["failing"] == ["shop_orders"]
+    sent: list[tuple[str, str]] = []
+
+    async def notify(_db, kind, title, *_args, key=None, **_kwargs):
+        sent.append((kind, key))
+        return {"sent": True, "channels": ["discord"]}
+    monkeypatch.setattr(ops_alerts, "notify", notify)
+    assert await ops_alerts.alert_red_checks(db, run) == ["check:shop_orders"]
+    assert sent == [("check_red", "check:shop_orders")], "der Alarm „Auto-Check rot“ geht raus"
 
 
 @pytest.mark.asyncio

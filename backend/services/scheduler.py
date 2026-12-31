@@ -1206,7 +1206,13 @@ async def _safe_ops_retention():
         # Gamertag-Mockups der Kasse (#1710): ohne Bestellung nach 2 Tagen, bestellte mit den Druckdateien.
         from services.shop_buyer_mockups import purge as purge_buyer_mockups
         await purge_buyer_mockups(get_db())
-        # Reserveabgleich mit Printful (#1720): verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
+    except Exception as exc:
+        _log_task_failure("ops_retention", exc)
+    # Reserveabgleich mit Printful (#1720) in eigenem try: Nach einer Wiederherstellung hebt er die Sperre auf (#1730) -
+    # ein Fehler beim Aufräumen davor darf ihn nicht verhindern.
+    try:
+        from database import get_db
+        # Verpasste Webhooks nachholen - nur mit lesbarem Schlüssel.
         from services import printful_client, shop_config
         from services.shop_printful_webhooks import reconcile as reconcile_printful
         printful_key = await shop_config.printful_api_key(get_db())
@@ -1221,7 +1227,7 @@ async def _safe_ops_retention():
             if reconciled["changed"] or reconciled["failed"] or reconciled.get("released"):
                 logger.info(f"[scheduler] printful_reconcile {reconciled}")
     except Exception as exc:
-        _log_task_failure("ops_retention", exc)
+        _log_task_failure("ops_retention_printful", exc)
     # Dienstplan (#2635, Stufe 2): Begründungen und Antworten zu Änderungswünschen 30 Tage nach dem Ende des Blocks - eine Frist aus
     # DATA_PROTECTION.md, darum unabhängig von den Schritten oben (Review #2635).
     try:

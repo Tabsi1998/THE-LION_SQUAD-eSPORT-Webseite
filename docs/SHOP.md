@@ -2085,12 +2085,20 @@ Doppelbestellung. Darum:
    vergebene `external_id` ablehnt, ist nicht belegt. Testentwürfe (`lswtest-…`) laufen weiter. Webhooks kommen weiter
    an und führen den Stand nach.
 3. **Abgleich:** `docker compose exec -T backend python -m services.shop_restore reconcile` (oder der tägliche Job
-   `ops_retention`, er nimmt bei aktiver Sperre denselben Weg). Er fragt jede offene Bestellung mit Printful-Auftrag ab
-   (bis 5000) und sucht für bezahlte Bestellungen ohne Auftrag (bezahlt, wartet auf Freigabe, Preis geändert, Fehler,
-   bei Printful angelegt) über die `external_id`, ob nach dem Backup einer entstand. Gefunden heißt: Nummer
-   übernehmen, Stand nachführen, Markierung „Nach einer Wiederherstellung bei Printful gefunden“ für Finanzen.
+   `ops_retention`: bei aktiver Sperre derselbe Weg, als eigener Schritt, den ein Fehler beim Aufräumen davor nicht
+   aufhält). Er fragt jede offene Bestellung mit Printful-Auftrag ab (bis 5000) und sucht für jede offene, bezahlte
+   Bestellung ohne Printful-Nummer über die `external_id`, ob nach dem Backup ein Auftrag entstand (auch für Stände nach „bei Printful angelegt“: ein Webhook während der Sperre führt den
+   Stand nach, trägt aber keine Nummer ein). Gefunden heißt: Stand nachführen, Nummer übernehmen, Markierung „Nach
+   einer Wiederherstellung bei Printful gefunden“ für Finanzen. Der Stand läuft dabei den Weg, den die Bestellung nach
+   dem Backup wirklich ging: aus „bezahlt“, „Preis geändert“ oder „Fehler“ über „wartet auf Freigabe“ und „bei Printful
+   angelegt“ bis zu dem, was Printful meldet (etwa „bestätigt“ oder „in Produktion“). So bleibt keine offene Freigabe
+   stehen, die jemand ein zweites Mal freigeben könnte. Geht der Weg nicht (etwa unbezahlt), bleibt der Stand und die
+   Markierung nennt beides.
 4. Nur ein Lauf **ohne einzige gescheiterte Abfrage** hebt die Sperre auf (Rückgabewert 0). Sonst bleibt sie (4) und
-   der nächste Lauf versucht es wieder. Ohne lesbaren Schlüssel geht kein Abgleich (3).
+   der nächste Lauf versucht es wieder. Ohne lesbaren Schlüssel geht kein Abgleich (3). Kennt Printful einen Auftrag
+   mit Nummer nicht mehr (etwa ein nach dem Backup gelöschter Entwurf), zählt das nicht als Fehler: Die Bestellung
+   bekommt die Markierung „Printful kennt den Auftrag nicht mehr“, Finanzen klärt sie. Der tägliche Abgleich ohne
+   Sperre zählt diesen Fall weiter als Fehler („Printful-Meldungen“ gelb).
 5. Erst danach Markierungen in der Bestellübersicht prüfen und wieder freigeben. Ausdrücklich aufheben (etwa: neues
    Printful-Konto, nichts abzugleichen) nur mit Grund:
    `python -m services.shop_restore release --reason "…"`. `status` zeigt Sperre, letzten Webhook und Abgleich.
