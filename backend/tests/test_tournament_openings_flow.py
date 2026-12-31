@@ -198,3 +198,53 @@ async def test_only_catalog_games_can_be_followed(flow):
     assert res.status_code == 200, res.text
     res = await flow.patch("/api/users/me", json={"followed_game_ids": []})
     assert res.status_code == 200 and res.json()["followed_game_ids"] == []
+
+
+@pytest.mark.asyncio
+async def test_a_deleted_game_never_blocks_the_choice(flow):
+    fc, kart = await _game(flow), await _game(flow, "Mario Kart World")
+    user = await _follower(flow, fc["id"], kart["id"])
+    # Löschen über die Verwaltung nimmt das Spiel auch aus der Auswahl.
+    flow.act_as(await flow.add_staff())
+    assert (await flow.delete(f"/api/games/{kart['id']}")).status_code == 200
+    stored = await flow.db.users.find_one({"id": user["id"]}, {"_id": 0, "followed_game_ids": 1})
+    assert stored["followed_game_ids"] == [fc["id"]]
+    # Ältere Konten, an denen die Kennung noch steht: Web und App schicken sie mit - das Speichern klappt trotzdem.
+    await flow.db.users.update_one({"id": user["id"]}, {"$set": {"followed_game_ids": [fc["id"], "geloescht"]}})
+    flow.act_as(user)
+    res = await flow.patch("/api/users/me", json={"followed_game_ids": ["geloescht"]})
+    assert res.status_code == 200 and res.json()["followed_game_ids"] == []
+    # Eine fremde, nie gespeicherte Kennung bleibt abgelehnt.
+    assert (await flow.patch("/api/users/me", json={"followed_game_ids": ["gibt-es-nicht"]})).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_an_internal_tournament_only_reaches_the_club_office(flow):
+    fc = await _game(flow)
+    guest = await _follower(flow, fc["id"], name="Gast")
+    office = await _follower(flow, fc["id"], name="Vorstand")
+    await flow.db.users.update_one({"id": office["id"]}, {"$set": {"role": "club_admin"}})
+    staff = await flow.add_staff()
+    tournament = await flow.create_tournament(title="Vorstands-Cup", status="scheduled", game_id=fc["id"], visibility="internal")
+    await _open(flow, staff, tournament)
+    assert [row["user_id"] for row in await _openings(flow)] == [office["id"]]
+    assert not await _openings(flow, guest)
+
+
+@pytest.mark.asyncio
+async def test_created_already_open_tells_too(flow):
+    fc, f1 = await _game(flow), await _game(flow, "F1 25")
+    follower = await _follower(flow, fc["id"], f1["id"])
+    flow.act_as(await flow.add_staff())
+    created = await flow.post("/api/tournaments", json={
+        "title": "Sofort-Cup", "game_id": fc["id"], "status": "registration_open", "visibility": "public", "is_public": True,
+        "format": "single_elim", "team_mode": "solo", "team_size": 1, "max_participants": 8,
+        "start_date": (now_utc() + timedelta(days=14)).isoformat()})
+    assert created.status_code == 200, created.text
+    challenge = await flow.post("/api/f1/challenges", json={
+        "title": "Sofort-Hotlap", "game_id": f1["id"], "status": "registration_open", "visibility": "public",
+        "registration_enabled": True, "registration_open_until": _until().isoformat()})
+    assert challenge.status_code == 200, challenge.text
+    rows = await _openings(flow, follower)
+    assert sorted(row["url"] for row in rows) == sorted([f"/tournaments/{created.json()['slug']}",
+                                                         f"/fastlap/{challenge.json()['slug']}"])

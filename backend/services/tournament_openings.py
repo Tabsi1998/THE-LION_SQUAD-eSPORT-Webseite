@@ -8,6 +8,8 @@
 - **Nicht:** an schon Angemeldete (auch Warteliste und ausstehend), bei Liga-Staffeln (die Liga hat eigene Meldungen), bei
   verborgenen Turnieren (``is_public`` aus) und bei „Nur Mitglieder“ bzw. „Nur intern“ an Konten, die das Turnier in der Liste
   nicht sehen (dieselbe Regel wie die Turnierliste, ``services.visibility.user_can_see``).
+- **Nur im Moment des Wechsels:** Wird ein Turnier verborgen oder ohne Spiel geöffnet und erst danach öffentlich geschaltet
+  bzw. mit einem Spiel versehen, kommt keine Meldung - eine Änderung am offenen Turnier soll niemanden nachträglich anschreiben.
 - **Wege:** Glocke, App-Push und Browser unter dem Thema „Neue Turniere“, dazu die Mail „Turnier: Anmeldung offen“, wenn die
   Person Mails dafür zulässt. Keine Discord-Direktnachricht (``discord_dm.EXCLUDED_KINDS``).
 """
@@ -45,10 +47,12 @@ async def clean_followed_game_ids(db, wanted, current=None) -> list[str]:
     if not ids:
         return []
     games = {game["id"]: game async for game in db.games.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "status": 1})}
-    unknown = [game_id for game_id in ids if game_id not in games]
-    if unknown:
-        raise ValueError("Dieses Spiel gibt es nicht (mehr) – bitte lade die Seite neu.")
     before = set(current or [])
+    # Ein schon gespeichertes, inzwischen gelöschtes Spiel fällt still weg - sonst ließe sich die Auswahl nie mehr ändern
+    # oder leeren, weil Web und App die tote Kennung bei jedem Speichern mitschicken.
+    ids = [game_id for game_id in ids if game_id in games or game_id not in before]
+    if any(game_id not in games for game_id in ids):
+        raise ValueError("Dieses Spiel gibt es nicht (mehr) – bitte lade die Seite neu.")
     if any(game_usage.is_archived(games[game_id]) and game_id not in before for game_id in ids):
         raise ValueError(game_usage.ARCHIVED_DETAIL)
     return ids
@@ -91,6 +95,8 @@ async def notify_registration_open(db, item: dict, *, source: str = "tournament"
     ).to_list(20000)
     if not followers:
         return 0
+    # Fast Laps haben keine Anmeldeliste wie Turniere (Warteschlange und Rundenzeiten entstehen erst im offenen Zustand),
+    # deshalb nimmt dort niemand als „schon angemeldet“ aus.
     registered = await _registered_user_ids(db, item) if source == "tournament" else set()
     game = await db.games.find_one({"id": item["game_id"]}, {"_id": 0, "name": 1, "short_name": 1}) or {}
     game_name = str(game.get("name") or game.get("short_name") or "")

@@ -387,5 +387,7 @@ async def delete_game(game_id: str, me: dict = Depends(require_admin())):
     await db.map_pools.delete_many({"scope": game_maps.DEFAULT_POOL_SCOPE, "scope_id": game_id})
     # Kategorien der Ausrüstung (#2218) gehören zum Spiel; Einträge gibt es dann keine mehr (``usage``).
     await db.game_equipment_categories.delete_many({"game_id": game_id})
+    # Gewählte Spiele für „Neue Turniere“ (#3298) sind nur eine Zustimmung, kein Bezug - sie gehen mit dem Spiel.
+    await db.users.update_many({"followed_game_ids": game_id}, {"$pull": {"followed_game_ids": game_id}})
     await db.games.delete_one({"id": game_id})
     return {"ok": True}

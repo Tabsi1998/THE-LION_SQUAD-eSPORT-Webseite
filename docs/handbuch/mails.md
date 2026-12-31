@@ -192,8 +192,10 @@ Eine Benachrichtigung entsteht einmal und geht dann, je nach Einstellung der Per
   nichts; die Wahl ist die Zustimmung, ein Newsletter-Haken braucht es nicht. Einmal je Turnier: Schließt die Leitung die
   Anmeldung und öffnet sie wieder, kommt nichts doppelt. Egal ob die Leitung, der Zeitplan oder das Anlegen mit „Anmeldung
   offen“ den Status setzt. Nichts bekommen: wer schon angemeldet ist (auch Warteliste), Liga-Staffeln (die Liga meldet selbst),
-  verborgene Turniere und bei „Nur Mitglieder“ alle, die das Turnier in der Liste nicht sehen. Archivierte Spiele lassen sich
-  nicht neu wählen, ein schon gewähltes bleibt. Keine Discord-Direktnachricht – dort steht das Turnier ohnehin in der
+  verborgene Turniere und bei „Nur Mitglieder“ bzw. „Nur intern“ alle, die das Turnier in der Liste nicht sehen. Gemeldet wird
+  nur beim Öffnen: Wer ein offenes Turnier erst später öffentlich schaltet oder ihm erst dann ein Spiel gibt, schickt keine
+  Meldung. Archivierte Spiele lassen sich nicht neu wählen, ein schon gewähltes bleibt. Wird ein Spiel gelöscht, verschwindet
+  es auch aus der Auswahl der Konten. Keine Discord-Direktnachricht – dort steht das Turnier ohnehin in der
   Ankündigung. Abschalten unter **Neue Turniere** in den Themen.
 - **Push testen:** **Admin → System → Push-Tests**: Benutzer suchen, Testnachricht senden. Der Test landet als „Test: …“ im Postfach der Person.
   Die Seite zeigt die angemeldeten Handys, ob der Push-Dienst die Nachricht **angenommen** und ob Apple oder Google sie **zugestellt** haben, dazu
