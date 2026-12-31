@@ -318,7 +318,7 @@ async def own_match_tasks(db, user: dict, registrations: list[dict]) -> list[dic
         return []
     summaries = await compact_match_overviews(db, [match for _task, match, _when in tasks], acting)
     return [
-        {"task": task, "match_id": match.get("id"), "tournament_id": match.get("tournament_id"),
+        {"task": task, "match_id": match.get("id"),
          "registration_ids": summary.get("own_registration_ids") or [],
          "until": when if task in {"lineup", "checkin"} else None,
          # Teilnehmerliste einmal je Spiel (#2204): Der Text der Aufgabe sagt, was fehlt.

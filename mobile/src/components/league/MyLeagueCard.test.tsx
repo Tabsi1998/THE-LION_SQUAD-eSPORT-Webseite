@@ -17,11 +17,16 @@ const ROW: MyLeagueRow = {
   tasks: [{ kind: "veto", match_id: "m1", opponent: "Probe B" }, { kind: "schedule", match_id: "m2", at: "2026-11-25T19:00:00Z" }],
 };
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
 
 test("Karte zeigt Platz, Zone, nächstes Spiel und die Aufgaben - Antippen öffnet das Spiel", async () => {
   const onOpenMatch = jest.fn();
   const onOpenLeague = jest.fn();
+  // Feste Uhr im Jahr des Termins, sonst käme ab Neujahr das Jahr dazu.
+  jest.useFakeTimers({ now: new Date("2026-11-20T10:00:00Z") });
   await render(<MyLeagueCard row={ROW} onOpenMatch={onOpenMatch} onOpenLeague={onOpenLeague} />);
   expect(screen.getByTestId("my-league-r1-label")).toHaveTextContent("Liga 1 · Elite · Staffel A");
   expect(screen.getByTestId("my-league-r1-name")).toHaveTextContent("Löwen Rot");
@@ -30,7 +35,7 @@ test("Karte zeigt Platz, Zone, nächstes Spiel und die Aufgaben - Antippen öffn
   expect(screen.getByTestId("my-league-r1-captain")).toHaveTextContent("Verantwortlich");
   expect(screen.getByTestId("my-league-r1-next")).toHaveTextContent("gegen Probe B · Spieltag 5", { exact: false });
   expect(screen.getByTestId("my-league-r1-task-veto")).toHaveTextContent("Map-Veto: ihr seid am Zug", { exact: false });
-  expect(screen.getByTestId("my-league-r1-task-schedule")).toHaveTextContent("Vorschlag Mi., 25.11., 20:00", { exact: false });
+  expect(screen.getByTestId("my-league-r1-task-schedule")).toHaveTextContent("Vorschlag Mi 25. November · 20:00", { exact: false });
   await fireEvent.press(screen.getByTestId("my-league-r1-task-veto"));
   expect(onOpenMatch).toHaveBeenLastCalledWith("m1");
   await fireEvent.press(screen.getByTestId("my-league-r1-next"));

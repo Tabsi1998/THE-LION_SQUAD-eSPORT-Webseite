@@ -1,5 +1,5 @@
 import { nextMatchText, type LeagueCurrentRow, type LeagueNextMatch } from "./leagueCurrent";
-import { viennaDateTime } from "./vienna";
+import { formatWhen } from "./format";
 
 // Meine Ligen (#1643): je laufender Staffel der eigenen Co-Teams Abzeichen, Platz und Zone, nächstes Spiel und offene Aufgaben
 // (`/api/mobile/leagues`, backend/services/league_mine.py). Aufgaben bekommen nur die Verantwortlichen der Seite (`can_act`).
@@ -42,12 +42,10 @@ export function taskLabel(task: MyLeagueTask): string {
   return LABELS[String(task.kind)] || "Offene Aufgabe";
 }
 
-const when = (value?: string | null) =>
-  value ? viennaDateTime(value, { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-
-/** „gegen Probe B · bis Mi., 25.11., 20:00“ - bei Termin und Verschiebung der vorgeschlagene Zeitpunkt. */
+/** „gegen Probe B · bis Mi 25. November · 20:00“ - bei Termin und Verschiebung der vorgeschlagene Zeitpunkt. */
 export function taskDetail(task: MyLeagueTask): string {
-  const at = when(task.at);
+  // Ein Datumsformat wie überall in der App (#1307): „Sa 23. Mai · 18:00“, nahe Tage als „heute“ und „morgen“.
+  const at = formatWhen(task.at);
   const timed = at ? (task.kind === "schedule" || task.kind === "reschedule" ? `Vorschlag ${at}` : `bis ${at}`) : "";
   return [task.opponent ? `gegen ${task.opponent}` : "", timed].filter(Boolean).join(" · ");
 }

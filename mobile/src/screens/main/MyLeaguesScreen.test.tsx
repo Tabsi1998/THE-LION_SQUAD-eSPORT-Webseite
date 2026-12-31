@@ -1,4 +1,5 @@
 import React from "react";
+import { Dimensions, StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { MyLeaguesScreen } from "./MyLeaguesScreen";
 import { MyNextMatchCard } from "../../components/league/MyNextMatchCard";
@@ -36,6 +37,7 @@ beforeEach(() => {
   mockGet.mockReset();
   navigation.navigate.mockReset();
 });
+afterEach(() => jest.useRealTimers());
 
 test("mehrere Ligen untereinander, Aufgaben gezählt, Antippen öffnet Spiel und Ligaseite", async () => {
   mockGet.mockResolvedValue({ data: DATA });
@@ -50,6 +52,29 @@ test("mehrere Ligen untereinander, Aufgaben gezählt, Antippen öffnet Spiel und
   expect(mockOpenLink).toHaveBeenCalledWith("/liga/cod/season-2#staffel-a");
 });
 
+test("Tablet: zwei Spalten, Handy hochkant: untereinander", async () => {
+  const window = Dimensions.get("window");
+  mockGet.mockResolvedValue({ data: DATA });
+  try {
+    Dimensions.set({ window: { ...window, width: 1024 } });
+    const wide = await render(<MyLeaguesScreen navigation={navigation as never} route={{ key: "k", name: "MyLeagues" } as never} />);
+    expect(StyleSheet.flatten((await screen.findByTestId("my-leagues-list")).props.style)).toMatchObject({ flexDirection: "row", flexWrap: "wrap" });
+    await wide.unmount();
+    Dimensions.set({ window: { ...window, width: 390 } });
+    await render(<MyLeaguesScreen navigation={navigation as never} route={{ key: "k", name: "MyLeagues" } as never} />);
+    expect(StyleSheet.flatten((await screen.findByTestId("my-leagues-list")).props.style).flexDirection).toBeUndefined();
+  } finally {
+    Dimensions.set({ window });
+  }
+});
+
+test("Ladefehler: Hinweis statt leerer Übersicht", async () => {
+  mockGet.mockRejectedValue(new Error("offline"));
+  await render(<MyLeaguesScreen navigation={navigation as never} route={{ key: "k", name: "MyLeagues" } as never} />);
+  expect(await screen.findByTestId("my-leagues-error")).toBeTruthy();
+  expect(screen.queryByTestId("my-leagues-empty")).toBeNull();
+});
+
 test("ohne laufende Liga: leere Übersicht mit Weg zu den Turnieren", async () => {
   mockGet.mockResolvedValue({ data: { leagues: [], next_match: null } });
   await render(<MyLeaguesScreen navigation={navigation as never} route={{ key: "k", name: "MyLeagues" } as never} />);
@@ -60,10 +85,12 @@ test("ohne laufende Liga: leere Übersicht mit Weg zu den Turnieren", async () =
 
 test("Home: „Mein nächstes Spiel“ mit offenen Aufgaben und dem Weg zu „Meine Ligen“", async () => {
   mockGet.mockResolvedValue({ data: DATA });
+  // Feste Uhr im Jahr des Termins, sonst käme ab Neujahr das Jahr dazu.
+  jest.useFakeTimers({ now: new Date("2026-11-20T10:00:00Z") });
   const onOpen = jest.fn();
   const onOpenMatch = jest.fn();
   await render(<MyNextMatchCard onOpen={onOpen} onOpenMatch={onOpenMatch} />);
-  expect(await screen.findByTestId("my-next-match-line")).toHaveTextContent("Löwen Rot · gegen Probe B · Mi., 25.11., 20:00");
+  expect(await screen.findByTestId("my-next-match-line")).toHaveTextContent("Löwen Rot · gegen Probe B · Mi 25. November · 20:00");
   expect(screen.getByTestId("my-next-match-tasks")).toHaveTextContent("2 offene Aufgaben in deinen Ligen");
   await fireEvent.press(screen.getByTestId("my-next-match"));
   expect(onOpenMatch).toHaveBeenCalledWith("m2");
