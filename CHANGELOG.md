@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.171.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.170.0...v1.171.0) (2026-12-31)
+
+
+### Neu
+
+* Mitgliedskarte in Apple Wallet, Stufe 1 (statischer Pass) ([#3245](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3245)) ([815607f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/815607fc665ebfd049377811f30aad0aa1ab5f11))
+* Vereinsjahr-PDF im gemeinsamen Stil und reparierte App-Werkzeuge ([#3254](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3254)) ([9e20de3](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9e20de38676eaa27654c161ffe878f70f277c1d7))
+
 ## 1.170.0 (30.12.2026)
 
 ### Neu
