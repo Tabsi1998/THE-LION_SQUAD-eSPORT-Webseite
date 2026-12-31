@@ -499,11 +499,14 @@ Shop), Verbindungstest über den Printful-Adapter (`printful_client.py`, unten).
   öffentlichen Vermerk. „Steuer geklärt“ freigeben verlangt das Profil und „Steuersätze geprüft“ (`tax_confirmed_at`
   der Rechnungsangaben, #322) - sonst 409; solange freigegeben, lässt sich das Profil nicht leeren.
 - **Umsatzwarnung** (#1701): `shop_config.annual_revenue` summiert `frozen.total_cents` aller Bestellungen des
-  Wiener Kalenderjahrs ohne `cancelled`, `expired`, `failed`, `returned` und ohne Vereinsbestellungen
+  Wiener Kalenderjahrs ohne `cancelled`, `expired`, `returned` und ohne Vereinsbestellungen
   (`UNBILLED_SOURCES`). Mit Grenze zeigt `GET /api/admin/shop/config` unter `revenue` Summe, Prozent und ab 90 % eine
   Warnung (`warning`, `reached` ab 100 %). Die Warnung sperrt nichts - die Folgen entscheidet die Buchhaltung.
   Gezählt wird ab dem Bestellen, also auch noch unbezahlte Bestellungen (`placed`, `awaiting_payment`): die Warnung
   soll früh kommen, und eine Bestellung, die nicht bezahlt wird, fällt mit Storno oder Ablauf wieder heraus.
+  `failed` zählt mit: „Fehler“ ist ein Haltestand, aus dem bezahlte oder versendete Bestellungen mit „Erneut
+  versuchen“ weitergehen. `returned` zählt nicht, auch wenn eine Retoure nicht erstattet wird - die Warnung rechnet
+  keine Erstattungen nach. Profil, Pflichttext und Grenze ändern sich nur mit Grund (sonst 400).
 - **Sicher bei Unsinn:** eine unbekannte Stufe in der Datenbank und „Öffentlich“ ohne Freigabe gelten als „Aus“.
 - **Helfer für die Shop-Seiten (#1712):** `shop_access.can_view_shop(db, user)`; als Wächter
   `Depends(shop_access.require_shop_viewer())` – wer nicht darf, bekommt 404. Öffentliche Shop-Routen brauchen dann

@@ -41,8 +41,10 @@ export function ShopTaxRules({ data, busy, run, Section }) {
   const limitCents = limitFromInput(limit);
   const valid = (limitCents === null || (Number.isInteger(limitCents) && limitCents >= 1))
     && note.trim().length <= noteLimit;
+  // Wie der Server (clean_tax_note): Leerräume zusammengelegt - sonst bliebe der Knopf nach dem Speichern stehen.
+  const cleanNote = note.split(/\s+/).filter(Boolean).join(" ");
   const changed = (profile || null) !== (config.shipping_tax_profile ?? null)
-    || note.trim() !== (config.invoice_tax_note ?? "")
+    || cleanNote !== (config.invoice_tax_note ?? "")
     || limitCents !== (config.revenue_limit_cents ?? null);
 
   return (
@@ -52,6 +54,11 @@ export function ShopTaxRules({ data, busy, run, Section }) {
         „Steuer geklärt“ lässt sich erst freigeben, wenn das Steuerprofil gesetzt und unter Rechnungsangaben „Steuersätze geprüft“ bestätigt ist
         ({config.tax_rates_confirmed ? "bestätigt" : "noch nicht bestätigt"}).
       </p>
+      {config.tax_cleared && !config.tax_rates_confirmed && (
+        <p role="alert" className="tls-type-small text-warn" data-testid="shop-tax-stale">
+          „Steuer geklärt“ ist freigegeben, aber „Steuersätze geprüft“ ist nicht mehr bestätigt. Bitte mit dem Kassier klären.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 tls-type-small">
           <span className="text-white/60">Steuerprofil für Versand und Zusatzkosten</span>
@@ -83,7 +90,7 @@ export function ShopTaxRules({ data, busy, run, Section }) {
         <ReasonedButton id="shop-tax-rules-save" label="Steuerregeln speichern" busy={busy === "tax-rules"} required
           disabled={!valid} blockedHint="Umsatzgrenze als Betrag in Euro angeben oder leer lassen."
           onSubmit={(reason) => run("tax-rules", () => api.patch(BASE, {
-            shipping_tax_profile: profile || null, invoice_tax_note: note.trim(), revenue_limit_cents: limitCents, reason,
+            shipping_tax_profile: profile || null, invoice_tax_note: cleanNote, revenue_limit_cents: limitCents, reason,
           }), "Steuerregeln gespeichert.")} />
       )}
     </Section>

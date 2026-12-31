@@ -332,7 +332,7 @@ MAX_REASON = 500
 def clean_reason(reason: Any, *, required: bool = False) -> str:
     """Der Grund einer Adminaktion: eine Zeile, Mail-Adressen gekürzt. Optional - wer, wann und was steht ohnehin im
     Protokoll (Entscheidung Obmann 27.10.2026). Pflicht (``required``) nur bei kritischen Schritten: Steuer freigeben,
-    „Öffentlich“, Notschalter einschalten, Schlüssel entfernen."""
+    „Öffentlich“, Notschalter einschalten, Schlüssel entfernen, Steuerregeln (#1701)."""
     text = log_safe(mask_addresses(" ".join(str(reason or "").split())), MAX_REASON)
     if required and len(text) < 3:
         raise ShopError("Bitte einen Grund angeben.")

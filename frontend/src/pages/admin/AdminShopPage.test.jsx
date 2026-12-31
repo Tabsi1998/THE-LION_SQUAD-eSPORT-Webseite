@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // Shop (#1706): Stufe, Notschalter, Preise, Printful-Zugang. Jede Änderung mit Grund; „Öffentlich“ bleibt gesperrt, bis
@@ -305,4 +305,28 @@ test("speichert die Steuerregeln mit Grund und warnt bei erreichter Umsatzgrenze
     shipping_tax_profile: "standard", invoice_tax_note: "Hinweis laut Buchhaltung", revenue_limit_cents: 1000000,
     reason: "Antwort der Buchhaltung",
   });
+});
+
+test("Steuerregeln: doppelte Leerzeichen im Pflichttext lassen nach dem Speichern keinen Knopf stehen", async () => {
+  const base = view();
+  apiMock.get.mockResolvedValue({ data: { ...base, tax_profiles: [{ key: "standard", label: "Normalsatz" }] } });
+  apiMock.patch.mockResolvedValue({ data: { ...base, tax_profiles: [{ key: "standard", label: "Normalsatz" }],
+    config: { ...base.config, invoice_tax_note: "Hinweis laut Buchhaltung" } } });
+  const user = userEvent.setup();
+  render(<AdminShopPage />);
+  await user.type(await screen.findByTestId("shop-tax-note"), "Hinweis  laut Buchhaltung ");
+  const form = screen.getByTestId("shop-tax-rules-save-form");
+  await user.type(within(form).getByTestId("shop-tax-rules-save-reason"), "Antwort der Buchhaltung");
+  await user.click(within(form).getByTestId("shop-tax-rules-save-submit"));
+  expect(apiMock.patch).toHaveBeenCalledWith("/admin/shop/config", expect.objectContaining({
+    invoice_tax_note: "Hinweis laut Buchhaltung" }));
+  await waitFor(() => expect(screen.queryByTestId("shop-tax-rules-save-form")).toBeNull());
+});
+
+test("Steuerregeln: warnt, wenn „Steuer geklärt“ steht, die Steuersätze aber nicht mehr bestätigt sind", async () => {
+  const base = view();
+  apiMock.get.mockResolvedValue({ data: { ...base, config: { ...base.config, tax_rates_confirmed: false,
+    tax_cleared: { at: "2026-12-01T10:00:00+00:00", by: "root", reason: "Steuerberatung bestätigt" } } } });
+  render(<AdminShopPage />);
+  expect(await screen.findByTestId("shop-tax-stale")).toHaveTextContent("nicht mehr bestätigt");
 });

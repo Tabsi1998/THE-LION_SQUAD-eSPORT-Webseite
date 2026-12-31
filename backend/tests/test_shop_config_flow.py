@@ -252,6 +252,18 @@ async def test_the_tax_clearance_needs_a_shipping_profile_and_confirmed_rates(fl
 
 
 @pytest.mark.asyncio
+async def test_tax_rules_only_change_with_a_reason(flow):
+    who = await people(flow)
+    flow.act_as(who["finanzen"])
+    for body in ({"shipping_tax_profile": "standard"}, {"invoice_tax_note": "Hinweis"}, {"revenue_limit_cents": 100}):
+        answer = await flow.patch(CONFIG, json=body)
+        assert answer.status_code == 400 and "Grund" in answer.json()["detail"], (body, answer.text)
+    assert await config_log(flow) == []
+    config = (await flow.get(CONFIG)).json()["config"]
+    assert config["shipping_tax_profile"] is None and config["revenue_limit_cents"] is None
+
+
+@pytest.mark.asyncio
 async def test_tax_rules_refuse_unknown_profiles_and_too_long_notes(flow):
     who = await people(flow)
     flow.act_as(who["finanzen"])
@@ -274,15 +286,17 @@ async def test_the_admin_warns_when_the_annual_shop_revenue_nears_or_reaches_the
     assert revenue["total_cents"] == 0 and revenue["limit_cents"] is None and revenue["warning"] is None
 
     now = now_utc()
-    orders = [("a", "paid", 9_000, now), ("b", "cancelled", 50_000, now), ("c", "shipped", 500, now),
-              ("d", "paid", 90_000, now - timedelta(days=400))]
+    # „f“ ist bezahlt, aber von Printful abgelehnt („Fehler“ ist ein Haltestand) - sie zählt mit.
+    orders = [("a", "paid", 9_000, now), ("b", "cancelled", 50_000, now), ("c", "shipped", 300, now),
+              ("d", "paid", 90_000, now - timedelta(days=400)), ("f", "failed", 200, now),
+              ("g", "expired", 40_000, now), ("h", "returned", 30_000, now)]
     await flow.db.shop_orders.insert_many([{"id": oid, "status": status, "frozen": {"total_cents": cents},
                                             "created_at": when.isoformat()} for oid, status, cents, when in orders])
     await flow.db.shop_orders.insert_one({"id": "e", "status": "paid", "order_source": "club",
                                           "frozen": {"total_cents": 70_000}, "created_at": now.isoformat()})
     saved = await flow.patch(CONFIG, json={"revenue_limit_cents": 10_000, "reason": "Grenze der Buchhaltung"})
     revenue = saved.json()["revenue"]
-    # Nur dieses Jahr, ohne Storno und ohne Vereinsbestellung: 9.000 + 500 Cent.
+    # Nur dieses Jahr, ohne Storno, Ablauf, Retoure und Vereinsbestellung: 9.000 + 300 + 200 Cent.
     assert revenue["total_cents"] == 9_500 and revenue["percent"] == 95 and revenue["reached"] is False
     assert "95 %" in revenue["warning"]
 

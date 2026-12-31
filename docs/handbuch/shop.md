@@ -283,13 +283,21 @@ der Grund steht an der Bestellung. Dann von Hand abrechnen.
 
 So prüft eine Person aus dem Vorstand den ganzen Weg, ohne dass etwas produziert wird:
 
+> **Achtung, echte Rechnungsnummer:** Die Rechnung bleibt nur dann ein Entwurf, wenn eines davon fehlt: Steuerprofil
+> an Produkt und Versand, „Steuersätze geprüft“, die automatische Freigabe unter Rechnungsangaben oder das
+> Zahlungsziel „Shop“. Ist alles gesetzt, gibt Dolibarr die Rechnung sofort frei – mit einer echten, fortlaufenden
+> Nummer, die sich nicht mehr verwerfen lässt. Vor Schritt 3 deshalb mit dem Kassier klären: entweder unter
+> Rechnungsangaben „Rechnungen gleich freigeben“ für die Dauer des Tests ausschalten (gilt für alle
+> Vereinsrechnungen) oder die Rechnung danach per Gutschrift ausgleichen.
+
 1. Stufe **Nur Admins (Test)**, Notschalter **aus**.
 2. Ein veröffentlichtes Produkt öffnen, Farbe und Größe wählen, in den Warenkorb, zur Kasse (Kapitel 6).
 3. **Zahlungspflichtig bestellen**. Unter Bestellungen steht die Bestellung mit „bestellt“ und kurz danach mit
-   Rechnung (Entwurf in Dolibarr, solange die Steuer offen ist).
-4. In der Bestellung **Beträge und Rechnung** öffnen und mit Kapitel 10 vergleichen. In Dolibarr den Entwurf ansehen:
+   Rechnung (Entwurf in Dolibarr, solange die automatische Freigabe aus ist).
+4. In der Bestellung **Beträge und Rechnung** öffnen und mit Kapitel 10 vergleichen. In Dolibarr die Rechnung ansehen:
    Zeilen, Pflichttext im Vermerk, kein Gamertag, keine Vereinsnummer.
-5. Die Testbestellung **stornieren** (Kapitel 9) und den Rechnungsentwurf in Dolibarr verwerfen.
+5. Die Testbestellung **stornieren** (Kapitel 9). In Dolibarr einen Entwurf verwerfen; eine schon freigegebene
+   Rechnung gleicht der Kassier per Gutschrift aus.
 
 Eine echte Testbestellung mit Produktion bei Printful kostet Geld; sie läuft nur nach Absprache mit dem Betreiber
 (Ablauf in [Shop-Tests](../entwicklung/shop-tests.md)).
@@ -300,7 +308,7 @@ Eine echte Testbestellung mit Produktion bei Printful kostet Geld; sie läuft nu
 | --- | --- | --- |
 | Bestellung bleibt bei „wartet auf Freigabe“ | Notschalter ist aus, oder Printful antwortet nicht | Einstellungen → Notschalter prüfen; Printful-Verbindung testen |
 | „Erst den Printful-Schlüssel hinterlegen.“ | Kein Schlüssel gespeichert | Printful-Zugang hinterlegen (Club-Admin) |
-| Shop-Rechnung bleibt Entwurf | Steuer nicht geklärt, oder kein Zahlungsziel „Shop“ | Steuer-Freigabe durch den Superadmin; Zahlungsziel eintragen |
+| Shop-Rechnung bleibt Entwurf | Steuerprofil an Produkt oder Versand fehlt, „Steuersätze geprüft“ fehlt, automatische Freigabe aus oder kein Zahlungsziel „Shop“ | Steuerregeln und Produktprofil setzen; unter Rechnungsangaben Sätze bestätigen, Freigabe und Zahlungsziel einstellen |
 | Vorschau lädt nicht | Printful antwortet langsam | Einen Moment warten, dann **Erneut prüfen** |
 | Gamertag-Vorschau fehlt | Keine Vorschau bestätigt | Vorschau mit Gamertag erzeugen lassen; ohne Bestätigung nicht bestellbar |
 | „Gerade nicht lieferbar“ | Variante ist gesperrt oder ohne Preis | Produkt im Admin prüfen; Printful-Verfügbarkeit neu laden |

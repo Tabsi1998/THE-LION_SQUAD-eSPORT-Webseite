@@ -241,7 +241,7 @@ nur für neue Bestellungen):
 | 1, 3, 4 | Steuerprofil je Produkt (Reiter Produkte, Schritt 1) | Profil der Artikelzeilen; der Aufschlag steckt in der Artikelzeile |
 | 5 | Steuerprofil für Versand und Zusatzkosten | Profil der Zeilen „Versand“ und „Zusatzkosten Printful“ |
 | 2, 9 | Pflichttext auf jeder Shop-Rechnung | steht im öffentlichen Vermerk der Rechnung |
-| 10 | Umsatzgrenze im Jahr | Warnung auf der Shop-Seite ab 90 % und bei erreichter Grenze (Wiener Kalenderjahr, ohne Storno und Vereinsbestellungen) |
+| 10 | Umsatzgrenze im Jahr | Warnung auf der Shop-Seite ab 90 % und bei erreichter Grenze (Wiener Kalenderjahr ab dem Bestellen, auch unbezahlte und Bestellungen im Stand „Fehler“; ohne Storno, Ablauf, Retoure und Vereinsbestellungen) |
 | alle | Rechnungsangaben → „Steuersätze geprüft“ | der Kassier bestätigt die Sätze je Profil (#322) |
 | alle | „Steuer geklärt“ (nur Superadmin) | erst danach lässt sich „Öffentlich“ einschalten |
 
@@ -249,6 +249,9 @@ nur für neue Bestellungen):
 bestätigt ist; solange die Freigabe gilt, lässt sich das Profil ändern, aber nicht leeren. Fragen 6, 7, 8 und 11
 brauchen heute keine Einstellung: Gewinne und Vereinsbestellungen laufen ohne Shop-Rechnung, die Vorsteuer bucht der
 Kassier in Dolibarr, und geliefert wird nur nach Österreich.
+
+**Offen im Code:** Der Vereinsaufschlag steckt heute immer im Preis der Artikelzeile. Antwortet die Buchhaltung zu
+Frage 4 „eigene Position“, braucht es dafür eine Änderung am Code; eine Einstellung gibt es dafür nicht.
 
 ### Entscheidung
 

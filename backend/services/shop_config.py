@@ -75,8 +75,11 @@ MAX_REMINDER_DAY = 60
 MAX_TAX_NOTE_LENGTH = 300
 MAX_REVENUE_LIMIT_CENTS = 100_000_000  # eine Million Euro
 REVENUE_WARN_PERCENT = 90
-# Bestellungen, die nicht zum Umsatz zählen: nie zustande gekommen, storniert oder zurückgegeben.
-REVENUE_EXCLUDED = ("cancelled", "expired", "failed", "returned")
+# Bestellungen, die nicht zum Umsatz zählen: nie zustande gekommen, storniert oder zurückgegeben. „Fehler“ (``failed``)
+# zählt mit: ein Haltestand, aus dem bezahlte und schon versendete Bestellungen weitergehen (#1701).
+REVENUE_EXCLUDED = ("cancelled", "expired", "returned")
+# Steuerlich relevant (#1701): eine Änderung daran braucht immer einen Grund im Protokoll.
+TAX_FIELDS = ("shipping_tax_profile", "invoice_tax_note", "revenue_limit_cents")
 NO_SHIPPING_TAX = ("Erst das Steuerprofil für Versand und Zusatzkosten setzen (Ergebnis der steuerlichen Klärung, "
                    "#1701).")
 NO_RATES_CONFIRMED = "Erst unter Finanzen → Rechnungsangaben „Steuersätze geprüft“ bestätigen (#322, #1701)."
@@ -366,8 +369,9 @@ async def update(db, changes: dict, *, actor: dict, is_superadmin: bool, reason:
         if not current["tax_cleared"]:
             raise ShopConflict("„Öffentlich“ ist gesperrt, bis die Steuer geklärt ist (#1701).")
     switching_on = after.get("orders_to_printful") is True
-    # Kritisch und deshalb mit Pflicht-Grund: „Öffentlich“ und Notschalter einschalten.
-    shop_common.clean_reason(reason, required=after.get("stage") == "public" or switching_on)
+    # Kritisch und deshalb mit Pflicht-Grund: „Öffentlich“, Notschalter einschalten und die Steuerregeln.
+    shop_common.clean_reason(reason, required=after.get("stage") == "public" or switching_on
+                             or any(field in after for field in TAX_FIELDS))
     if switching_on and key_state(current) != "ok":
         raise ShopConflict(NO_KEY)
     # Einschalten nur, solange der Schlüssel noch da ist - als ein bedingtes Update, damit ein gleichzeitiges
