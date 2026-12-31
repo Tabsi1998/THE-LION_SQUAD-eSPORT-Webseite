@@ -1104,7 +1104,8 @@ Vereins-Discord: einen Textkanal und einen Sprachkanal für beide Teams und die 
   Wer sich erst später verknüpft oder neu ins Team kommt, kommt binnen 5 Minuten hinein, solange das Spiel offen ist.
 - **Im Raum** steht eine kurze Nachricht mit dem Termin und zwei Knöpfen: **Matchseite und Map-Veto** und **Ergebnis melden**.
 - Unten im Kasten steht, wie viele Räume offen, archiviert, gelöscht oder gescheitert sind, und warum zuletzt einer scheiterte.
-  Gescheiterte Räume versucht der Job (alle 5 Minuten) höchstens dreimal im Abstand von 30 Minuten.
+  Gescheiterte Räume versucht der Job (alle 5 Minuten) höchstens dreimal im Abstand von 30 Minuten. Hast du den Grund behoben,
+  speichere den Kasten einmal – dann versucht der Bot es für alle gescheiterten Spiele neu.
 
 Technik und Rechte im Discord: [Discord-Handbuch 4.14](discord.md#414-matchräume-je-spiel).
 

@@ -601,17 +601,21 @@ anderen sehen den Raum nicht.
 - **Danach:** Ist das Spiel gewertet, kampflos, abgesagt oder gelöscht, geht der Sprachkanal weg, der Textkanal ist nur
   noch lesbar und heißt „archiv-…“. Nach `keep_hours` löscht der Job ihn.
 - **Technik:** Job `match_rooms` alle 5 Minuten auf einem Server, eine Zeile je Spiel in `discord_match_rooms` (eindeutig
-  nach `match_id`, nie zwei Räume). Scheitert Discord, versucht der Job es höchstens dreimal im Abstand von 30 Minuten;
-  den Grund zeigt `GET …/discord/match-rooms` (`problem`). Der Bot braucht in der Kategorie „Kanäle verwalten“ und
+  nach `match_id`, nie zwei Räume). Scheitert Discord, versucht der Job es höchstens dreimal im Abstand von 30 Minuten
+  (Bot offline und volle Kategorie zählen nicht, höchstens 20 Anfragen je Lauf). Speichern der Einstellung setzt die gescheiterten
+  Spiele zurück (`reset_failures`); den Grund zeigt `GET …/discord/match-rooms` (`problem`). Der Bot braucht in der Kategorie „Kanäle verwalten“ und
   „Berechtigungen verwalten“. Logik in `backend/services/match_rooms.py`, discord.py-Schicht in
   `backend/services/discord_match_rooms.py`. Bleibt eine Zeile nach einem Absturz mitten im Anlegen auf `creating`, belegt der
   Job sie nach 15 Minuten neu (zählt als Versuch); sind die Versuche aufgebraucht, steht sie auf `given_up` mit Grund `stale`.
 - **Verwaltung:** Kasten „Matchräume im Discord“ (`MatchRoomsPanel`) im Reiter Termine der Season bzw. auf der Turnierseite eines
   Online-Turniers ohne Liga.
 - **Grenzen:** Gibt es weder die eingetragene Rolle noch „Turnierleitung“ auf dem Server, entsteht kein Raum (`unknown_role`).
-  Wer das Team verlässt, bleibt im Raum, bis er archiviert ist.
-- **Später verknüpft:** Wer sich erst nach dem Anlegen verknüpft oder neu ins Team kommt, holt der nächste Lauf in den Raum
-  (`add_members`, nur solange das Spiel offen ist; ohne Neue geht kein Aufruf an Discord).
+  Ein schon archivierter Raum geht nicht wieder auf, wenn das Ergebnis zurückgenommen wird.
+- **Abgleich:** Solange das Spiel offen ist, gleicht der nächste Lauf die Spieler ab (`add_members`): Neu Verknüpfte und neue
+  Teams kommen hinein, wen der Job selbst hineingeholt hat (`discord_user_ids` der Zeile) und wer nicht mehr dazugehört (Team weg,
+  Konto getrennt, gesperrt), fliegt heraus. Von Hand Dazugenommene bleiben. Ohne Änderung geht kein Aufruf an Discord.
+- **Turnier vorbei:** Steht das Turnier bzw. die Staffel auf beendet, veröffentlicht, archiviert oder abgesagt, werden auch die
+  Räume nie gespielter Spiele archiviert.
 
 ## Für die Entwicklung
 

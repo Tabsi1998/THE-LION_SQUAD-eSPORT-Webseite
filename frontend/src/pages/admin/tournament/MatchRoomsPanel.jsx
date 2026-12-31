@@ -83,7 +83,7 @@ export function MatchRoomsPanel({ seasonId, tournamentId, canEdit = true }) {
       </p>
       {state?.problem ? (
         <p className="rounded-sm border border-warn/40 bg-warn/10 px-3 py-2 tls-type-body text-white" role="note" data-testid="match-rooms-problem">
-          Zuletzt gescheitert: {state.problem}
+          Zuletzt gescheitert: {state.problem} Hast du das behoben, speichere einmal – dann versucht es der Bot neu.
         </p>
       ) : null}
       {form.enabled && !String(form.category_id || "").trim() ? (

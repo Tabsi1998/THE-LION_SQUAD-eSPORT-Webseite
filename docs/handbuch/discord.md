@@ -615,8 +615,9 @@ Raum braucht zwei.
 lesbar, Name „archiv-…“. Nach 24 Stunden (einstellbar) löscht der Bot ihn.
 
 **Grenzen:** Ohne verknüpftes Konto in beiden Teams gibt es keinen Raum. Wer sich erst nach dem Anlegen verknüpft oder neu ins
-Team kommt, kommt binnen 5 Minuten hinein, solange das Spiel offen ist. Wer das Team verlässt, bleibt drin – bei Bedarf von Hand in
-Discord herausnehmen.
+Team kommt, kommt binnen 5 Minuten hinein, solange das Spiel offen ist. Wer nicht mehr dazugehört (Team gewechselt, Konto getrennt,
+gesperrt), fliegt heraus; wen ihr von Hand dazugenommen habt, bleibt. Ist das Turnier vorbei, wird auch der Raum eines nie
+gespielten Spiels archiviert.
 
 ## 5. Hauptserver und Unterserver
 

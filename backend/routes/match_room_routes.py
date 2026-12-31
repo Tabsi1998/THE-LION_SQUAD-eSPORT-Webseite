@@ -5,7 +5,8 @@
 - ``GET|PUT /api/admin/tournaments/{tournament_id}/discord/match-rooms``: dasselbe für ein Online-Turnier ohne Liga - Bereich
   Turniere. Eine Staffel gibt 422 (dort gilt die Season).
 
-Jede Änderung steht im Protokoll (``match_rooms.settings``). Logik in ``services/match_rooms.py``.
+Speichern setzt die gescheiterten Spiele zurück, der nächste Lauf versucht es neu. Jede Änderung steht im
+Protokoll (``match_rooms.settings``). Logik in ``services/match_rooms.py``.
 """
 from __future__ import annotations
 
@@ -52,6 +53,8 @@ async def _save(db, collection, doc: dict, body: RoomBody, me: dict, **scope) ->
         await collection.update_one({"id": doc["id"]}, {"$set": {match_rooms.FIELD: settings, "updated_at": now}})
         await db.audit_logs.insert_one({"id": new_id(), "action": "match_rooms.settings", "target_id": doc["id"], "actor_id": me.get("id"),
                                         "data": {"from": before, "to": settings}, "created_at": now})
+    # Speichern heißt auch „noch einmal versuchen“: wer den angezeigten Grund behoben hat, bekommt die gescheiterten Räume.
+    await match_rooms.reset_failures(db, **scope)
     doc[match_rooms.FIELD] = settings
     return await _answer(db, doc, **scope)
 

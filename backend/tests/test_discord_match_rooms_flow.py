@@ -2,8 +2,9 @@
 
 Geprüft: ein Raum nur mit Schalter, Kategorie und verknüpftem Konto in beiden Teams; nur Verknüpfte kommen hinein, gesperrte nie;
 höchstens einer je Spiel, auch bei zwei Läufen; kein Raum ohne Termin oder weit vor dem Termin; erste Nachricht mit Matchseite und
-Ergebnis; gescheiterter Versuch wird nach der Frist wiederholt, höchstens dreimal; nach dem Ergebnis archiviert, nach der Frist
-gelöscht; Online-Turnier ohne Liga; Einstellung nur mit dem Recht „Season konfigurieren“ bzw. Bereich Turniere; die Rechte im Kanal
+Ergebnis; gescheiterter Versuch wird nach der Frist wiederholt, höchstens dreimal, Speichern gibt ihn wieder frei, Bot offline zählt
+nicht; die Spieler im Raum werden abgeglichen; nach dem Ergebnis oder dem Ende des Turniers archiviert, nach der Frist gelöscht;
+Online-Turnier ohne Liga; Einstellung nur mit dem Recht „Season konfigurieren“ bzw. Bereich Turniere; die Rechte im Kanal
 (Discord-Schicht). Erfundene Namen."""
 import pathlib
 import sys
@@ -39,6 +40,8 @@ class FakeRooms:
         self.archived: list[dict] = []
         self.deleted: list[tuple] = []
         self.joined: list[list[str]] = []
+        self.removed: list[list[str]] = []
+        self.inside: set[str] = set()
         self.fail_with: str | None = None
         self.counter = 0
 
@@ -47,16 +50,20 @@ class FakeRooms:
             return {"ok": False, "reason": self.fail_with}
         self.counter += 1
         self.created.append(kwargs)
+        self.inside |= set(kwargs["discord_user_ids"])
         return {"ok": True, "guild_id": kwargs["guild_id"], "text_channel_id": f"50000000000000{self.counter:02d}1",
                 "voice_channel_id": f"50000000000000{self.counter:02d}2", "role_id": kwargs["role_id"] or ROLE, "missing": []}
 
     async def add_members(self, **kwargs):
-        # Wie Discord: wer schon Rechte hat, zählt nicht noch einmal.
-        known = {uid for created in self.created for uid in created["discord_user_ids"]} | {uid for batch in self.joined for uid in batch}
-        new = [uid for uid in kwargs["discord_user_ids"] if uid not in known]
+        # Wie Discord: wer schon Rechte hat, zählt nicht noch einmal; wer keine hat, wird nicht entfernt.
+        new = [uid for uid in kwargs["discord_user_ids"] if uid not in self.inside]
+        gone = [uid for uid in kwargs.get("remove_ids") or [] if uid in self.inside]
         if new:
             self.joined.append(new)
-        return {"ok": True, "added": len(new)}
+        if gone:
+            self.removed.append(gone)
+        self.inside = (self.inside | set(new)) - set(gone)
+        return {"ok": True, "added": len(new), "removed": len(gone)}
 
     async def archive_room(self, **kwargs):
         self.archived.append(kwargs)
@@ -186,7 +193,7 @@ async def test_nothing_happens_with_discord_off(flow):
 
 
 @pytest.mark.asyncio
-async def test_failed_attempt_is_retried_after_the_wait_and_given_up_after_three(flow):
+async def test_failed_attempt_is_retried_given_up_after_three_and_freed_by_saving(flow):
     w = await setup(flow)
     flow.rooms.fail_with = "forbidden"
     now = now_utc()
@@ -203,8 +210,51 @@ async def test_failed_attempt_is_retried_after_the_wait_and_given_up_after_three
     await match_rooms.sweep(flow.db, now=now + timedelta(minutes=120))
     assert flow.rooms.created == []
     flow.act_as(w["staff"])
-    answer = (await flow.get(f"{ADMIN}/leagues/seasons/{w['season_id']}/discord/match-rooms")).json()
+    url = f"{ADMIN}/leagues/seasons/{w['season_id']}/discord/match-rooms"
+    answer = (await flow.get(url)).json()
     assert answer["counts"]["given_up"] == 1 and "Rechte" in answer["problem"]
+    # Die Leitung hat die Rechte gerichtet und speichert einmal (auch ohne Änderung): das Spiel ist wieder frei.
+    saved = (await flow.put(url, json={})).json()
+    assert saved["counts"]["given_up"] == 0 and saved["problem"] is None
+    assert (await match_rooms.sweep(flow.db))["opened"] == 1
+    assert (await room(flow, w))["state"] == "open"
+    assert (await flow.get(url)).json()["problem"] is None
+
+
+@pytest.mark.asyncio
+async def test_bot_offline_and_full_category_use_no_attempt(flow):
+    w = await setup(flow)
+    now = now_utc()
+    for step, reason in enumerate(["bot_offline", "category_full"] * 3):
+        flow.rooms.fail_with = reason
+        await match_rooms.sweep(flow.db, now=now + timedelta(minutes=31 * step))
+        stored = await room(flow, w)
+        assert stored["state"] == "failed" and stored["attempts"] == 0 and stored["reason"] == reason
+    flow.rooms.fail_with = None
+    assert (await match_rooms.sweep(flow.db, now=now + timedelta(hours=4)))["opened"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_run_asks_discord_only_a_few_times(flow, monkeypatch):
+    w = await setup(flow)
+    second = {**w["match"], "id": new_id(), "scheduled_at": w["match"].get("scheduled_at")}
+    match = await flow.db.matches_v2.find_one({"id": w["match"]["id"]}, {"_id": 0})
+    await flow.db.matches_v2.insert_one({**match, "id": second["id"]})
+    calls = []
+    original = flow.rooms.create_room
+
+    async def counting(**kwargs):
+        calls.append(kwargs["name"])
+        return await original(**kwargs)
+
+    monkeypatch.setattr(discord_match_rooms, "create_room", counting)
+    monkeypatch.setattr(match_rooms, "MAX_TRIES_PER_RUN", 1)
+    flow.rooms.fail_with = "http"
+    await match_rooms.sweep(flow.db)
+    assert len(calls) == 1
+    flow.rooms.fail_with = None
+    monkeypatch.setattr(match_rooms, "MAX_TRIES_PER_RUN", 20)
+    assert (await match_rooms.sweep(flow.db, now=now_utc() + timedelta(minutes=31)))["opened"] == 2
 
 
 async def _stuck(flow, w, *, minutes_ago: int, attempts: int = 1) -> None:
@@ -250,6 +300,16 @@ async def test_player_who_links_later_joins_the_open_room(flow):
     assert (await match_rooms.sweep(flow.db))["joined"] == 1
     assert flow.rooms.joined == [["300000000000000004"]]
     assert (await room(flow, w))["members"] == 4
+    # Gesperrt oder Konto getrennt: raus aus dem Raum. Wen die Leitung von Hand dazunahm, fasst der Job nicht an.
+    flow.rooms.inside.add("399999999999999999")
+    await flow.db.users.update_one({"id": w["users"]["Mila"]["id"]}, {"$set": {"is_banned": True}})
+    await flow.db.platform_links.delete_one({"user_id": w["users"]["Falke2"]["id"]})
+    await match_rooms.sweep(flow.db)
+    assert flow.rooms.removed == [["300000000000000002", "300000000000000004"]]
+    assert "399999999999999999" in flow.rooms.inside
+    stored = await room(flow, w)
+    assert stored["members"] == 2 and stored["discord_user_ids"] == ["300000000000000001", "300000000000000003"]
+    assert (await match_rooms.sweep(flow.db))["joined"] == 0 and len(flow.rooms.removed) == 1
     # Nach dem Ergebnis kommt niemand mehr dazu.
     await flow.db.matches_v2.update_one({"id": w["match"]["id"]}, {"$set": {"status": "completed"}})
     await link(flow, w["users"]["Tom"], "300000000000000005")
@@ -289,6 +349,16 @@ async def test_room_of_a_deleted_match_is_archived(flow):
     await match_rooms.sweep(flow.db)
     await flow.db.matches_v2.delete_one({"id": w["match"]["id"]})
     assert (await match_rooms.sweep(flow.db))["archived"] == 1
+
+
+@pytest.mark.asyncio
+async def test_room_of_a_never_played_match_is_archived_when_the_tournament_ends(flow):
+    w = await setup(flow)
+    await match_rooms.sweep(flow.db)
+    assert (await match_rooms.sweep(flow.db))["archived"] == 0
+    await flow.db.tournaments.update_one({"id": w["tournament"]["id"]}, {"$set": {"status": "completed"}})
+    assert (await match_rooms.sweep(flow.db))["archived"] == 1
+    assert (await room(flow, w))["state"] == "archived"
 
 
 # ---------------------------------------------------------------- Online-Turnier
@@ -400,18 +470,24 @@ async def test_archive_locks_players_but_not_the_lead(monkeypatch):
 async def test_add_members_only_touches_who_is_missing(monkeypatch):
     import discord
 
-    present, newcomer = Target(id=4), Target(id=5)
+    present, newcomer, leaver = Target(id=4), Target(id=5), Target(id=7)
     calls = []
 
     class Channel:
-        def __init__(self, kind):
+        def __init__(self, kind, targets):
             self.kind = kind
-            self.overwrites = {present: discord_match_rooms.team_rights(discord)}
+            self.overwrites = {target: discord_match_rooms.team_rights(discord) for target in targets}
 
         async def set_permissions(self, target, overwrite=None, reason=None):
+            if overwrite is None:
+                calls.append((self.kind, target.id, "weg"))
+                self.overwrites.pop(target, None)
+                return
             calls.append((self.kind, target.id, overwrite.view_channel, overwrite.connect))
+            self.overwrites[target] = overwrite
 
-    channels = {"11": Channel("text"), "12": Channel("voice")}
+    # Ein halb gescheiterter Lauf: der Neue hat schon Rechte im Text-, aber nicht im Sprachkanal.
+    channels = {"11": Channel("text", [present, newcomer, leaver]), "12": Channel("voice", [present, leaver])}
     guild = SimpleNamespace(id=int(GUILD))
     client = SimpleNamespace(get_guild=lambda _id: guild)
 
@@ -425,8 +501,9 @@ async def test_add_members_only_touches_who_is_missing(monkeypatch):
     monkeypatch.setattr(discord_match_rooms, "_room", fake_room)
     monkeypatch.setattr(discord_match_rooms, "_member", fake_member)
     same = await discord_match_rooms.add_members(text_channel_id="11", voice_channel_id="12", guild_id=GUILD, discord_user_ids=["4"])
-    assert same == {"ok": True, "added": 0} and calls == []
+    assert same == {"ok": True, "added": 0, "removed": 0} and calls == []
     result = await discord_match_rooms.add_members(text_channel_id="11", voice_channel_id="12", guild_id=GUILD,
-                                                   discord_user_ids=["4", "5", "6"])
-    assert result == {"ok": True, "added": 1}
-    assert calls == [("text", 5, True, True), ("voice", 5, True, True)]
+                                                   discord_user_ids=["4", "5", "6"], remove_ids=["7", "4"])
+    # 4 ist noch im Spiel und bleibt trotz ``remove_ids``; 6 ist nicht auf dem Server.
+    assert result == {"ok": True, "added": 1, "removed": 1}
+    assert calls == [("text", 7, "weg"), ("voice", 5, True, True), ("voice", 7, "weg")]

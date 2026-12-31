@@ -100,10 +100,12 @@ async def create_room(*, guild_id: str, category_id: str, name: str, discord_use
             "role_id": str(role.id), "missing": missing}
 
 
-async def add_members(*, text_channel_id: str, voice_channel_id: str, guild_id: str, discord_user_ids: list[str]) -> dict:
-    """Wer nach dem Anlegen dazukommt (Konto später verknüpft, neu im Team), bekommt die Rechte der Teams - nur, wer noch fehlt.
+async def add_members(*, text_channel_id: str, voice_channel_id: str, guild_id: str, discord_user_ids: list[str],
+                      remove_ids: list[str] | None = None) -> dict:
+    """Die Spieler abgleichen: Wer fehlt (Konto später verknüpft, neu im Team), bekommt die Rechte der Teams - in jedem Kanal einzeln,
+    damit ein halb gescheiterter Lauf nachgeholt wird. Wer in ``remove_ids`` steht, verliert seine Rechte.
 
-    Die Rechte des Kanals liegen im Zwischenspeicher von discord.py: Fehlt niemand, geht kein Aufruf an Discord."""
+    Die Rechte des Kanals liegen im Zwischenspeicher von discord.py: Ändert sich nichts, geht kein Aufruf an Discord."""
     client = _client()
     if client is None:
         return _offline()
@@ -120,22 +122,25 @@ async def add_members(*, text_channel_id: str, voice_channel_id: str, guild_id: 
         if channel is None:
             return error or {"ok": False, "reason": "unknown_channel"}
         channels.append(channel)
-    present = {str(getattr(target, "id", "")) for channel in channels for target in channel.overwrites}
-    added = 0
-    for discord_user_id in discord_user_ids:
-        if str(discord_user_id) in present:
-            continue
-        member = await _member(guild, discord_user_id)
-        if member is None:
-            continue
-        try:
-            for channel in channels:
+    added, removed = set(), set()
+    gone = {str(uid) for uid in remove_ids or []} - {str(uid) for uid in discord_user_ids}
+    try:
+        for channel in channels:
+            present = {str(getattr(target, "id", "")) for target in channel.overwrites}
+            for discord_user_id in discord_user_ids:
+                if str(discord_user_id) in present:
+                    continue
+                member = await _member(guild, discord_user_id)
+                if member is None:
+                    continue
                 await channel.set_permissions(member, overwrite=team_rights(discord), reason="Matchraum: neu im Team oder verknüpft")
-        except Exception as exc:  # noqa: BLE001
-            return _failed(exc)
-        present.add(str(discord_user_id))
-        added += 1
-    return {"ok": True, "added": added}
+                added.add(str(discord_user_id))
+            for target in [target for target in channel.overwrites if str(getattr(target, "id", "")) in gone]:
+                await channel.set_permissions(target, overwrite=None, reason="Matchraum: nicht mehr im Spiel")
+                removed.add(str(target.id))
+    except Exception as exc:  # noqa: BLE001
+        return _failed(exc)
+    return {"ok": True, "added": len(added), "removed": len(removed)}
 
 
 async def archive_room(*, text_channel_id: str, voice_channel_id: str, name: str, role_id: str = "") -> dict:

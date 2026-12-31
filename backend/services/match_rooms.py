@@ -10,14 +10,19 @@
   ``match_audience.player_ids``, ohne gesperrte Konten) ein verknüpftes Discord-Konto - sonst kein Raum. Wer nicht verknüpft ist,
   kommt nicht hinein und spielt wie bisher über die Website.
 - **Im Raum** steht eine kurze Nachricht mit Termin und zwei Links: Matchseite (Check-in und Map-Veto) und Ergebnis melden.
-- **Später verknüpft:** Wer sein Konto erst nach dem Anlegen verknüpft oder neu ins Team kommt, holt der nächste Lauf in den Raum
-  (solange das Spiel offen ist). Wer das Team verlässt, bleibt drin - die Leitung nimmt ihn bei Bedarf von Hand heraus.
-- **Nach dem Ergebnis** (gewertet, kampflos, abgesagt oder gelöscht) wird der Raum archiviert: Sprachkanal weg, Textkanal nur noch
-  lesbar und „archiv-…“. Nach ``keep_hours`` löscht der Job den Textkanal.
+- **Aufstellung ändert sich:** Solange das Spiel offen ist, gleicht der Job die Spieler im Raum ab: Wer sein Konto erst später
+  verknüpft oder neu ins Team bzw. auf einen Platz kommt, kommt hinein; wen der Job selbst hineingeholt hat und wer nicht mehr dazugehört
+  (Team weg, Konto getrennt, gesperrt), fliegt heraus. Wen die Leitung von Hand dazugenommen hat, lässt der Job in Ruhe.
+- **Nach dem Ergebnis** (gewertet, kampflos, abgesagt oder gelöscht) oder wenn das Turnier bzw. die Staffel vorbei ist, wird der Raum
+  archiviert: Sprachkanal weg, Textkanal nur noch lesbar und „archiv-…“. Nach ``keep_hours`` löscht der Job den Textkanal.
 - **Nie doppelt:** ``discord_match_rooms`` hat einen eindeutigen Eintrag je Spiel - nur wer ihn anlegt, baut den Raum. Scheitert
-  Discord sicher (Bot offline, Rechte, Kategorie voll ...), versucht es der Job höchstens ``MAX_ATTEMPTS``-mal, frühestens nach
-  ``RETRY_MINUTES``. Bleibt ein Eintrag nach einem Absturz auf „creating“ liegen, darf ihn der Job nach ``STALE_MINUTES`` neu belegen
-  (zählt als Versuch) - hatte Discord den Raum schon angelegt, steht er dann einmal doppelt da und muss von Hand weg.
+  Discord sicher (Rechte, Kategorie unbekannt ...), versucht es der Job höchstens ``MAX_ATTEMPTS``-mal, frühestens nach
+  ``RETRY_MINUTES``. Bot offline und volle Kategorie verbrauchen keinen Versuch (``FREE_REASONS``). **Speichern der Einstellung setzt
+  alle gescheiterten Spiele der Season bzw. des Turniers zurück** - wer den Grund behoben hat, speichert einmal. Je Lauf fragt der Job
+  höchstens ``MAX_TRIES_PER_RUN``-mal bei Discord an. Bleibt ein Eintrag nach einem Absturz auf „creating“ liegen, darf ihn der Job
+  nach ``STALE_MINUTES`` neu belegen (zählt als Versuch) - hatte Discord den Raum schon angelegt, steht er dann einmal doppelt da und
+  muss von Hand weg.
+- **Ergebnis zurückgenommen:** Ein schon archivierter Raum geht nicht wieder auf - die Leitung klärt das Spiel auf der Website.
 - Der Job ``match_rooms`` läuft alle 5 Minuten auf genau einem Server (``scheduler``).
 """
 from __future__ import annotations
@@ -47,12 +52,18 @@ RETRY_MINUTES = 30
 # Ein Eintrag, der so lange auf „creating“ steht, ist liegen geblieben (Absturz mitten im Anlegen) und darf neu belegt werden.
 STALE_MINUTES = 15
 MAX_CREATE_PER_RUN = 10
+# Bei einer Störung nicht für jedes fällige Spiel bei Discord anfragen.
+MAX_TRIES_PER_RUN = 20
 MAX_CLOSE_PER_RUN = 25
 TOURNAMENT_LIMIT = 200
 MATCH_LIMIT = 500
 # Sicher nichts angelegt - ein späterer Lauf darf es noch einmal versuchen.
 RETRY_REASONS = frozenset({"bot_offline", "unknown_guild", "unknown_category", "unknown_role", "forbidden", "category_full",
                            "not_in_guild", "http", "error"})
+# Liegt nicht am Spiel und behebt sich von selbst (Bot wieder da, Platz frei) - verbraucht keinen Versuch.
+FREE_REASONS = frozenset({"bot_offline", "category_full"})
+# Ein Turnier in diesem Stand ist vorbei - seine offenen Räume werden archiviert.
+ENDED = frozenset({"completed", "results_published", "archived", "cancelled"})
 REASON_TEXTS = {
     "bot_offline": "Der Discord-Bot ist nicht verbunden.",
     "unknown_guild": "Der Bot ist nicht auf dem eingetragenen Discord-Server.",
@@ -272,18 +283,18 @@ async def _claim(db, match: dict, tournament: dict, now: datetime) -> dict | Non
     return {**row, "state": "creating", "attempts": int(row.get("attempts") or 0) + 1}
 
 
-async def open_room(db, match: dict, tournament: dict, settings: dict, discord_view: dict, now: datetime) -> bool:
-    """Den Raum eines Spiels anlegen - gibt zurück, ob ein Raum entstand."""
+async def open_room(db, match: dict, tournament: dict, settings: dict, discord_view: dict, now: datetime) -> str | None:
+    """Den Raum eines Spiels anlegen - ``"opened"``, ``"failed"`` (Discord gefragt, nichts entstanden) oder ``None`` (nicht gefragt)."""
     from services import discord_match_rooms as rooms
     from services.discord_runtime import bot
     from services.platform_links import frontend_url
 
     teams = await sides(db, match)
     if not teams or not all(side["discord_ids"] for side in teams):
-        return False
+        return None
     row = await _claim(db, match, tournament, now)
     if row is None:
-        return False
+        return None
     names = [side["name"] for side in teams]
     result = await rooms.create_room(guild_id=discord_view["guild_id"], category_id=settings["category_id"], name=room_name(names),
                                      discord_user_ids=[uid for side in teams for uid in side["discord_ids"]],
@@ -291,28 +302,41 @@ async def open_room(db, match: dict, tournament: dict, settings: dict, discord_v
     if not result.get("ok"):
         reason = str(result.get("reason") or "error")
         attempts = int(row.get("attempts") or 1)
+        if reason in FREE_REASONS:
+            attempts -= 1
         state = "failed" if reason in RETRY_REASONS and attempts < MAX_ATTEMPTS else "given_up"
         await db[COLLECTION].update_one({"id": row["id"]}, {"$set": {
-            "state": state, "reason": reason, "retry_at": (now + timedelta(minutes=RETRY_MINUTES)).isoformat(), "updated_at": now.isoformat()}})
+            "state": state, "reason": reason, "attempts": max(attempts, 0),
+            "retry_at": (now + timedelta(minutes=RETRY_MINUTES)).isoformat(), "updated_at": now.isoformat()}})
         logger.info("[match_rooms] Raum für Spiel %s nicht angelegt: %s", log_safe(match.get("id")), log_safe(reason))
-        return False
+        return "failed"
+    granted = sorted({uid for side in teams for uid in side["discord_ids"]})
     await db[COLLECTION].update_one({"id": row["id"]}, {"$set": {
         "state": "open", "reason": None, "guild_id": result["guild_id"], "text_channel_id": result["text_channel_id"],
         "voice_channel_id": result.get("voice_channel_id") or "", "role_id": result.get("role_id") or "", "name": room_name(names),
-        "members": len({uid for side in teams for uid in side["discord_ids"]}) - len(result.get("missing") or []),
+        "members": len(granted) - len(result.get("missing") or []), "discord_user_ids": granted,
         "opened_at": now.isoformat(), "updated_at": now.isoformat()}})
     embed, buttons = opening_message(match, names, frontend_url(), missing=len(result.get("missing") or []))
     try:
         await bot.send_embed(result["text_channel_id"], embed, buttons)
     except Exception:  # noqa: BLE001 - ohne Nachricht steht der Raum trotzdem
         logger.info("[match_rooms] Erste Nachricht in Spiel %s nicht gesendet", log_safe(match.get("id")))
-    return True
+    return "opened"
 
 
-# ---------------------------------------------------------------- Später Verknüpfte nachholen
+async def reset_failures(db, *, season_id: str | None = None, tournament_id: str | None = None) -> int:
+    """Gescheiterte und aufgegebene Spiele wieder freigeben - nach dem Speichern der Einstellung versucht der Job es sofort neu."""
+    scope = {"season_id": season_id} if season_id else {"tournament_id": tournament_id}
+    result = await db[COLLECTION].update_many({**scope, "state": {"$in": ["failed", "given_up"]}}, {"$set": {
+        "state": "failed", "attempts": 0, "retry_at": None, "reason": None, "updated_at": now_utc().isoformat()}})
+    return int(result.modified_count)
+
+
+# ---------------------------------------------------------------- Spieler abgleichen
 
 async def add_late_members(db, discord_view: dict | None) -> int:
-    """Offene Räume laufender Spiele: wer inzwischen verknüpft oder neu im Team ist, kommt hinein. Gibt zurück, wie viele dazukamen."""
+    """Offene Räume laufender Spiele abgleichen: wer inzwischen verknüpft oder neu im Spiel ist, kommt hinein; wen der Job hineingeholt
+    hat und wer nicht mehr dazugehört, fliegt heraus. Gibt zurück, wie viele dazukamen."""
     from services import discord_match_rooms as rooms
 
     if discord_view is None:
@@ -331,15 +355,21 @@ async def add_late_members(db, discord_view: dict | None) -> int:
             teams = await sides(db, match)
             if not teams:
                 continue
+            wanted = sorted({uid for side in teams for uid in side["discord_ids"]})
+            # Nur wen der Job selbst hineingeholt hat - von Hand Dazugenommene bleiben.
+            remove = sorted(set(row.get("discord_user_ids") or []) - set(wanted))
             result = await rooms.add_members(text_channel_id=row["text_channel_id"], voice_channel_id=row.get("voice_channel_id") or "",
-                                             guild_id=row.get("guild_id") or discord_view["guild_id"],
-                                             discord_user_ids=[uid for side in teams for uid in side["discord_ids"]])
+                                             guild_id=row.get("guild_id") or discord_view["guild_id"], discord_user_ids=wanted,
+                                             remove_ids=remove)
         except Exception:  # noqa: BLE001 - ein Raum hält die anderen nicht auf
-            logger.warning("[match_rooms] Spieler für Spiel %s nicht nachgeholt", log_safe(row.get("match_id")), exc_info=True)
+            logger.warning("[match_rooms] Spieler für Spiel %s nicht abgeglichen", log_safe(row.get("match_id")), exc_info=True)
             continue
-        if result.get("ok") and result.get("added"):
-            added += int(result["added"])
-            await db[COLLECTION].update_one({"id": row["id"]}, {"$inc": {"members": int(result["added"])}})
+        if not result.get("ok"):
+            continue
+        changed = int(result.get("added") or 0) - int(result.get("removed") or 0)
+        added += int(result.get("added") or 0)
+        if changed or wanted != sorted(row.get("discord_user_ids") or []):
+            await db[COLLECTION].update_one({"id": row["id"]}, {"$set": {"discord_user_ids": wanted}, "$inc": {"members": changed}})
     return added
 
 
@@ -356,11 +386,17 @@ async def close_rooms(db, now: datetime, discord_view: dict | None) -> dict:
     open_rows = await db[COLLECTION].find({"state": "open"}, {"_id": 0}).to_list(MATCH_LIMIT)
     matches = {row["id"]: row for row in await db.matches_v2.find(
         {"id": {"$in": [row["match_id"] for row in open_rows]}}, {"_id": 0, "id": 1, "status": 1, "tournament_id": 1}).to_list(MATCH_LIMIT + 10)}
+    tournaments = {row["id"]: row for row in await db.tournaments.find(
+        {"id": {"$in": sorted({row.get("tournament_id") for row in open_rows if row.get("tournament_id")})}},
+        {"_id": 0, "id": 1, "status": 1}).to_list(MATCH_LIMIT + 10)}
     for row in open_rows:
         if counts["archived"] >= MAX_CLOSE_PER_RUN:
             break
         match = matches.get(row["match_id"])
-        if match is not None and match.get("status") not in SETTLED:
+        tournament = tournaments.get(row.get("tournament_id"))
+        # Ein Spiel, das nie gespielt wurde, belegt den Raum nicht über das Ende des Turniers bzw. der Staffel hinaus.
+        ended = tournament is None or tournament.get("status") in ENDED
+        if match is not None and match.get("status") not in SETTLED and not ended:
             continue
         result = await rooms.archive_room(text_channel_id=row["text_channel_id"], voice_channel_id=row.get("voice_channel_id") or "",
                                           name=archived_name(row.get("name") or "spiel"), role_id=row.get("role_id") or "")
@@ -418,22 +454,27 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
     discord_view = await _discord(db)
     if discord_view is None:
         return counts
+    tries = 0
     for tournament, settings in await _tournaments(db):
-        if counts["opened"] >= MAX_CREATE_PER_RUN:
+        if counts["opened"] >= MAX_CREATE_PER_RUN or tries >= MAX_TRIES_PER_RUN:
             break
         matches = await db.matches_v2.find({"tournament_id": tournament["id"], "status": {"$in": list(OPEN)}, "is_preview": {"$ne": True}},
                                            {"_id": 0}).to_list(MATCH_LIMIT)
         known = {row["match_id"]: row for row in await db[COLLECTION].find(
             {"tournament_id": tournament["id"]}, {"_id": 0, "match_id": 1, "state": 1}).to_list(MATCH_LIMIT + 10)}
         for match in matches:
-            if counts["opened"] >= MAX_CREATE_PER_RUN:
+            if counts["opened"] >= MAX_CREATE_PER_RUN or tries >= MAX_TRIES_PER_RUN:
                 break
             if (known.get(match["id"]) or {}).get("state") not in (None, "failed", "creating") or not due(match, settings, current):
                 continue
             try:
-                counts["opened"] += 1 if await open_room(db, match, tournament, settings, discord_view, current) else 0
+                outcome = await open_room(db, match, tournament, settings, discord_view, current)
             except Exception:  # noqa: BLE001 - ein Spiel hält die anderen nicht auf
                 logger.warning("[match_rooms] Spiel %s ohne Raum", log_safe(match.get("id")), exc_info=True)
+                tries += 1
+                continue
+            tries += 1 if outcome else 0
+            counts["opened"] += 1 if outcome == "opened" else 0
     counts["joined"] = await add_late_members(db, discord_view)
     closed = await close_rooms(db, current, discord_view)
     counts.update(closed)
@@ -445,11 +486,14 @@ async def sweep(db, *, now: datetime | None = None) -> dict:
 async def overview(db, *, season_id: str | None = None, tournament_id: str | None = None) -> dict:
     """Wie viele Räume offen, archiviert oder gescheitert sind - und warum zuletzt einer scheiterte."""
     query = {"season_id": season_id} if season_id else {"tournament_id": tournament_id}
-    rows = await db[COLLECTION].find(query, {"_id": 0, "state": 1, "reason": 1, "updated_at": 1}).to_list(2000)
+    rows = await db[COLLECTION].find(query, {"_id": 0, "state": 1, "reason": 1, "updated_at": 1, "opened_at": 1}).to_list(2000)
     counts = {state: 0 for state in ("open", "archived", "deleted", "failed", "given_up")}
     for row in rows:
         if row.get("state") in counts:
             counts[row["state"]] += 1
-    failed = sorted((row for row in rows if row.get("state") in ("failed", "given_up")), key=lambda row: str(row.get("updated_at") or ""))
+    # Nur ein Fehler, der jünger ist als der letzte gelungene Raum - sonst läuft es längst wieder.
+    last_open = max((str(row.get("opened_at") or "") for row in rows), default="")
+    failed = sorted((row for row in rows if row.get("state") in ("failed", "given_up") and row.get("reason")
+                     and str(row.get("updated_at") or "") > last_open), key=lambda row: str(row.get("updated_at") or ""))
     reason = failed[-1].get("reason") if failed else None
     return {"counts": counts, "problem": REASON_TEXTS.get(reason or "", "Discord hat den Raum abgelehnt.") if reason else None}
