@@ -220,6 +220,9 @@ daneben. Die Logik steht in `lib/gamePlaque.js`.
 - In der App steht das Kürzel in der Systemschrift (fett 800), nicht in Outfit: die App lädt Outfit nicht. Den Namen in
   der Pille bildet `gameLabel` in `mobile/src/lib/gamePlaque.ts` wie `lib/gameLabels.js` im Web (Hauptspiel: Fassung).
   Lädt ein Banner nicht, zeigt die Karte nur die große Plakette als Ersatz, nicht zusätzlich die kleine.
+- Bei großer Systemschrift wächst das Kürzel in der App bis 1,5-fach mit (das passt in jede Höhe, die Plakette wird nur
+  breiter) und schrumpft bei Platzmangel, statt mit „…“ abzubrechen – so bleibt die Barrierefreiheits-Prüfung der App
+  ohne Ausnahme.
 
 ## Zustands-Schilder (#1306)
 

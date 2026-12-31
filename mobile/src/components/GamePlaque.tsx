@@ -32,8 +32,9 @@ export function GamePlaque({ game, size = 24, decorative = false, style, testID 
         <Rect x="0" y="0" width="100%" height="100%" rx={look.radius} ry={look.radius} fill={`url(#${gradientId})`} />
       </Svg>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.innerLine, { borderRadius: look.radius }]} />
-      {/* Die Schrift wächst mit der Plakette, nicht mit der Systemschrift - sonst sprengt das Kürzel die Form. */}
-      <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, { color: look.inkColor, fontSize: look.fontSize, lineHeight: Math.round(look.fontSize * 1.15) }]}>
+      {/* Das Kürzel wächst mit großer Systemschrift bis 1,5-fach mit - so passt es in jede Höhe (20 bis 44), die Plakette
+          wird nur breiter. Wird es zu eng, schrumpft es, statt mit „…“ abzubrechen. */}
+      <Text maxFontSizeMultiplier={1.5} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.label, { color: look.inkColor, fontSize: look.fontSize, lineHeight: Math.round(look.fontSize * 1.15) }]}>
         {look.label}
       </Text>
     </View>
