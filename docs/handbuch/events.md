@@ -871,7 +871,7 @@ keinen Beginn, bleiben Handy und Terminal zu, bis einer eingetragen ist. Die Ver
    Summe.
 
 Der Link öffnet nur diese Strichliste dieses Events, und nur im Zeitfenster: die Namen und die Getränke lesen und Striche setzen. Er
-zeigt keine Summen anderer, keine Event-Seite und nichts aus der Verwaltung. **Widerrufen** sperrt ihn sofort, etwa wenn ein Tablet
+zeigt in der Namensliste keine Summen (erst **Geld einwerfen** nennt, was bei dieser Person offen ist), keine Event-Seite und nichts aus der Verwaltung. **Widerrufen** sperrt ihn sofort, etwa wenn ein Tablet
 verloren geht. Beim Abschließen der Liste werden alle Terminal-Links von selbst widerrufen. Terminal-Links stehen nicht bei den
 Speziallinks (3.10).
 
@@ -886,6 +886,19 @@ Speziallinks (3.10).
 **Gleichzeitig und doppelt:** Jeder Strich ist ein eigener Eintrag. Striche, die gleichzeitig an zwei Tablets und am Handy kommen,
 gehen nicht verloren. Ein Doppeltipp zählt einmal, auch wenn das Netz hakt und die Seite die Anfrage noch einmal schickt. Nach einer
 Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Strich.
+
+**Selbst zahlen, auf Vertrauen:** Jede Person wirft ihr Geld selbst in die Kassa und trägt es selbst ein. Nachzählen muss niemand.
+
+- **Am Terminal:** Namen antippen, dann **Geld einwerfen**. Dort steht, was offen oder Guthaben ist. Danach den Betrag antippen:
+  **Passend**, 5, 10, 20, 50 € oder ein eigener Betrag. Nach einem Getränk geht es auch über **Gleich zahlen**.
+- **Am Handy:** Auf der Event-Seite unter **Geld eingeworfen? Hier eintragen**, nur für sich selbst.
+- Mehr als offen wird **Guthaben**, die nächsten Getränke gehen davon ab. Man kann also auch vor dem ersten Getränk aufladen.
+- **Vertippt:** Am Terminal lässt sich der Betrag zwei Minuten lang zurücknehmen, am Handy bis zum Abschluss der Liste. Alles andere
+  storniert die Verwaltung unter **Kasse**.
+- Bei jeder Zahlung steht in der Verwaltung, dass sie **selbst am Terminal** oder **selbst am Handy** eingetragen wurde. Oben steht,
+  wie viel in der Kassa liegen muss. So fällt am Ende auf, wenn etwas fehlt.
+- Guthaben herausnehmen kann niemand selbst, das zahlt die Verwaltung aus.
+- Außerhalb des Zeitfensters und nach dem Abschluss geht Selbst-Eintragen nicht mehr.
 
 **Summen je Person:** Oben stehen Gesamt, bezahlt und offen, darunter je Person die Striche, die Summe und **Offen**, **Bezahlt** oder
 **Keine Striche**.

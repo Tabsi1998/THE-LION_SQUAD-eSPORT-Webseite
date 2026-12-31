@@ -9,7 +9,7 @@ import { TallySale } from "./TallySale";
 import { formatWhen } from "@/lib/datetime";
 import {
   TALLY_REFRESH_MS, TERMINAL_SEARCH_FROM, afterPayment, amountCents, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, normalizeName, payChip,
-  priceInputError, readAgo, tallyError, tapFor,
+  priceInputError, readAgo, refusedByServer, tallyError, tapFor,
 } from "@/lib/eventTally";
 import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
 
@@ -237,20 +237,29 @@ function StockSection({ base, tally, busy, run }) {
 /** Glatte Beträge zum Antippen - was an der Bar als Schein auf den Tisch kommt. */
 const NOTES = [1000, 2000, 5000];
 
+/**
+ * Enter im Eingabefeld löst nur diese Aktion aus. Kein eigenes <form>: die Strichliste steht auch im Event-Formular, und ein
+ * Formular im Formular schickte das Event mit ab.
+ */
+const onEnter = (action) => (ev) => {
+  if (ev.key !== "Enter") return;
+  ev.preventDefault();
+  action();
+};
+
 /** Kassieren mit freiem Betrag: zwischendurch, weniger oder mehr als offen. Mehr wird Guthaben, der Rest lässt sich auszahlen. */
 function GuestCash({ detail, busy, onPayIn, onPayOut, testKey }) {
   const [amount, setAmount] = useState("");
   const cents = amountCents(amount);
   const fill = (value) => setAmount(euro(value).replace(/\s?€/, ""));
-  const submit = async (ev) => {
-    ev.preventDefault();
-    if (cents && await onPayIn(cents)) setAmount("");
+  const submit = async () => {
+    if (!busy && cents && await onPayIn(cents)) setAmount("");
   };
   return (
-    <form onSubmit={submit} className="space-y-2 border border-white/10 rounded-sm p-3" data-testid={`tally-admin-cash-${testKey}`}>
+    <div className="space-y-2 border border-white/10 rounded-sm p-3" data-testid={`tally-admin-cash-${testKey}`}>
       <div className="flex flex-wrap items-end gap-2">
         <label className="block w-32"><span className={labelClass}>Bar bekommen €</span>
-          <input value={amount} onChange={(ev) => setAmount(ev.target.value)} inputMode="decimal" autoComplete="off" placeholder="z. B. 20" className={`${input} tabular-nums`} data-testid={`tally-admin-cash-amount-${testKey}`} />
+          <input value={amount} onKeyDown={onEnter(submit)} onChange={(ev) => setAmount(ev.target.value)} inputMode="decimal" autoComplete="off" placeholder="z. B. 20" className={`${input} tabular-nums`} data-testid={`tally-admin-cash-amount-${testKey}`} />
         </label>
         {detail.balance_cents > 0 ? (
           <button type="button" onClick={() => fill(detail.balance_cents)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 px-3 rounded-sm tls-type-label tabular-nums disabled:opacity-40" data-testid={`tally-admin-cash-open-${testKey}`}>
@@ -260,7 +269,7 @@ function GuestCash({ detail, busy, onPayIn, onPayOut, testKey }) {
         {NOTES.map((note) => (
           <button key={note} type="button" onClick={() => fill(note)} disabled={busy} className="tls-btn tls-btn--quiet min-h-11 px-3 rounded-sm tls-type-label tabular-nums disabled:opacity-40" data-testid={`tally-admin-cash-${note}-${testKey}`}>{note / 100} €</button>
         ))}
-        <button type="submit" disabled={busy || !cents} className="tls-btn tls-btn--primary min-h-11 px-4 rounded-sm tls-type-label disabled:opacity-40" data-testid={`tally-admin-cash-in-${testKey}`}>Einnehmen</button>
+        <button type="button" onClick={submit} disabled={busy || !cents} className="tls-btn tls-btn--primary min-h-11 px-4 rounded-sm tls-type-label disabled:opacity-40" data-testid={`tally-admin-cash-in-${testKey}`}>Einnehmen</button>
       </div>
       <p className="tls-type-small text-quiet" role="status" data-testid={`tally-admin-cash-hint-${testKey}`}>
         {cents ? afterPayment(detail, cents) : amount.trim() ? "Betrag wie 20 oder 3,50 eingeben, höchstens 500 €." : "Eintragen, was in der Kassa bleibt (ohne Wechselgeld). Mehr als offen wird Guthaben für die nächsten Getränke."}
@@ -270,7 +279,7 @@ function GuestCash({ detail, busy, onPayIn, onPayOut, testKey }) {
           <Undo2 className="w-3.5 h-3.5" aria-hidden="true" /> Guthaben auszahlen: <span className="tabular-nums">{euro(detail.overpaid_cents)}</span>
         </button>
       ) : null}
-    </form>
+    </div>
   );
 }
 
@@ -278,22 +287,21 @@ function GuestCash({ detail, busy, onPayIn, onPayOut, testKey }) {
 function AddGuest({ busy, onAdd }) {
   const [name, setName] = useState("");
   const clean = name.trim();
-  const submit = async (ev) => {
-    ev.preventDefault();
-    if (clean.length >= 2 && await onAdd(clean)) setName("");
+  const submit = async () => {
+    if (!busy && clean.length >= 2 && await onAdd(clean)) setName("");
   };
   return (
-    <form onSubmit={submit} className="space-y-1" data-testid="tally-admin-guest-new">
+    <div className="space-y-1" data-testid="tally-admin-guest-new">
       <div className="flex flex-wrap items-end gap-2">
         <label className="block grow min-w-48"><span className={labelClass}>Jemand ohne Anmeldung dazugekommen?</span>
-          <input value={name} onChange={(ev) => setName(ev.target.value)} maxLength={80} autoComplete="off" className={input} placeholder="Name" data-testid="tally-admin-guest-name" />
+          <input value={name} onKeyDown={onEnter(submit)} onChange={(ev) => setName(ev.target.value)} maxLength={80} autoComplete="off" className={input} placeholder="Name" data-testid="tally-admin-guest-name" />
         </label>
-        <button type="submit" disabled={busy || clean.length < 2} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-guest-add">
+        <button type="button" onClick={submit} disabled={busy || clean.length < 2} className="tls-btn tls-btn--quiet min-h-11 inline-flex items-center gap-2 px-3 rounded-sm tls-type-label disabled:opacity-40" data-testid="tally-admin-guest-add">
           <UserPlus className="w-3.5 h-3.5" aria-hidden="true" /> Person hinzufügen
         </button>
       </div>
       <p className="tls-type-small text-quiet">Bucht dann am Terminal unter dem eigenen Namen (dort nach höchstens 30 Sekunden) und zählt beim Event als anwesend.</p>
-    </form>
+    </div>
   );
 }
 
@@ -397,7 +405,7 @@ function GuestMarks({ eventId, guest, drinks, closed, onChanged, canManage = tru
       done = true;
     } catch (err) {
       // Nur eine klare Absage (4xx) gibt die Kennung frei. Bei Störung kann die Zahlung schon gebucht sein.
-      if (err?.response?.status >= 400 && err.response.status < 500) forgetTaps(taps.current, slot);
+      if (refusedByServer(err)) forgetTaps(taps.current, slot);
       toast.error(tallyError(err, "Das hat nicht geklappt."));
     }
     setBusy(false);
@@ -834,7 +842,7 @@ export function EventTallyPanel({ eventId, showEvent = false }) {
               <label className="relative block sm:max-w-xs">
                 <span className="sr-only">Person suchen</span>
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/45" aria-hidden="true" />
-                <input value={guestQuery} onChange={(ev) => setGuestQuery(ev.target.value)} placeholder="Person suchen" className={`${input} pl-9`} data-testid="tally-admin-guest-search" />
+                <input value={guestQuery} onKeyDown={onEnter(() => {})} onChange={(ev) => setGuestQuery(ev.target.value)} placeholder="Person suchen" className={`${input} pl-9`} data-testid="tally-admin-guest-search" />
               </label>
             ) : null}
             {tally.guests.length && !shownGuests.length ? <p className="tls-type-small text-white/60">Kein Name passt – Suche ändern.</p> : null}
