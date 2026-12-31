@@ -18,6 +18,12 @@ export function validUntilLine(card) {
   return card.valid_until ? `Gültig bis ${formatOfficialDate(card.valid_until)}` : "Gültig, solange die Mitgliedschaft besteht";
 }
 
+/** Apple Wallet gibt es nur auf iPhone, iPad und Mac; anderswo wäre die .pkpass-Datei nur ein nutzloser Download. */
+export function hasAppleWallet(nav = typeof navigator === "undefined" ? null : navigator) {
+  const ua = String(nav?.userAgent || "");
+  return /iPhone|iPad|iPod|Macintosh/.test(ua) && !/Android/.test(ua);
+}
+
 /** Was die Prüfseite sagt - gültig oder nicht, ohne zu verraten, warum nicht. */
 export function verdictText(result) {
   if (!result) return { title: "Wird geprüft …", tone: "muted" };
