@@ -16,8 +16,9 @@ Summe ist genau der Gesamtbetrag der Bestellung):
 
 Steuer: Die Positionen tragen das Steuerprofil ihres Produkts, Versand und Zusatzkosten das der Bestellung. Solange eines
 fehlt (#1701 ist offen), ist der Snapshot ``tax_open`` - der Beleg bleibt dann immer Entwurf, die Steuer setzt die
-Finanzverwaltung in Dolibarr. Freie Zeilen genügen (``fk_product`` gibt es nicht): Waren sind Typ 0, Versand und Zusatzkosten
-Leistungen (Typ 1) - Leistungsartikel im Vereinsmodul braucht es dafür nicht.
+Finanzverwaltung in Dolibarr. Waren sind Typ 0 und verweisen über ``fk_product`` auf ihr Produkt ``SHOP-…``, sobald der
+Abgleich es angelegt hat (#3035, ``dolibarr_products``) - sonst bleiben sie freie Zeilen. Versand und Zusatzkosten sind
+freie Leistungen (Typ 1) - Leistungsartikel im Vereinsmodul braucht es dafür nicht.
 
 Nachgeholt wird im Rechnungs-Job (``billing_repair``) vor dem Einsortieren: jede offene Bestellung ohne Auftrag bekommt
 genau einen - der eindeutige ``booking_key`` fängt auch zwei gleichzeitige Läufe ab.
