@@ -2725,11 +2725,12 @@ def _year_section(section: dict, styles, width: float) -> list:
     parts = [KeepTogether(head)]
     rows = section.get("rows") or []
     if rows:
-        data = [[_normalize_pdf_text(section.get("rows_title") or ""), "", ""]]
-        for row in rows:
-            data.append([_md_fit(row["label"], FONT, 9, width * 0.55), _normalize_pdf_text(row.get("note")), _normalize_pdf_text(row["text"])])
-        table = Table(data, colWidths=[width * 0.58, width * 0.18, width * 0.24], repeatRows=1, hAlign="LEFT")
-        table.setStyle(pdf_style.table_style(("ALIGN", (2, 0), (2, -1), "RIGHT")))
+        data = [[_normalize_pdf_text(row["label"]), _normalize_pdf_text(row.get("note")), _normalize_pdf_text(row["text"])]
+                for row in rows]
+        table = pdf_style.list_table(
+            [_normalize_pdf_text(section.get("rows_title") or ""), "", ""], data,
+            [width * 0.58, width * 0.18, width * 0.24], numbers=(2,), soft=(1,),
+        )
         parts += [Spacer(1, 6), table]
     names = section.get("names") or []
     if names:
