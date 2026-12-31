@@ -15,6 +15,9 @@ from typing import Any
 from models import new_id, now_utc
 from services.log_safe import log_safe, mask_addresses
 
+# Bestellungen ohne Shop-Rechnung (#2963, Quelle in ``shop_orders.order_source``) - zählen auch nicht zum Umsatz (#1701).
+UNBILLED_SOURCES = ("club",)
+
 
 class ShopError(ValueError):
     """Eine Eingabe passt nicht zum Shop-Modell - Text für die Antwort, ohne interne Kennungen."""
@@ -331,7 +334,7 @@ MAX_REASON = 500
 def clean_reason(reason: Any, *, required: bool = False) -> str:
     """Der Grund einer Adminaktion: eine Zeile, Mail-Adressen gekürzt. Optional - wer, wann und was steht ohnehin im
     Protokoll (Entscheidung Obmann 27.10.2026). Pflicht (``required``) nur bei kritischen Schritten: Steuer freigeben,
-    „Öffentlich“, Notschalter einschalten, Schlüssel entfernen."""
+    „Öffentlich“, Notschalter einschalten, Schlüssel entfernen, Steuerregeln (#1701)."""
     text = log_safe(mask_addresses(" ".join(str(reason or "").split())), MAX_REASON)
     if required and len(text) < 3:
         raise ShopError("Bitte einen Grund angeben.")

@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowLeftRight, CheckCircle2, Copy, ExternalLink, FileIm
 import { AdminLayout } from "@/components/tls/AdminLayout";
 import { api, formatRequestError, resolveMediaUrl, uploadApi } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
-import { ReasonedButton } from "./AdminShopPage";
+import { ReasonedButton } from "./ShopReasonedButton";
 import ShopTabs from "./ShopTabs";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 

@@ -187,6 +187,25 @@ sich danach filtern (Abrechnung I, #320).
 - Voraussetzung im Modul: `GET /vereine/members/{id}/invoices` und `…/pdf`
   (Vereine ab 0.3). Der Website-Benutzer braucht dafür keine Rechnungsrechte.
 
+### Shop als Rechnungsquelle (#1717, #1701)
+
+Jede Shop-Bestellung wird genau eine Rechnung in Dolibarr, mit der Quelle **Vereinsshop** (Filter „shop“ in der
+Finanzübersicht und unter Profil → Rechnungen). Der Rechnungs-Job legt den Beleg an; die externe Referenz verhindert
+einen zweiten Beleg. Auf der Rechnung stehen Artikel, Versand und Zusatzkosten brutto, darunter „Shop-Bestellung
+LSW-… am TT.MM.JJJJ“ und der Pflichttext der Steuerregeln – **nie** Gamertag oder Vereinsnummer. Geschäftspartner
+wie bei Events: Mitglieder ihren eigenen, neue Käufer nach der an der Kasse bestätigten Rechnungsanschrift. Neue
+Rechte braucht der Website-Benutzer dafür nicht; der Abgleich der Produkte `SHOP-…` (#3035) braucht die Rechte aus
+[Abrechnung](ABRECHNUNG.md). Einzelheiten in [Abrechnung](ABRECHNUNG.md), Abschnitte „Shop-Bestellungen“ und
+„Steuerliche Klärung des Shops“, und in [`docs/SHOP.md`](SHOP.md).
+
+| Meldung | Bedeutung | Was tun |
+| --- | --- | --- |
+| Shop-Rechnung bleibt Entwurf | eine Zeile ohne Steuerprofil, kein „Zahlungsziel Shop“ oder „Steuersätze geprüft“ fehlt | Steuerregeln und Produktprofil setzen, Rechnungsangaben ergänzen; den Entwurf in Dolibarr prüfen und freigeben |
+| `billing_error` an der Bestellung | die Zeilen ergeben nicht den Betrag der Bestellung | kein Beleg entsteht; von Hand abrechnen und den Fall melden |
+| „Zuordnung prüfen“ | gleiche E-Mail bei einem anderen Geschäftspartner | in der Finanzübersicht den richtigen Partner wählen |
+| Prüffall „Storniert, Beleg existiert“ | Storno nach dem Beleg | Gutschrift-Entwurf prüfen und in Dolibarr freigeben |
+| Bestellung bleibt „wartet auf Zahlung“ | in Dolibarr noch nicht voll bezahlt | Zahlung in Dolibarr buchen; der nächste Lauf trägt „bezahlt“ nach |
+
 ## Mitgliedsbeitrag auf „Mitglied werden“ (#1251)
 
 „Mitglied werden“ nennt die Beiträge offen – ohne Anmeldung: alle Mitgliedsarten **für Personen** aus

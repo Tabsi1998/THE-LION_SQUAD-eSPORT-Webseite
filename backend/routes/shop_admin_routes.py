@@ -25,8 +25,8 @@ from auth import require_area
 from database import get_db
 from models import now_utc
 from routes.finance_routes import dolibarr_invoice_url
-from services import (club_shirts, printful_client, shop_buyer_mockups, shop_catalog, shop_common, shop_config,
-                      shop_order_admin, shop_order_status, shop_orders, shop_precheck, shop_products)
+from services import (club_shirts, dolibarr_billing, printful_client, shop_buyer_mockups, shop_catalog, shop_common,
+                      shop_config, shop_order_admin, shop_order_status, shop_orders, shop_precheck, shop_products)
 from services.csv_safe import safe_cell
 from services.dolibarr_client import load_settings
 from services.dolibarr_policy import CLUB_TZ
@@ -202,6 +202,10 @@ class ConfigUpdate(Reasoned):
     cart_expiry_days: StrictInt | None = Field(None, ge=1, le=shop_config.MAX_CART_EXPIRY_DAYS)
     # Zahlungserinnerungen (#1722): Tage ab Rechnung, leer = keine. Die genaue Prüfung macht ``shop_config``.
     payment_reminder_days: list[StrictInt] | None = Field(None, max_length=shop_config.MAX_REMINDERS)
+    # Steuerregeln (#1701): Profil für Versand und Zusatzkosten, Pflichttext der Rechnung, jährliche Umsatzgrenze.
+    shipping_tax_profile: Literal["none", "standard", "reduced"] | None = None
+    invoice_tax_note: str | None = Field(None, max_length=shop_config.MAX_TAX_NOTE_LENGTH + 20)
+    revenue_limit_cents: StrictInt | None = Field(None, ge=1, le=shop_config.MAX_REVENUE_LIMIT_CENTS)
 
 
 class TaxClearance(Reasoned):
@@ -221,11 +225,17 @@ ACCESS_NEEDS_SYSTEM = "Den Printful-Zugang hinterlegt, wer den Bereich „System
 ONLY_SUPERADMIN_TAX = "Die Freigabe „Steuer geklärt“ setzt nur der Superadmin."
 
 
+async def _rates_confirmed(db) -> bool:
+    """„Steuersätze geprüft“ aus den Rechnungsangaben (#322) - Voraussetzung für „Steuer geklärt“ (#1701)."""
+    return dolibarr_billing.tax_confirmed(await load_settings(db))
+
+
 async def _config_answer(me: dict, config: dict | None = None, **extra) -> dict:
     db = get_db()
     view = await shop_config.admin_view(db, config if config is not None else await shop_config.load(db),
                                         is_superadmin=is_superadmin(me),
-                                        can_edit_access=await can_use_area(me, "system", db=db))
+                                        can_edit_access=await can_use_area(me, "system", db=db),
+                                        rates_confirmed=await _rates_confirmed(db))
     return {**view, **extra}
 
 
@@ -258,7 +268,8 @@ async def set_tax_clearance(body: TaxClearance, me: dict = Depends(require_area(
     if not is_superadmin(me):
         raise HTTPException(403, ONLY_SUPERADMIN_TAX)
     try:
-        config = await shop_config.set_tax_clearance(get_db(), body.cleared, actor=me, reason=body.reason)
+        config = await shop_config.set_tax_clearance(get_db(), body.cleared, actor=me, reason=body.reason,
+                                                     rates_confirmed=await _rates_confirmed(get_db()))
     except ShopError as exc:
         raise _config_refused(exc) from exc
     return await _config_answer(me, config)

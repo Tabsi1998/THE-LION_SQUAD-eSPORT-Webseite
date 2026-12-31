@@ -56,6 +56,10 @@ async def people(flow) -> dict:
 async def set_stage(flow, root: dict, stage: str) -> None:
     flow.act_as(root)
     if stage == "public":
+        # Voraussetzungen der Freigabe (#1701): Steuerprofil für Versand und „Steuersätze geprüft“.
+        await flow.db.settings.update_one({"id": "dolibarr"}, {"$set": {"tax_confirmed_at": "2026-12-01T10:00:00+00:00"}},
+                                          upsert=True)
+        await flow.db.settings.update_one({"id": "shop"}, {"$set": {"shipping_tax_profile": "standard"}}, upsert=True)
         cleared = await flow.put(f"{CONFIG}/tax-clearance", json={"cleared": True, "reason": "Steuerberatung bestätigt"})
         assert cleared.status_code == 200, cleared.text
     answer = await flow.patch(CONFIG, json={"stage": stage, "reason": f"Test der Stufe {stage}"})

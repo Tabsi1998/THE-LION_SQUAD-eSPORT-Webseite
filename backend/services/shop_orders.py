@@ -67,8 +67,9 @@ NUMBER_MISSING = ("du hast noch keine Vereinsnummer. Such dir zuerst unter „Me
 # Nicht-Mitglieder nur „öffentlich“. „Nur intern“ (Gewinne, Vereinsbestellungen) geht nie über Warenkorb oder Kasse -
 # dafür gibt es später eigene Wege mit ``internal=True`` (#1724, #1726).
 # Bestellungen ohne Shop-Rechnung (#2963): bezahlt über eine andere Rechnung (Vereins-T-Shirt über den ersten
-# Mitgliedsbeitrag) oder vom Verein selbst. ``shop_billing`` rechnet sie nie ab.
-UNBILLED_SOURCES = ("club",)
+# Mitgliedsbeitrag) oder vom Verein selbst. ``shop_billing`` rechnet sie nie ab. Steht in ``shop_common``, damit auch
+# die Umsatzwarnung (``shop_config``, #1701) sie ohne Import-Kreis kennt.
+UNBILLED_SOURCES = shop_common.UNBILLED_SOURCES
 COVERED_BY_KEYS = ("kind", "invoice_ref", "invoice_id", "club_shirt_id")
 VISIBLE_FOR = {"member": ("public", "members"), "public": ("public",)}
 NOT_VISIBLE = "Position {position}: Diesen Artikel gibt es für dein Konto nicht."
@@ -436,8 +437,12 @@ async def place_order(db, *, user_id: str, idempotency_key: str, buyer_kind: str
         "id": order_id, "user_id": user_id, "idempotency_key": key, "request_hash": request_hash,
         "status": shop_order_status.PLACED, "status_version": 0, "status_changed_at": now,
         "frozen": {"currency": "EUR", "markup_cents": markup_cents, **amounts,
-                   # Ein Steuerprofil je Bestellung; mischen Positionen verschiedene, bleibt es offen (#1701).
-                   "tax_profile": next(iter(tax_profiles)) if len(tax_profiles) == 1 else None,
+                   # Steuerprofil für Versand und Zusatzkosten: aus den Steuerregeln (#1701), sonst eines je
+                   # Bestellung; mischen Positionen verschiedene, bleibt es offen.
+                   "tax_profile": config.get("shipping_tax_profile")
+                   or (next(iter(tax_profiles)) if len(tax_profiles) == 1 else None),
+                   # Pflichttext der Rechnung (#1701) - eingefroren, eine Änderung gilt nur für neue Bestellungen.
+                   **({"tax_note": config["invoice_tax_note"]} if config.get("invoice_tax_note") else {}),
                    "buyer_kind": buyer_kind, "payment_rules": rules},
         "billing_address": billing, "shipping_address": shipping,
         "printful_external_id": short_external_id(), "printful_order_id": None,
