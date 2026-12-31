@@ -10,8 +10,10 @@ Eingerichtet ist es erst, wenn der Betreiber alles in die Server-Umgebung legt (
 Fehlt etwas, passt das Zertifikat nicht zur Pass Type ID oder ist es abgelaufen, gibt es keinen Knopf. Im Abnahme- und
 Staging-Stand (``OUTBOUND_DISABLED``) bleibt es wie Google Wallet aus.
 
-Der Pass ist statisch: kein ``webServiceURL``, keine Geräte-Registrierung, nichts wird gespeichert. Jeder Abruf baut ihn
-frisch aus der Karte; nach Austritt oder Sperre gibt die Website keinen mehr heraus. Ist ein Austritt eingetragen, trägt der
+Der Pass ist statisch: kein ``webServiceURL``, keine Geräte-Registrierung. Gespeichert wird nur ``apple_wallet_serial`` am
+Konto: eine zufällige Seriennummer, damit ein neu geladener Pass den alten ersetzt. Die Kennung des Kontos kommt nicht in
+den Pass (und damit nicht in die SHA-1-Prüfsummen, die PassKit im Manifest verlangt). Jeder Abruf baut ihn frisch aus der
+Karte; nach Austritt oder Sperre gibt die Website keinen mehr heraus. Ist ein Austritt eingetragen, trägt der
 Pass dessen Tag als ``expirationDate`` - danach zeigt Wallet ihn als abgelaufen. „Bezahlt bis“ beendet die Karte nicht
 (ein fälliger Beitrag ist kein Austritt), also auch nicht den Pass. Ein schon gespeicherter Pass ohne Austrittstag bleibt
 nach Austritt oder Sperre im Wallet; ihn ungültig zu machen braucht den Update-Dienst (Stufe 2).
@@ -33,6 +35,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import zipfile
 from datetime import datetime, time, timezone
 from pathlib import Path
@@ -153,8 +156,12 @@ def enabled() -> bool:
     return config() is not None
 
 
-def serial_number(user_id: str) -> str:
-    return f"m-{re.sub(r'[^A-Za-z0-9_-]', '', str(user_id))}"
+async def _serial(db, user_id: str) -> str:
+    """Die Seriennummer des Passes: einmal zufällig erzeugt und am Konto gemerkt, ohne Bezug zur Kennung des Kontos."""
+    await db.users.update_one({"id": user_id, "apple_wallet_serial": {"$exists": False}},
+                              {"$set": {"apple_wallet_serial": f"m-{secrets.token_hex(16)}"}})
+    row = await db.users.find_one({"id": user_id}, {"_id": 0, "apple_wallet_serial": 1})
+    return str(row["apple_wallet_serial"])   # bei zwei Abrufen zugleich gewinnt der erste, beide lesen denselben Wert
 
 
 def _day(value: str | None) -> str:
@@ -181,7 +188,7 @@ def _rgb(hex_color: str | None, fallback: str = "rgb(255, 215, 0)") -> str:
     return "rgb({}, {}, {})".format(*(int(part, 16) for part in match.groups()))
 
 
-def pass_json(pass_type_id: str, team_id: str, user_id: str, card: dict) -> dict:
+def pass_json(pass_type_id: str, team_id: str, serial: str, card: dict) -> dict:
     """Der Inhalt des Passes: Verein, Name, Nummer, Art, gültig bis, hinten der Weg zum Prüfcode. Kein Barcode."""
     club = str(card.get("club_name") or "Verein")
     link = f"{card['base_url']}{CARD_PATH}"
@@ -189,7 +196,7 @@ def pass_json(pass_type_id: str, team_id: str, user_id: str, card: dict) -> dict
         "formatVersion": 1,
         "passTypeIdentifier": pass_type_id,
         "teamIdentifier": team_id,
-        "serialNumber": serial_number(user_id),
+        "serialNumber": serial,
         "organizationName": club,
         "description": f"Mitgliedskarte {club}",
         "backgroundColor": BACKGROUND,
@@ -255,4 +262,5 @@ async def pkpass_for(user: dict, db=None) -> dict:
     card = await card_details(user, db)
     if card.get("status") != "valid":
         return {"status": "none"}
-    return {"status": "ok", "data": build_pkpass(pass_json(pass_type_id, team_id, user["id"], card), cert, key)}
+    serial = await _serial(db, user["id"])
+    return {"status": "ok", "data": build_pkpass(pass_json(pass_type_id, team_id, serial, card), cert, key)}

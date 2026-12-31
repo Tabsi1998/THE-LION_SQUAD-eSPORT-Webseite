@@ -836,8 +836,9 @@ Im Pass stehen dieselben Daten wie bei Google: Verein, Name, Nummer, Art, „Gü
 Kein Foto, keine E-Mail, kein Barcode. Bilder (Löwe als Symbol und Logo, Vereinsbanner als Streifen) liegen fertig
 unter `backend/assets/apple_wallet/`, daneben das öffentliche Apple-WWDR-Zwischenzertifikat G4 (gültig bis 10.12.2030).
 
-**Stufe 1 ist statisch:** Der Pass hat keinen Update-Dienst, der Server speichert nichts. Jeder Klick baut den Pass frisch
-und signiert ihn. Nach Austritt, Sperre oder Deaktivierung gibt die Website keinen mehr heraus. Ist in Dolibarr ein
+**Stufe 1 ist statisch:** Der Pass hat keinen Update-Dienst. Am Konto speichert der Server nur eine zufällige
+Seriennummer (`apple_wallet_serial`), damit ein neu geladener Pass den alten ersetzt. Die Kennung des Kontos steht nicht
+im Pass. Beim Löschen des Kontos wird die Seriennummer entfernt. Jeder Klick baut den Pass frisch und signiert ihn. Nach Austritt, Sperre oder Deaktivierung gibt die Website keinen mehr heraus. Ist in Dolibarr ein
 Austritt eingetragen, trägt der Pass diesen Tag als Ablaufdatum und erscheint danach in Wallet als abgelaufen. „Bezahlt bis“
 lässt den Pass nicht ablaufen – ein fälliger Beitrag ist kein Austritt, wie bei Google Wallet. **Grenze von Stufe 1:** Ein
 schon gespeicherter Pass ohne Austrittstag bleibt nach Austritt oder Sperre im Wallet (er trägt keinen Prüfcode, gilt also
