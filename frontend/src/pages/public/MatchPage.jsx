@@ -188,6 +188,17 @@ function MatchPageView() {
     dataRef.current = data;
   }, [data]);
 
+  // Sprungmarke aus einem Link (#1672: „Ergebnis melden“ im Discord-Matchraum führt auf `#ergebnis`): Die Karte gibt es erst nach dem
+  // Laden, der ScrollManager sucht sie davor vergeblich - deshalb einmal nach dem ersten Laden nachspringen.
+  const jumpedRef = useRef(false);
+  useEffect(() => {
+    if (!data || jumpedRef.current) return;
+    jumpedRef.current = true;
+    const anchor = window.location.hash.slice(1);
+    if (!anchor) return;
+    requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView?.({ block: "start", behavior: "auto" }));
+  }, [data]);
+
   const load = useCallback(async ({ preserveDrafts = true } = {}) => {
     const [{ data: page }, { data: messages }] = await Promise.all([
       api.get(`/matches/${id}/page`),

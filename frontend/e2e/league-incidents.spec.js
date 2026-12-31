@@ -4,6 +4,7 @@ const { test, expect } = require("@playwright/test");
 // Vorfälle im Spiel (D.5, #1619) bei 390 und 1440 px mit nachgestellter API: Captain meldet geführt, die Gegenseite antwortet mit
 // Countdown, die Liga-Leitung entscheidet und stellt die Serie fest, Gäste lesen nur „in Klärung“, „Mein Dienst“ nennt die Fälle.
 // Kein seitlicher Überlauf, auch mit langen Namen; mit „Bewegung reduzieren“ steht alles still. Erfundene Namen.
+// Dazu: der Link „Ergebnis melden“ aus dem Discord-Matchraum (#1672, `#ergebnis`) springt nach dem Laden zur Ergebnis-Karte.
 // Bilder: E2E_SCREENS_DIR=<Ordner> legt je Zustand ein Bild der Fläche ab.
 
 const json = (body, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -335,5 +336,15 @@ test.describe("Liga: Vorfälle im Spiel", () => {
     await expect.poll(async () => Number((await bar.getAttribute("style")).match(/scaleX\(([\d.]+)\)/)?.[1])).toBeLessThan(1);
     const pulse = await page.getByTestId("incident-state-v2").evaluate((node) => window.getComputedStyle(node, "::after").animationName);
     expect(pulse).toBe("tls-incident-pulse");
+  });
+
+  test("Link aus dem Matchraum: #ergebnis springt nach dem Laden zur Ergebnis-Karte", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setup(page, CAPTAIN, matchPage());
+    await page.goto("/matches/m1#ergebnis");
+    const card = page.getByTestId("match-result-card");
+    await expect(card).toBeVisible();
+    await expect(card).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 });
