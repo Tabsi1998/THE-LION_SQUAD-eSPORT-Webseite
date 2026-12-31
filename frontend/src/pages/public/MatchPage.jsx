@@ -188,6 +188,17 @@ function MatchPageView() {
     dataRef.current = data;
   }, [data]);
 
+  // Sprungmarke aus einem Link (#1672: „Ergebnis melden“ im Discord-Matchraum führt auf `#ergebnis`): Die Karte gibt es erst nach dem
+  // Laden, der ScrollManager sucht sie davor vergeblich - deshalb einmal nach dem ersten Laden nachspringen.
+  const jumpedRef = useRef(false);
+  useEffect(() => {
+    if (!data || jumpedRef.current) return;
+    jumpedRef.current = true;
+    const anchor = window.location.hash.slice(1);
+    if (!anchor) return;
+    requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView?.({ block: "start", behavior: "auto" }));
+  }, [data]);
+
   const load = useCallback(async ({ preserveDrafts = true } = {}) => {
     const [{ data: page }, { data: messages }] = await Promise.all([
       api.get(`/matches/${id}/page`),
@@ -526,7 +537,7 @@ function MatchPageView() {
 
         {actionError && <div className="mt-5"><AuthFormAlert id="match-action-error">{actionError}</AuthFormAlert></div>}
 
-        <div className="mt-8 border border-brand/35 bg-[#0F1D23] rounded-sm p-5" data-testid="match-result-card">
+        <div id="ergebnis" className="mt-8 scroll-mt-24 border border-brand/35 bg-[#0F1D23] rounded-sm p-5" data-testid="match-result-card">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-2">

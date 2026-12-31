@@ -89,6 +89,11 @@ test("Mitglied: wer ich bin, „Zu tun“ nur mit Pflichtigem, fünf Wege und al
   const tiles = ["nummer", "anschrift", "rechnungen", "passwort", "loeschung"];
   for (const key of tiles) expect(screen.getByTestId(`mein-bereich-schnell-${key}`)).toBeTruthy();
   expect(screen.getByTestId("mein-bereich-schnell-anschrift")).toHaveTextContent("Anschrift ändern");
+  // „Wunschnummer“ passt nicht in die schmale Kachel: Android trennt am weichen Trennstrich („Wunsch-|nummer“) statt
+  // mitten im Wort, vorgelesen wird das ganze Wort.
+  const nummer = screen.getByText("Wunsch\u00ADnummer");
+  expect(nummer.props.android_hyphenationFrequency).toBe("normal");
+  expect(nummer.props.accessibilityLabel).toBe("Wunschnummer");
 
   const labels = ["Profil", "Mitgliedschaft", "Rechnungen & Unterlagen", "Verein", "Benachrichtigungen", "Konto & Sicherheit", "Datenschutz"];
   const keys = ["profil", "mitgliedschaft", "rechnungen", "verein", "benachrichtigungen", "konto", "datenschutz"];

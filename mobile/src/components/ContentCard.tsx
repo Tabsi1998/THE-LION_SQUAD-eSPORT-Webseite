@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { PRESS_SCALE } from "../lib/motion";
 import { formatDate } from "../lib/format";
@@ -8,6 +8,8 @@ import { internalLabel } from "../lib/memberArea";
 import { colors, kindColors, radius, typeScale } from "../theme";
 import { Body, Muted } from "./Text";
 import { MediaImage } from "./MediaImage";
+import { GamePlaque } from "./GamePlaque";
+import { spokenGame, type PlaqueGame } from "../lib/gamePlaque";
 import { StatusBadge, statusText } from "./StatusBadge";
 import { SeasonPerch } from "../seasons/anchors";
 import { cardLiftTouch } from "../seasons/cardLift";
@@ -23,6 +25,7 @@ export function ContentCard({
   date,
   description,
   detail,
+  game,
   image,
   kind,
   label,
@@ -38,6 +41,8 @@ export function ContentCard({
   date?: string | null;
   description?: string | null;
   detail?: string | null;
+  /** Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe - statt einer Kopie des Covers. */
+  game?: PlaqueGame;
   image?: string | null;
   kind: ContentCardKind;
   label?: string | null;
@@ -56,18 +61,23 @@ export function ContentCard({
   const accent = accentForKind(kind);
   const body = stripText(description || detail || "");
   const internal = internalLabel({ visibility });
+  // Steht statt des Banners die große Plakette (vor dem Messen oder weil es nicht lädt), dann nicht noch einmal klein in
+  // der Zeile (#1317).
+  const [fallbackShown, setFallbackShown] = useState(true);
   const content = (
     <>
       <MediaImage
         uri={image}
         style={[styles.image, compact && styles.compactImage]}
-        fallback={<Ionicons name={iconForKind(kind)} color={accent} size={24} />}
+        onFallbackChange={setFallbackShown}
+        fallback={game ? <GamePlaque game={game} size={44} decorative testID="content-game-plaque" /> : <Ionicons name={iconForKind(kind)} color={accent} size={24} />}
       />
       <View style={[styles.body, compact && styles.compactBody]}>
         <View style={styles.kindRow}>
           <Ionicons name={iconForKind(kind)} color={accent} size={13} />
           <Muted style={[styles.kind, { color: accent }]}>{labelForKind(kind)}</Muted>
           {internal ? <Muted style={styles.internal} testID="content-internal">{internal}</Muted> : null}
+          {game && image && !fallbackShown ? <GamePlaque game={game} size={20} decorative style={styles.kindPlaque} testID="content-game-plaque" /> : null}
         </View>
         <Body numberOfLines={compact ? 2 : 3} style={styles.title}>{title || labelForKind(kind)}</Body>
         <View style={styles.metaRow}>
@@ -84,7 +94,7 @@ export function ContentCard({
 
   // Vorlesen (#1155): die Karte klingt wie ein Satz - „Turnier, FC 26 Cup, Samstag, 23. Mai, 18:00 Uhr, Anmeldung offen“ -
   // statt Stück für Stück.
-  const sentence = cardSentence({ kind, title, date, phase, label, status, secondaryLabel, internal });
+  const sentence = cardSentence({ kind, title, game: spokenGame(game), date, phase, label, status, secondaryLabel, internal });
   if (!onPress) return <View style={styles.card} accessible accessibilityLabel={sentence} {...cardLiftTouch(perch)}>{content}</View>;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={sentence} testID="content-card" style={({ pressed }) => [styles.card, pressed && styles.pressed]} {...cardLiftTouch(perch)}>
@@ -101,11 +111,11 @@ export function spokenWhen(value?: string | null): string {
   return time && time !== "00:00" ? `${day}, ${time} Uhr` : day;
 }
 
-/** Eine Karte als ein Satz (#1155): Art, Titel, Datum, Zustand, eigener Zustand, intern. */
-export function cardSentence({ kind, title, date, phase, label, status, secondaryLabel, internal }: { kind: ContentCardKind; title?: string | null; date?: string | null; phase?: { label?: string | null; state?: string | null } | string | null; label?: string | null; status?: string | null; secondaryLabel?: string | null; internal?: string | null }): string {
+/** Eine Karte als ein Satz (#1155): Art, Titel, Spiel (#1317), Datum, Zustand, eigener Zustand, intern. */
+export function cardSentence({ kind, title, game, date, phase, label, status, secondaryLabel, internal }: { kind: ContentCardKind; title?: string | null; game?: string | null; date?: string | null; phase?: { label?: string | null; state?: string | null } | string | null; label?: string | null; status?: string | null; secondaryLabel?: string | null; internal?: string | null }): string {
   // Wie die Karte selbst: ein Zustand nur, wenn einer da ist (der Chip steht sonst nicht).
   const state = label || phase || status ? statusText({ label, phase, status }) : "";
-  return [labelForKind(kind), title, spokenWhen(date), state, secondaryLabel, internal].map((part) => String(part || "").trim()).filter(Boolean).join(", ");
+  return [labelForKind(kind), title, game, spokenWhen(date), state, secondaryLabel, internal].map((part) => String(part || "").trim()).filter(Boolean).join(", ");
 }
 
 function labelForKind(kind: ContentCardKind) {
@@ -172,6 +182,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 5,
+  },
+  // Die Plakette steht sonst oben links (alignSelf: flex-start) - im Bildfeld gehört sie in die Mitte.
+  kindPlaque: {
+    marginLeft: 4,
   },
   kind: {
     fontSize: typeScale.label,

@@ -67,6 +67,7 @@ test("Abfrage: je Tag eine Wahl mit Zeit, Notiz mit Zählung, gespeichert wird n
   expect(screen.getByTestId("duty-wishes-deadline")).toHaveTextContent("Bis Do 10. Dezember");
   expect(within(day).getByTestId(`duty-wishes-option-${DAY.date}-sd-1`)).toHaveTextContent("Früh10:00–14:00");
   expect(screen.getByTestId("duty-wishes-save")).toBeDisabled();
+  expect(screen.queryByTestId("duty-wishes-saved")).toBeNull();
   fireEvent.click(within(day).getByTestId(`duty-wishes-option-${DAY.date}-sd-1`));
   expect(within(day).getByTestId(`duty-wishes-option-${DAY.date}-sd-1`)).toHaveAttribute("aria-checked", "true");
   fireEvent.change(within(day).getByTestId(`duty-wishes-note-${DAY.date}`), { target: { value: "Ab 9 da" } });
@@ -76,8 +77,11 @@ test("Abfrage: je Tag eine Wahl mit Zeit, Notiz mit Zählung, gespeichert wird n
   await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/events/messe/dienst/schicht-wuensche", { answers: [
     { event_day: DAY.date, choice: "sd-1", note: "Ab 9 da" }] }));
   expect(await screen.findByTestId("duty-wishes-dirty")).toHaveTextContent("Alles gespeichert");
+  // Der Haken nach dem Speichern (#1680) zeichnet sich - und verschwindet mit der nächsten Änderung.
+  expect(screen.getByTestId("duty-wishes-saved")).toHaveAttribute("data-play", "on");
   // Noch einmal tippen nimmt die Wahl zurück.
   fireEvent.click(within(screen.getByTestId(`duty-wishes-day-${DAY.date}`)).getByTestId(`duty-wishes-option-${DAY.date}-sd-1`));
+  expect(screen.queryByTestId("duty-wishes-saved")).toBeNull();
   expect(changedAnswers({ days: [{ date: DAY.date, choice: "sd-1", note: "" }] }, { [DAY.date]: { choice: "", note: "" } }))
     .toEqual([{ event_day: DAY.date, choice: null, note: "" }]);
 });

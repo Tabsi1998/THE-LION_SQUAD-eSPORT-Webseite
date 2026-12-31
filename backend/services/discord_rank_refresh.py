@@ -13,14 +13,16 @@ REFRESH_DELAY = 5.0
 
 def refresh_soon() -> None:
     """Nach Aufstieg, Prestige oder Trennen den Rollenabgleich anstoßen, ohne darauf zu warten. Mehrere Anstöße in
-    ``REFRESH_DELAY`` Sekunden (eine Auswertung mit vielen Aufstiegen) werden ein Lauf. Ohne Bot nichts."""
+    ``REFRESH_DELAY`` Sekunden (eine Auswertung mit vielen Aufstiegen) werden ein Lauf. Ohne Bot (und ohne Leader, der ihn hat) nichts."""
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return
+    from services import discord_relay
     from services.discord_runtime import bot
 
-    if _pending or not bot.connected or bot._client is None:
+    # Ohne eigene Verbindung (Prozess, der nicht führt, #1803) läuft ``sync_roles`` über den Leader.
+    if _pending or ((not bot.connected or bot._client is None) and not discord_relay.forwarding(bot)):
         return
 
     async def run():

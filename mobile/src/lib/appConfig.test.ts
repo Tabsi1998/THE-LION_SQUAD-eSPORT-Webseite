@@ -38,3 +38,13 @@ test("iOS: Universal Links, Passkeys, Exportangabe und Datenschutz-Manifest steh
     NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
   });
 });
+
+// #1014: Ohne diese Angaben zeigt Android 13 keine Push-Frage oder die APK hat kein FCM. Die Push-Datei selbst liegt nie
+// im Repo - release-local.cjs legt sie beim Bauen dazu und prüft dabei das Paket at.lionsquad.app.
+test("Android: Paket, Firebase-Datei, Push-Erlaubnis und expo-notifications stehen in app.json", () => {
+  expect(expo.android.package).toBe("at.lionsquad.app");
+  expect(expo.android.googleServicesFile).toBe("./google-services.json");
+  expect(expo.android.permissions).toContain("android.permission.POST_NOTIFICATIONS");
+  const plugins = expo.plugins.map((plugin: string | [string, unknown]) => (Array.isArray(plugin) ? plugin[0] : plugin));
+  expect(plugins).toEqual(expect.arrayContaining(["expo-notifications", "@react-native-firebase/app"]));
+});

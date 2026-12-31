@@ -25,6 +25,7 @@ er sofort (``note_membership``) - daraus zählt der Erfolg „Überall dabei“ 
 from __future__ import annotations
 
 from services.brand_colors import BRAND_INT
+from services import discord_relay
 from services.discord_style import ACCENT
 from models import new_id, now_utc
 from services.discord_guild_store import COLLECTION, GAME_FIELDS, _usable, guild_for_game
@@ -121,7 +122,7 @@ async def reconcile(db, seen: list[dict], *, configured_main: str = "", now=None
 
 async def list_guilds(db) -> list[dict]:
     rows = await db[COLLECTION].find({}, {"_id": 0, "channel_list": 0}).to_list(500)
-    from services import discord_greeting, discord_modlog
+    from services import discord_greeting, discord_link_pin, discord_modlog
 
     for row in rows:
         row["missing_permissions"] = missing_permissions(row.get("bot_permissions"))
@@ -129,6 +130,8 @@ async def list_guilds(db) -> list[dict]:
         row["modlog"] = discord_modlog.config(row)
         # Begrüßung (#2253): Schalter, Kanal und Texte samt Standard - so zeigt der Admin sie an.
         row["greeting"] = discord_greeting.config(row)
+        # Angepinnter Hinweis „Konto verknüpfen“ (#2240): schon gesendet, wann, angepinnt?
+        row["link_pin"] = discord_link_pin.state(row)
     # Hauptserver zuerst, dann eingeschaltete, dann nach Name; verlassene zuletzt.
     return sorted(rows, key=lambda row: (bool(row.get("left_at")), row.get("role") != "main", not row.get("enabled"), str(row.get("name") or "").lower()))
 
@@ -367,7 +370,7 @@ async def send_test(db, guild_id: str, *, confirmed: bool = False) -> dict:
         return await send_to("test", title, text, event_key="test.guild", test=True)
     if not confirmed:
         raise GuildError("Die Testnachricht geht in den Systemkanal dieses Servers – den sehen alle dort. Bitte bestätigen.")
-    channel_id = bot.system_channel_id(row["guild_id"])
+    channel_id = await discord_relay.ask(bot, "system_channel_id", row["guild_id"])
     if not channel_id:
         return {"ok": False, "reason": "channel_missing", "error": "Dieser Server hat keinen Systemkanal (Discord → Servereinstellungen → Übersicht → Systemnachrichten-Kanal)."}
     log = _new_log("test.guild", title, "guild", test=True)

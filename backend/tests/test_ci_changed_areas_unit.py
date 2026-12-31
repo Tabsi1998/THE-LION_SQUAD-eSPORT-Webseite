@@ -74,6 +74,9 @@ ALL = set(areas.AREAS)
         # Jest liest Stufen und Push-Kanäle des Servers; levels.py liest auch Vitest.
         ("backend/services/levels.py", {"backend", "frontend_unit", "mobile", "container"}),
         ("backend/services/push_notifications.py", {"backend", "mobile", "container"}),
+        # Spiel-Plakette (#1317): Server, Web und App rechnen dieselbe Ersatzfarbe.
+        ("backend/services/game_plaque.py", {"backend", "frontend_unit", "mobile", "container"}),
+        ("mobile/src/lib/gamePlaque.ts", {"frontend_unit", "mobile"}),
         # test_runtime_security_unit.py liest die Web-Push-Einstellungen aus .env.example.
         (".env.example", {"backend", "frontend", "container"}),
         # Keine Regel kennt die Abnahme-Vorlage: alles.

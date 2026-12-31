@@ -2,12 +2,14 @@
 
 - ``GET  /api/admin/vereinsjahr?jahr=2026``               Auswahl, Schalter und der fertige Rückblick (Vorschau, Beamer)
 - ``PUT  /api/admin/vereinsjahr/einstellungen?jahr=2026`` Einleitung, ausgeschaltete Abschnitte, öffentliche Seite ja/nein
-- ``GET  /api/admin/vereinsjahr/pdf?jahr=2026``           das PDF für die Versammlung
+- ``GET  /api/admin/vereinsjahr/pdf?jahr=2026``           das PDF für die Versammlung - der eine Jahresbericht (#1694)
 - ``GET  /api/admin/vereinsjahr/vorschau.png?jahr=2026``  die erste PDF-Seite als Bild
 - ``GET  /api/vereinsjahr/<jahr>``                        die öffentliche Seite - nur, wenn das Jahr freigegeben ist
 
 Bereich Vereinsverwaltung oder Inhalte (wie das Mediadaten-Blatt). Die Zahlen rechnet ``services/club_year.py`` bei jedem
-Abruf neu; gespeichert wird nur die Auswahl.
+Abruf neu; gespeichert wird nur die Auswahl. Geldbeträge nur für den Vorstand (#1694): Mit Bereich Vereinsverwaltung haben PDF
+und Vorschau zusätzlich Einnahmen und Ausgaben aus Dolibarr (``finanzen=0`` lässt sie weg); die Redaktion, der Beamer und die
+öffentliche Seite bekommen sie nie.
 """
 from __future__ import annotations
 
@@ -21,13 +23,16 @@ from pydantic import BaseModel, Field
 from auth import require_area
 from database import get_db
 from models import new_id, now_utc
-from services import club_year
+from services import board_dashboard, club_year
+from services.permissions import can_use_area
 from services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/api/admin/vereinsjahr", tags=["admin"])
 public_router = APIRouter(prefix="/api/vereinsjahr", tags=["vereinsjahr"])
 logger = logging.getLogger("tls.vereinsjahr")
 AREAS = ("club", "content")
+# Wer zusätzlich Einnahmen und Ausgaben im PDF bekommt (#1694).
+FINANCE_AREA = "club"
 PDF_LIMIT_PER_HOUR = 60
 # Die öffentliche Seite rechnet ohne Anmeldung alle Zahlen neu - darum je Adresse gebremst.
 PUBLIC_LIMIT_PER_MINUTE = 30
@@ -62,6 +67,15 @@ async def _review(db, year: int) -> tuple[dict, dict]:
     return view, doc
 
 
+async def _with_finance(db, me: dict, year: int, doc: dict, wanted: bool) -> dict:
+    """Der Rückblick fürs PDF: mit Vereinsverwaltung und ``finanzen`` samt Einnahmen und Ausgaben am Ende. Fehlen die Zahlen
+    (Dolibarr nicht verbunden, Recht fehlt), bleibt der Abschnitt weg - den Grund nennt das Vorstands-Dashboard."""
+    if not wanted or not await can_use_area(me, FINANCE_AREA, db=db):
+        return doc
+    section = board_dashboard.finance_section((await board_dashboard.cached_collect(db, year))["finance"])
+    return {**doc, "sections": [*doc["sections"], section]} if section else doc
+
+
 async def _pdf(db, doc: dict) -> bytes:
     import pdf_service
     from routes.export_routes import _pdf_branding
@@ -75,8 +89,9 @@ async def _pdf(db, doc: dict) -> bytes:
 
 @router.get("")
 async def club_year_view(jahr: Optional[str] = Query(None, max_length=4), me: dict = Depends(require_area(*AREAS))):
-    view, _ = await _review(get_db(), _year(jahr))
-    return view
+    db = get_db()
+    view, _ = await _review(db, _year(jahr))
+    return {**view, "finance_pdf": await can_use_area(me, FINANCE_AREA, db=db)}
 
 
 @router.put("/einstellungen")
@@ -95,11 +110,13 @@ async def club_year_save(body: SettingsBody, jahr: Optional[str] = Query(None, m
 
 
 @router.get("/pdf")
-async def club_year_pdf(request: Request, jahr: Optional[str] = Query(None, max_length=4), me: dict = Depends(require_area(*AREAS))):
+async def club_year_pdf(request: Request, jahr: Optional[str] = Query(None, max_length=4), finanzen: bool = True,
+                        me: dict = Depends(require_area(*AREAS))):
     await enforce_rate_limit(request, "vereinsjahr:pdf", limit=PDF_LIMIT_PER_HOUR, window_seconds=3600, subject=str(me.get("id") or ""))
     db = get_db()
-    _, doc = await _review(db, _year(jahr))
-    data = await _pdf(db, doc)
+    year = _year(jahr)
+    _, doc = await _review(db, year)
+    data = await _pdf(db, await _with_finance(db, me, year, doc, finanzen))
     name = doc["filename"]
     return Response(content=data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Content-Type-Options": "nosniff",
@@ -107,14 +124,16 @@ async def club_year_pdf(request: Request, jahr: Optional[str] = Query(None, max_
 
 
 @router.get("/vorschau.png")
-async def club_year_preview(request: Request, jahr: Optional[str] = Query(None, max_length=4), me: dict = Depends(require_area(*AREAS))):
+async def club_year_preview(request: Request, jahr: Optional[str] = Query(None, max_length=4), finanzen: bool = True,
+                            me: dict = Depends(require_area(*AREAS))):
     """Die erste Seite des PDFs als Bild - genau das, was „PDF laden“ liefert."""
     from services import print_render
 
     await enforce_rate_limit(request, "vereinsjahr:pdf", limit=PDF_LIMIT_PER_HOUR, window_seconds=3600, subject=str(me.get("id") or ""))
     db = get_db()
-    _, doc = await _review(db, _year(jahr))
-    image = print_render.preview_png(await _pdf(db, doc))
+    year = _year(jahr)
+    _, doc = await _review(db, year)
+    image = print_render.preview_png(await _pdf(db, await _with_finance(db, me, year, doc, finanzen)))
     return Response(content=image, media_type="image/png", headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 

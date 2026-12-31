@@ -21,6 +21,7 @@ import { api, errorMessage } from "../../lib/api";
 import { idSegment } from "../../lib/apiIds";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
 import { formatWhen } from "../../lib/format";
+import { vibrateImpact } from "../../lib/vibration";
 import { callAllText, clearedText, movedText, stationDoneText, type LiveQueue, type QueueEntry, type QueueStation } from "../../lib/liveQueue";
 import type { ResultEntry } from "../../lib/resultEntry";
 import { COCKPIT_POLL_MS, cockpitProblems, type CockpitAttention, type Problem } from "../../lib/tournamentCockpit";
@@ -51,7 +52,7 @@ type AttentionItem = CockpitAttention & {
   kind: "result_missing" | "dispute" | "report_conflict" | "station_broken" | "no_show" | string;
   title: string;
   action: "enter" | "view" | "move" | "no_show" | string;
-  participants?: Array<{ registration_id: string; name?: string }>;
+  participants?: Array<{ registration_id: string; name?: string; appeared?: boolean }>;
 };
 
 type LeadView = {
@@ -226,7 +227,7 @@ export function TournamentLeadScreen({ route }: Props) {
   };
 
   // „Nicht erschienen?“ (#1551): kampflos werten oder verlängern - derselbe Weg wie im Web.
-  const decideNoShow = async (item: AttentionItem, body: { action: "confirm"; registration_id: string } | { action: "extend"; minutes: number }) => {
+  const decideNoShow = async (item: AttentionItem, body: { action: "confirm"; registration_id: string; despite_qr?: boolean } | { action: "extend"; minutes: number }) => {
     setDeciding(true);
     try {
       await api.post(`/tournaments/${idSegment(view?.tournament?.slug || route.params.id)}/lead/no-show/${item.match_id}`, body);
@@ -238,11 +239,13 @@ export function TournamentLeadScreen({ route }: Props) {
       setDeciding(false);
     }
   };
-  const confirmNoShow = (item: AttentionItem, side: { registration_id: string; name?: string }) => {
+  const confirmNoShow = (item: AttentionItem, side: { registration_id: string; name?: string; appeared?: boolean }) => {
     const name = side.name || "Teilnehmer";
-    Alert.alert(`${name} nicht erschienen?`, `${name} verliert dieses Spiel kampflos. Die Gegenseite kommt weiter.`, [
+    // Selbst-Check-in (#1654): per QR angetreten - die Leitung wertet trotzdem, wenn sie die Seite nicht sieht.
+    const lead = side.appeared ? `${name} ist per QR angetreten. ` : "";
+    Alert.alert(`${name} nicht erschienen?`, `${lead}${name} verliert dieses Spiel kampflos. Die Gegenseite kommt weiter.`, [
       { text: "Abbrechen", style: "cancel" },
-      { text: "Kampflos werten", style: "destructive", onPress: () => { void decideNoShow(item, { action: "confirm", registration_id: side.registration_id }); } },
+      { text: "Kampflos werten", style: "destructive", onPress: () => { void decideNoShow(item, { action: "confirm", registration_id: side.registration_id, ...(side.appeared ? { despite_qr: true } : {}) }); } },
     ]);
   };
 
@@ -290,6 +293,8 @@ export function TournamentLeadScreen({ route }: Props) {
     try {
       const { data } = await api.post<Record<string, unknown>>(`/tournaments/${idSegment(view?.tournament?.slug || route.params.id)}/live-queue/${kind}`, { station_id: station.id, ...body });
       setNotice(said(data || {}));
+      // Aufruf und Start am Handy (#1637): ein leichter Stoß bestätigt den Tipp.
+      if (kind === "call" || kind === "start") vibrateImpact();
     } catch (err) {
       setNotice(errorMessage(err, "Das hat nicht geklappt. Bitte neu laden."));
     } finally {
@@ -326,6 +331,8 @@ export function TournamentLeadScreen({ route }: Props) {
         }
       }
       setNotice(callAllText(called, refused));
+      // Wie der einzelne Aufruf (#1637): ein Stoß, sobald mindestens eine Station aufgerufen ist.
+      if (called > 0) vibrateImpact();
     } finally {
       operating.current = false;
       setBusyStation("");
@@ -409,7 +416,7 @@ export function TournamentLeadScreen({ route }: Props) {
                       {item.action === "no_show" ? (
                         <View style={styles.stack} testID={`lead-no-show-${item.id}`}>
                           {(item.participants || []).map((side) => (
-                            <Button key={side.registration_id} label={`${side.name || "Teilnehmer"} nicht erschienen`} variant="secondary" onPress={() => confirmNoShow(item, side)} disabled={deciding} testID={`lead-no-show-${side.registration_id}`} />
+                            <Button key={side.registration_id} label={`${side.name || "Teilnehmer"} nicht erschienen${side.appeared ? " (per QR angetreten)" : ""}`} variant="secondary" onPress={() => confirmNoShow(item, side)} disabled={deciding} testID={`lead-no-show-${side.registration_id}`} />
                           ))}
                           <Button label="+5 Min. verlängern" variant="quiet" onPress={() => { void decideNoShow(item, { action: "extend", minutes: 5 }); }} disabled={deciding} testID={`lead-no-show-extend-${item.id}`} />
                         </View>

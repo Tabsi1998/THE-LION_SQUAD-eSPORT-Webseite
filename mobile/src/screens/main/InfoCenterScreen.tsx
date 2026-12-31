@@ -19,7 +19,7 @@ import { Body, Heading, Muted, Title } from "../../components/Text";
 import { useAuth } from "../../auth/AuthContext";
 import { api } from "../../lib/api";
 import { formatDate, formatMembershipStatus, formatMembershipType, formatRole, placeParts } from "../../lib/format";
-import { groupSponsorsByTier } from "../../lib/sponsors";
+import { groupSponsorsByTier, sponsorHref } from "../../lib/sponsors";
 import type { MoreStackParamList } from "../../navigation/types";
 import { colors, radius, typeScale } from "../../theme";
 import type { ClubReference, LineageItem, ReferenceSummaryData, SeasonTarget, Showcase } from "../../lib/references";
@@ -193,7 +193,7 @@ function Sponsors({ items }: { items: any[] }) {
           <Muted style={[styles.sponsorTierLabel, { color: tier.color }]}>{tier.label}</Muted>
           <View style={styles.sponsorGrid}>
             {rows.map((sponsor) => {
-              const href = normalizeLink(sponsor.url || sponsor.link);
+              const href = sponsorHref(sponsor);
               return (
                 <Pressable
                   key={sponsor.id}

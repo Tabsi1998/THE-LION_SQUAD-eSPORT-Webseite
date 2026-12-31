@@ -402,26 +402,6 @@ def draw_wordmark(c, x: float, y: float, height: float) -> float:
     return width
 
 
-def draw_mascot(
-    c, x: float, y: float, height: float, *, opacity: float = 0.07, mirror: bool = False
-) -> None:
-    """Der Löwe als ruhiges Wasserzeichen: ein Hauch heller als der Grund, die Form kommt aus der Maske."""
-    image = _asset("tls-mascot.png", 900)
-    mix = tuple(int(ink + (240 - ink) * opacity) for ink in INK_RGB)
-    alpha = image.split()[3]
-    if mirror:
-        alpha = ImageOps.mirror(alpha)
-    width = height * image.width / image.height
-    c.drawImage(
-        _CmykWithAlpha(to_cmyk(Image.new("RGB", image.size, mix)), alpha),
-        x,
-        y,
-        width=width,
-        height=height,
-        mask="auto",
-    )
-
-
 def open_photo(path: Path | None) -> Image.Image | None:
     if not path:
         return None
@@ -605,27 +585,6 @@ def draw_mountains(c, sheet: Sheet, width: float, height: float, *, top: float) 
     c.restoreState()
 
 
-def draw_panel(
-    c,
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    *,
-    accent: bool = True,
-    radius: float = 2.5,
-) -> None:
-    """Die „Glas“-Fläche der Vorlagen als deckende Fläche mit feiner Kante und türkisem Lichtstrich oben."""
-    c.setFillColor(INK_LIGHT)
-    c.setStrokeColor(LINE)
-    c.setLineWidth(0.25)
-    c.roundRect(x, y, w, h, radius, stroke=1, fill=1)
-    if accent:
-        c.setStrokeColor(BLUE)
-        c.setLineWidth(0.45)
-        c.line(x + w * 0.12, y + h, x + w * 0.42, y + h)
-
-
 def draw_qr(c, url: str, x: float, y: float, size: float, *, caption: str = "") -> None:
     """QR-Code als Vektor: reines Schwarz (K100) auf weißer Fläche mit Ruhezone; ``size`` ist die weiße Fläche."""
     c.setFillColor(WHITE)
@@ -665,59 +624,6 @@ def check_qr_size(sheet: Sheet, url: str, size: float, label: str = "QR-Code") -
         sheet.warn(
             f"{label}: Punkte nur {module_mm:.2f} mm groß – kürzerer Link oder größeres Format."
         )
-
-
-def footer_band(
-    c,
-    sheet: Sheet,
-    width: float,
-    height: float,
-    logos: list[tuple[str, Path | None]],
-    *,
-    label: str = "Mit Unterstützung von",
-) -> None:
-    """Weißes Sponsorenband über die ganze Breite (bis in den Beschnitt), Logos in Reihenfolge, höchstens sechs."""
-    if not logos:
-        return
-    b = bleed_units(sheet)
-    c.setFillColor(WHITE)
-    c.rect(-b, -b, width + 2 * b, height + b, stroke=0, fill=1)
-    margin = width * 0.06
-    draw_lines(
-        c,
-        [caps(label)],
-        margin,
-        height - height * 0.14,
-        FONT_NUM,
-        5.4 if width < 120 else 9,
-        PAPER_TEXT,
-        tracking=0.18,
-        max_width=width - 2 * margin,
-    )
-    shown = logos[:6]
-    gap = width * 0.03
-    tile_w = (width - 2 * margin - gap * (len(shown) - 1)) / len(shown)
-    tile_w = min(tile_w, width * 0.22)
-    tile_h = height * 0.46
-    total = tile_w * len(shown) + gap * (len(shown) - 1)
-    x = (width - total) / 2
-    for name, path in shown:
-        if not draw_logo_tile(c, path, x, height * 0.14, tile_w, tile_h):
-            # Ohne Logo steht der Name - nie ein leeres Feld.
-            lines, size = fit_lines(
-                name, FONT_BOLD, pt(9 if width < 120 else 18), pt(5), tile_w, 2
-            )
-            draw_lines(
-                c,
-                lines,
-                x + tile_w / 2,
-                height * 0.14 + tile_h * 0.75,
-                FONT_BOLD,
-                size / 0.3528,
-                PAPER_TEXT,
-                align="center",
-            )
-        x += tile_w + gap
 
 
 def safe_margin(sheet: Sheet) -> float:

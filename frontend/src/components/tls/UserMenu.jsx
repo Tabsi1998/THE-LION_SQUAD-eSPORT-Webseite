@@ -1,27 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, ClipboardList, Eye, LogOut, Shield, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { resolveMediaUrl } from "@/lib/api";
 import { useUserMenu } from "@/lib/mobileMenu";
 import { isAnyAdmin, mfaSetupPath, showsDutyEntry } from "@/lib/permissions";
-import { LazyImg } from "@/components/tls/LazyImg";
+import { LoewenRing } from "@/components/tls/LoewenRing";
 import { userMenuEntries, userMenuTestId } from "@/pages/user/profile/constants";
 
 // Das Benutzermenü im Kopf (#282, #516, #1150, #2059): ein Knopf mit Avatar und Name, dahinter oben der eigene Name als
 // Weg zum öffentlichen Profil („So sehen andere mich“), dann die Liste aus userMenuEntries - das Dashboard und „Mein
 // Bereich“ mit seinen Gruppen, direkt anspringbar -, Admin (Admins) und Abmelden. Jedes Thema an genau einem Ort: Chats
 // unter Community, die Liste der Benachrichtigungen hinter der Glocke.
+// Löwen-Rahmen (#2753): im Kopf der Ring in Rangfarbe mit Level-Zahl - derselbe wie in Seitenleiste und Chatliste.
 function Avatar({ user }) {
-  const [failed, setFailed] = useState(false);
-  const url = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
-  const label = user?.display_name || user?.username || "";
-  const initials = (label || "TL").slice(0, 2).toUpperCase();
   return (
-    <span className="w-7 h-7 shrink-0 rounded-sm border border-white/15 bg-[#121212] overflow-hidden inline-flex items-center justify-center tls-type-small font-black text-brand">
-      {/* Im Kopf jeder Seite (#1227): die 160er Fassung statt des Originals - das waren oft über 1000 Pixel für 28. */}
-      {url && !failed ? <LazyImg src={url} widths={[160]} sizes="28px" loading="eager" alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} /> : <span>{initials}</span>}
-    </span>
+    <LoewenRing avatarUrl={user?.avatar_url} name={user?.display_name || user?.username || ""} level={user?.achievement_level?.level} prestige={user?.achievement_level?.prestige} px={28} eager testId="nav-user-ring" />
   );
 }
 

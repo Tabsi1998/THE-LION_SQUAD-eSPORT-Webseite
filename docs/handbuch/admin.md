@@ -106,7 +106,7 @@ die Zwei-Faktor-Anmeldung bestätigt ist (Moderation ausgenommen).
 
 | Gruppe | Einträge (Bereich) |
 | --- | --- |
-| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) · Mediadaten (Vereinsverwaltung, Redaktion) · Vereinsjahr (Vereinsverwaltung, Redaktion) |
+| **Übersicht** | Dashboard (Turnierleitung, Redaktion, Vereinsverwaltung, Finanzen, System) · Mein Dienst (Helfer mit Einsatz, Moderation ohne Verwaltungsbereich) · Statistik (Vereinsverwaltung, System) · Mediadaten (Vereinsverwaltung, Redaktion) · Vereinsjahr (Vereinsverwaltung, Redaktion) · Vorstands-Dashboard (Vereinsverwaltung) |
 | **Verein** | Vereinsdaten (Vereinsverwaltung: Stammdaten und Kontakt; System: auch Rechtstexte) · Über uns, Sponsoren, Partner, Referenzen, Serien (Redaktion) · Vorstand, Kontakt-Inbox (Vereinsverwaltung) |
 | **Mitglieder** | Mitglieder (mit dem Reiter Öffentliche Profile), Bewerbungen, Mitgliedervorteile, Dokumente, Einlass (Versammlung), Alle Benutzer (Vereinsverwaltung) · Dolibarr (Vereinsverwaltung, System) |
 | **Finanzen** | Finanzübersicht (Finanzen) |
@@ -447,6 +447,10 @@ aus der Website, gespeichert wird nur deine Auswahl.
    Vereinsdaten.
 4. **Social-Kanäle** von Hand: Kanal, Follower, Datum. Einträge älter als 90 Tage erscheinen nicht.
 5. **Speichern**, dann zeigt die **Vorschau** das Blatt. **PDF laden** holt die Datei für das Gespräch.
+6. **Link zum Weitergeben** (wenn du das Blatt per Mail schicken willst): Tage wählen (Vorgabe 30, höchstens 90) und
+   **Link erzeugen**. Der Link zeigt nur das PDF, ohne Anmeldung, fest mit den Tagen von oben (auch nach dem
+   Jahreswechsel) und den aktuellen Zahlen dazu. Die Adresse erscheint nur einmal – gleich kopieren. **Neuer Link**
+   ersetzt den alten, **Zurückziehen** beendet ihn sofort.
 
 Gut zu wissen:
 
@@ -472,7 +476,10 @@ Jahr eigen.
 
 Ausgabe:
 
-- **PDF laden** – für die Mappe der Versammlung, mehrseitig im Stil der Vereins-PDFs.
+- **PDF laden** – für die Mappe der Versammlung, mehrseitig im Stil der Vereins-PDFs. Das ist zugleich **der Jahresbericht**
+  für Hauptversammlung, Gemeinde und Förderanträge (3.14): Wer Vereinsverwaltung hat, bekommt darin am Ende auch
+  **Einnahmen und Ausgaben** aus Dolibarr. Der Haken über der Vorschau nimmt sie heraus, etwa für einen Aushang. Mit
+  Redaktion allein stehen nie Geldbeträge darin.
 - **Beamer** öffnet die Folien in einem neuen Fenster. Blättern mit Pfeiltasten, Leertaste oder Bild auf/ab (Presenter),
   Pos1 und Ende springen an den Anfang und das Ende, der Knopf rechts unten schaltet auf Vollbild. Die Zahlen zählen je
   Folie ruhig hoch; mit „Bewegung reduzieren“ am Gerät stehen sie sofort da.
@@ -486,8 +493,44 @@ Gut zu wissen:
 - **Sponsoren und Partner:** Einblendungen und Klicks sind die Summe über alle Sponsoren. Die Namen der aktiven Sponsoren
   stehen als Dank da, ohne Zahlen je Sponsor.
 - **Helfer:** gezählt werden veröffentlichte Schichten bei Events des Jahres und wie viele Personen sie hatten – nie Namen.
+  **Helferstunden** sind die als „geleistet“ erfassten Minuten am Dienstplan, nach dem Tag des Dienstes.
+- **Geldbeträge** stehen nie am Beamer und nie auf der öffentlichen Seite – auch nicht für den Vorstand.
 - **Top-Inhalte** und **Liga-Aufstiege** fehlen: Diese Zahlen sammelt die Website (noch) nicht. **Ehrungen** (Verdienstnadel,
   Jubiläum) stehen in Dolibarr, die Website kennt nur die freigegebenen – darum zählt der Rückblick nur die Ehrenmitglieder.
+
+### 3.14 Vorstands-Dashboard und Jahresbericht
+
+**Wo:** Admin → Übersicht → **Vorstands-Dashboard**. Nur mit dem Bereich Vereinsverwaltung – den hat jeder mit einem
+aktiven Vorstandsposten von selbst, dazu die Rollen Club-Admin und Superadmin und wer den Bereich einzeln freigegeben
+bekommen hat. Wer ihn hat, sieht auch Einnahmen und Ausgaben. Redaktion, Finanzen allein oder System reichen nicht.
+
+Die Entwicklung des Vereins auf einen Blick, über die letzten fünf Jahre. **Nur Summen, keine Personen.** Gespeichert
+wird nichts; die Zahlen bleiben fünf Minuten im Speicher des Servers, danach rechnet der nächste Abruf neu.
+
+- **Mitglieder** am Jahresende, **neue** und **ausgetretene** (Ende der Mitgliedschaft aus Dolibarr). Ruhende
+  Mitglieder zählen mit; wer zum Jahresende gekündigt hat, zählt bis zum Ende seiner Mitgliedschaft.
+- **Aktiv dabei:** wer im Jahr Mitglied war und mindestens einen Check-in bei einem Event, eine Turnier-Anmeldung oder
+  einen geleisteten Dienst hatte. Was jemand als Gast vor dem Eintritt oder nach dem Austritt gemacht hat, zählt nicht.
+- **Event-Besuche** (Check-ins samt Begleitung) und **Turnier-Teilnahmen** (gültige Anmeldungen, ohne Liga). Gezählt
+  werden alle stattgefundenen Events, auch die nur für Mitglieder.
+- **Helferstunden:** die als „geleistet“ erfassten Minuten am Dienstplan, in ganzen Stunden – wie im PDF.
+- **Einnahmen und Ausgaben** aus den Bankkonten in Dolibarr, ohne Umbuchungen (siehe `docs/DOLIBARR.md`).
+
+Die Zahlen zählen beim ersten Anzeigen einmal hoch, die Kurven zeichnen sich nach; mit „Bewegung reduzieren“ am Gerät
+steht alles sofort. Unter den Kurven steht derselbe Verlauf als Tabelle.
+
+**Jahresbericht als PDF** lädt den Bericht des gewählten Jahres – für Hauptversammlung, Gemeinde und Förderanträge. Es gibt
+nur **einen** Jahresbericht: das PDF des Vereinsjahrs (3.13), für dich samt Einnahmen und Ausgaben. **Bericht anpassen**
+führt dorthin – Abschnitte, Einleitung und Vorschau stellst du dort ein.
+
+Gut zu wissen:
+
+- Ehemalige Mitglieder **ohne bekanntes Austrittsdatum** fehlen im Verlauf; ihre Zahl steht unter der Tabelle.
+- Mitglieder **ohne bekanntes Eintrittsdatum** fehlen ebenso im Verlauf; auch ihre Zahl steht unter der Tabelle.
+- Die Kachel „Mitglieder“ zählt wie der Verlauf (samt ruhenden, ohne die ohne Eintrittsdatum). Im PDF steht unter
+  „Mitglieder“ der heutige Stand der aktiven und Ehrenmitglieder – die beiden Zahlen können daher abweichen.
+- Fehlen Einnahmen und Ausgaben, steht der Grund im Dashboard (Dolibarr nicht verbunden, Recht „Bankkonten einsehen“
+  fehlt …). Im PDF fehlt dann der Abschnitt ganz – keine Nullen, die nach einem Ergebnis aussehen.
 
 ## 4. Wenn etwas nicht klappt
 

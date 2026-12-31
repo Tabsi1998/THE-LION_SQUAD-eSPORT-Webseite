@@ -2,12 +2,16 @@
 
 - ``GET  /api/events/{event}/tally`` - Getränke und die eigene Liste mit Summe (die Event-Seite bekommt dasselbe in ``tally``).
 - ``POST /api/events/{event}/tally/marks`` und ``.../marks/{mark}/revoke`` - am Handy: eigener Strich, eigenes Zurücknehmen.
+- ``POST /api/events/{event}/tally/payments`` und ``.../payments/{zahlung}/revoke`` - am Handy: eigenes Geld eintragen, das in
+  die Kassa gekommen ist (auf Vertrauen). Am Terminal dasselbe unter ``.../tally/terminal/payments``.
 - ``/api/events/{event}/tally/terminal...?key=`` - das Terminal vor Ort mit seinem Zugang (nur Freigabe ``tally``):
   im Zeitfenster Namen und Getränke lesen, Strich setzen, eigene Striche kurz danach zurücknehmen. Sonst nichts.
 - ``/api/admin/events/{event}/tally...`` - an/aus, Getränke, Korrekturen, Abschluss, Terminals: Turnierleitung. Das Bild
   eines Getränks kommt aus Dolibarr (beim Hinzufügen, „neu übernehmen“) oder bei eigenen Einträgen über
   ``.../drinks/{drink}/image`` (#2634).
   Barverkauf in Dolibarr (#2633): ``.../tally/sale`` - nur Finanzen, ein Beleg je Event (``services/event_tally_sale.py``).
+  Freier Betrag, Guthaben und Auszahlung: ``.../tally/guests/{gast}/payments`` - wie „bezahlt“. Gäste ohne Anmeldung
+  aufnehmen: ``POST .../tally/guests`` - Turnierleitung.
   Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
   Statistik (#2633, Teil 2): ``.../tally/stats`` (je Person und Getränk, je Stunde, Verbrauch) und ``/api/admin/tallies/stats``
   (Vergleich zwischen Events), je mit CSV - nur Finanzen, die Turnierleitung sieht sie nicht (``services/event_tally_stats.py``).
@@ -21,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr
@@ -100,6 +105,31 @@ class PaidIn(BaseModel):
     amount_cents: int | None = Field(default=None, ge=0, le=10**8)
 
 
+class CashIn(BaseModel):
+    # Bar in die Kassa („in“, auch mehr als offen: Guthaben) oder Guthaben zurück an den Gast („out“).
+    direction: Literal["in", "out"] = "in"
+    cents: StrictInt = Field(ge=1, le=10**8)
+    tap_id: str | None = Field(default=None, max_length=64)
+
+
+class SelfCashIn(BaseModel):
+    # Geld, das die Person selbst in die Kassa geworfen hat - nur hinein, nie heraus.
+    cents: StrictInt = Field(ge=1, le=10**8)
+    tap_id: str | None = Field(default=None, max_length=64)
+
+
+class TerminalCashIn(SelfCashIn):
+    guest_key: str = Field(min_length=3, max_length=140)
+
+
+class TerminalCashRevokeIn(BaseModel):
+    guest_key: str = Field(min_length=3, max_length=140)
+
+
+class DoorGuestIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
 class TerminalIn(BaseModel):
     label: str = Field(default="", max_length=120)
 
@@ -134,6 +164,25 @@ async def revoke_own_mark(event_id: str, mark_id: str, access: str | None = None
     event, _link = await _visible_event(event_id, me, access)
     try:
         return await event_tally.revoke_self(get_db(), event, me, mark_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/payments")
+async def add_own_payment(event_id: str, body: SelfCashIn, access: str | None = None, me: dict = Depends(get_current_user)):
+    """Selbst einzahlen, auf Vertrauen: passend oder mehr (Guthaben)."""
+    event, _link = await _visible_event(event_id, me, access)
+    try:
+        return await event_tally.pay_self(get_db(), event, me, cents=body.cents, tap_id=body.tap_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/payments/{payment_id}/revoke")
+async def revoke_own_payment(event_id: str, payment_id: str, access: str | None = None, me: dict = Depends(get_current_user)):
+    event, _link = await _visible_event(event_id, me, access)
+    try:
+        return await event_tally.revoke_payment_self(get_db(), event, me, payment_id)
     except event_tally.TallyError as exc:
         _raise(exc)
 
@@ -194,6 +243,33 @@ async def terminal_revoke(event_id: str, mark_id: str, request: Request, key: st
     event, link = await _terminal(request, event_id, key)
     try:
         return await event_tally.revoke_terminal(get_db(), event, link, mark_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.get("/{event_id}/tally/terminal/guests/{guest_key}/cash")
+async def terminal_cash(event_id: str, guest_key: str, request: Request, key: str | None = None):
+    event, link = await _terminal(request, event_id, key)
+    try:
+        return await event_tally.terminal_cash(get_db(), event, link, guest_key)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/terminal/payments")
+async def terminal_pay(event_id: str, body: TerminalCashIn, request: Request, key: str | None = None):
+    event, link = await _terminal(request, event_id, key)
+    try:
+        return await event_tally.pay_terminal(get_db(), event, link, body.guest_key, cents=body.cents, tap_id=body.tap_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@router.post("/{event_id}/tally/terminal/payments/{payment_id}/revoke")
+async def terminal_pay_revoke(event_id: str, payment_id: str, body: TerminalCashRevokeIn, request: Request, key: str | None = None):
+    event, link = await _terminal(request, event_id, key)
+    try:
+        return await event_tally.revoke_payment_terminal(get_db(), event, link, body.guest_key, payment_id)
     except event_tally.TallyError as exc:
         _raise(exc)
 
@@ -378,6 +454,25 @@ async def admin_revoke_mark(event_id: str, mark_id: str, body: RevokeIn, me: dic
 async def admin_set_paid(event_id: str, guest_key: str, body: PaidIn, me: dict = Depends(require_cashier())):
     try:
         return await event_tally.set_paid(get_db(), await _event(event_id), me, guest_key, paid=body.paid, amount_cents=body.amount_cents)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/tally/guests/{guest_key}/payments")
+async def admin_book_cash(event_id: str, guest_key: str, body: CashIn, me: dict = Depends(require_cashier())):
+    """Freier Betrag: zwischendurch zahlen, Guthaben anlegen (``in``) oder Guthaben auszahlen (``out``)."""
+    book = event_tally.pay_in if body.direction == "in" else event_tally.pay_out
+    try:
+        return await book(get_db(), await _event(event_id), me, guest_key, cents=body.cents, tap_id=body.tap_id)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.post("/{event_id}/tally/guests")
+async def admin_add_door_guest(event_id: str, body: DoorGuestIn, me: dict = Depends(require_admin())):
+    """Jemand kommt ohne Anmeldung dazu - dasselbe Recht wie „Person an der Tür hinzufügen“ in der Event-Leitung."""
+    try:
+        return await event_tally.add_door_guest(get_db(), await _event(event_id), me, body.name)
     except event_tally.TallyError as exc:
         _raise(exc)
 

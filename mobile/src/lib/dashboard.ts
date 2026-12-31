@@ -6,6 +6,7 @@
 // "Heute" ist der Wiener Tag - er richtet sich nach dem Verein, nicht nach dem
 // Gerät, wie im Backend und wie die Uhrzeiten daneben.
 import { viennaDay } from "./vienna";
+import type { PlaqueGame } from "./gamePlaque";
 
 export type HomeItem = {
   id: string;
@@ -17,6 +18,8 @@ export type HomeItem = {
   phaseLabel?: string | null;
   detail?: string | null;
   bannerUrl?: string | null;
+  /** Spiel-Plakette (#1317): das Spiel eines Turniers als Kürzel auf seiner Farbe. */
+  game?: PlaqueGame;
   targetId?: string;
   registrationStatus?: string | null;
   /** Das Event, zu dem ein Turnier gehört (#1182) - auf der Startseite steht es dann in der Karte des Events. */

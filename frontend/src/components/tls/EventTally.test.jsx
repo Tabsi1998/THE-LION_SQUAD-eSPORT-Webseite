@@ -179,3 +179,23 @@ test("Bestand (#2655): die Event-Seite lädt im Takt nach, solange sie sichtbar 
     vi.restoreAllMocks();
   }
 });
+test("Geld eingeworfen: passend eintragen, die eigene Zahlung steht da und lässt sich zurücknehmen", async () => {
+  const paid = { ...TALLY, guests: [{ ...OWN, paid_cents: 350, balance_cents: 0, pay_status: "paid",
+    payments: [{ id: "p2", cents: 350, payout: false, paid_at: "2026-12-31T20:50:00Z", via_label: "Handy/Website", can_revoke: true },
+      { id: "p1", cents: 500, payout: false, paid_at: "2026-12-31T20:40:00Z", via_label: "Terminal", can_revoke: false }] }] };
+  apiMock.post.mockResolvedValueOnce({ data: { tally: paid } }).mockResolvedValueOnce({ data: { tally: TALLY } });
+  show(TALLY);
+  fireEvent.click(screen.getByTestId("event-tally-pay-in-exact"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/events/e1/tally/payments", { cents: 350, tap_id: expect.any(String) }, undefined));
+  expect(await screen.findByTestId("event-tally-payments")).toHaveTextContent("3,50 € bezahltheute 21:50 · Handy/Website");
+  expect(screen.getByTestId("event-tally-pay")).toHaveTextContent("Bezahlt");
+  expect(screen.queryByTestId("event-tally-payment-revoke-p1")).toBeNull();
+  fireEvent.click(screen.getByTestId("event-tally-payment-revoke-p2"));
+  await waitFor(() => expect(apiMock.post).toHaveBeenLastCalledWith("/events/e1/tally/payments/p2/revoke", {}, undefined));
+  expect(await screen.findByTestId("event-tally-pay")).toHaveTextContent("Offen");
+});
+
+test("wer nicht buchen darf, sieht auch kein Einzahlen", () => {
+  show({ ...TALLY, can_mark: false, status: "closed" });
+  expect(screen.queryByTestId("event-tally-cash")).toBeNull();
+});

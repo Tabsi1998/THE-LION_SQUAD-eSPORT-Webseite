@@ -664,7 +664,8 @@ async def test_paid_keeps_the_collected_amount_and_a_later_mark_reopens(flow):
     actions = [row["action"] async for row in flow.db.audit_logs.find({"target_id": event["id"], "action": {"$regex": "^event.tally.(un)?paid"}})]
     assert actions == ["event.tally.paid", "event.tally.unpaid"]
     view = await admin(flow, leitung, event)
-    assert view["totals"] == {"total_cents": 900, "paid_cents": 0, "open_cents": 900, "marks": 3, "guests": 1, "open_guests": 1}
+    assert view["totals"] == {"total_cents": 900, "paid_cents": 0, "open_cents": 900, "credit_cents": 0, "credit_guests": 0, "cash_cents": 0,
+                              "marks": 3, "guests": 1, "open_guests": 1}
 
 
 @pytest.mark.asyncio
@@ -789,8 +790,8 @@ async def test_admin_sees_marks_with_protocol_and_exports_csv_with_official_date
     response = await flow.get(f"/api/admin/events/{event['id']}/tally/export")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/csv")
     lines = response.text.lstrip("﻿").splitlines()
-    assert lines[0] == "Name;Art;Angemeldet;Striche;Summe €;Bezahlt €;Offen €;Stand;Abgehakt am;Abgehakt von"
-    assert "paula;Angemeldet;ja;2;5,50;0,00;5,50;Offen;;" in lines
+    assert lines[0] == "Name;Art;Angemeldet;Striche;Summe €;Bezahlt €;Offen €;Guthaben €;Stand;Abgehakt am;Abgehakt von"
+    assert "paula;Angemeldet;ja;2;5,50;0,00;5,50;0,00;Offen;;" in lines
     assert not any("@" in line for line in lines), "keine Mail-Adressen"
     marks = (await flow.get(f"/api/admin/events/{event['id']}/tally/export", params={"view": "marks"})).text.lstrip("﻿").splitlines()
     assert marks[0] == "Name;Getränk;Preis €;Gesetzt am;Weg;Gerät;Zurückgenommen am;Grund"

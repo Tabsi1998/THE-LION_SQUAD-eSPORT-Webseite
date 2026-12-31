@@ -229,6 +229,15 @@ Person, alles andere sind Hinweise. Audit `duty.area.*`, `duty.shift.*`, `duty.r
 `services/duty_shift_defs.py`, `services/duty_shift_sets.py`, `services/duty_shift_wishes.py`; Handbuch:
 [Dienstplan](handbuch/dienstplan.md).
 
+## Übungsmodus für Helfer (#1685)
+
+Jedes angemeldete Konto darf üben – auch wer noch nirgends eingeteilt ist; Gäste bekommen 401. `/api/practice` (Seite
+`/turniertag/uebung`) zeigt das eigene Übungsturnier: Testspieler, zwei Stationen, Aufrufen, Freigeben, Starten, Ergebnis,
+„Jetzt auslosen“ und Fast-Lap-Zeiten (`POST …/matches/{id}/call|release|start|result`, `…/draw`, `…/fastlap`), „Auf Anfang“
+mit `POST …/reset`. Alles steht nur beim eigenen Konto in `practice_drills` – keine Meldungen, Benachrichtigungen, Wertungen,
+Protokolle oder TV-Anzeigen; niemand sonst sieht es. Jeder Schritt nennt den gelesenen Stand (`version`, sonst 409). Beim
+Löschen des Kontos geht die Übung mit (`PURGED`). Code: `services/practice_drill.py`, `routes/practice_routes.py`.
+
 ## Fotos vom Event (#1185, #1186)
 
 **Einsenden** dürfen Mitglieder (wer Mitglieder-Inhalte sieht, siehe unten) – nur ins Album eines Events, vom ersten
@@ -477,7 +486,7 @@ sehen Teamleitung, Co-Leitung, Captain, Vertreter und `roster`; vom Alter nur �
   Turnier-Zahlen und Termine heute der Turnierleitung, Mitgliederzahlen und Anträge der Vereinsverwaltung, Meldungen der
   Moderation, Sponsoring der Redaktion, Abrechnung und Belege den Finanzen, Betrieb, Push, App-Logs, Discord und das
   ganze Protokoll System. Die Liste „Letzte Adminaktionen“ (nur was wann) bekommen Turnierleitung, Redaktion und
-  Vereinsverwaltung, der Kassier nicht; das Wachstum (`/admin/growth-stats`) und die Statistik (`/admin/statistik`, #3090) nur Vereinsverwaltung und System; das Mediadaten-Blatt (`/admin/mediadaten`, #1956) und das Vereinsjahr (`/admin/vereinsjahr` samt Beamer, #1959) Vereinsverwaltung und Redaktion. Ein Wächter-Test (`frontend/src/lib/adminRights.test.js`) meldet `isAdmin` in
+  Vereinsverwaltung, der Kassier nicht; das Wachstum (`/admin/growth-stats`) und die Statistik (`/admin/statistik`, #3090) nur Vereinsverwaltung und System; das Mediadaten-Blatt (`/admin/mediadaten`, #1956) und das Vereinsjahr (`/admin/vereinsjahr` samt Beamer, #1959) Vereinsverwaltung und Redaktion. Das Vorstands-Dashboard (`/admin/vorstand-dashboard`, #1694) und die Einnahmen und Ausgaben im PDF des Vereinsjahrs (der eine Jahresbericht) nur Vereinsverwaltung: von selbst der Vorstand, dazu `club_admin`, `superadmin` und wer den Bereich einzeln bekommen hat; Beamer und öffentliche Seite zeigen nie Geldbeträge. Ein Wächter-Test (`frontend/src/lib/adminRights.test.js`) meldet `isAdmin` in
   `pages/admin`; die Bereichslisten von Web und Server vergleicht `frontend/src/lib/permissions.parity.test.js`.
 - **Angemeldet bleiben** (Haken im Login, Standard an): 90 Tage, die mit jeder Nutzung neu
   beginnen. Ohne Haken endet die Sitzung mit dem Browser.
