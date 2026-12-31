@@ -2,6 +2,7 @@
 
 from services.club_name import CLUB_NAME
 from services.brand_colors import BRAND_INT, brand_or_default
+from services import discord_relay
 import logging
 import os
 from fastapi import Query, APIRouter, HTTPException, Depends, Request, Response
@@ -2185,7 +2186,7 @@ async def get_discord(me: dict = Depends(require_club_admin())):
     from services import discord_bot
     from services.discord_link_pin import link_stats
     # Verknüpfte Konten und „zuletzt verknüpft“ (#2240) - der Bot-Kasten im Admin liest sie hier, nicht unter /bot/status.
-    s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **discord_bot.bot.status(), **await link_stats(db)}
+    s["bot"] = {**discord_bot.bot_settings(s), **await discord_bot.read_state(db), **await discord_relay.ask(discord_bot.bot, "status"), **await link_stats(db)}
     s["bot"].pop("channels", None)  # die Kanalliste kommt über /discord/channels
     # Löwenrang als Rolle (#2233): Schalter, Vorschau der Rollen und ob der Hauptserver Rollen-Icons kann.
     from services import discord_rank_roles

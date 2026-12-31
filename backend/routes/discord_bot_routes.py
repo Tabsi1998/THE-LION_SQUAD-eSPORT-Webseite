@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from auth import require_area
 from database import get_db
 from services import discord_bot
+from services import discord_relay
 
 router = APIRouter(prefix="/api/settings/discord/bot", tags=["discord-bot"])
 
@@ -17,8 +18,8 @@ async def bot_status(me: dict = Depends(require_area("club", "system"))):
     settings = await db.settings.find_one({"id": "discord"}, {"_id": 0}) or {}
     from services.discord_link_pin import link_stats
 
-    # Verknüpfte Konten und „zuletzt verknüpft“ (#2240).
-    return {**discord_bot.bot_settings(settings), **await discord_bot.read_state(db), **discord_bot.bot.status(), **await link_stats(db)}
+    # Verknüpfte Konten und „zuletzt verknüpft“ (#2240); den Bot-Stand liefert der Leader (#1803).
+    return {**discord_bot.bot_settings(settings), **await discord_bot.read_state(db), **await discord_relay.ask(discord_bot.bot, "status"), **await link_stats(db)}
 
 
 @router.post("/sync")
