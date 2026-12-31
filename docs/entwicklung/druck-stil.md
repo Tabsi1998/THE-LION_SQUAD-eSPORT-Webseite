@@ -118,7 +118,7 @@ Zeile darüber wäre doppelt.
   „Alle Infos“ (Event ohne Anmeldung) `SCANNEN FÜR ALLE INFOS`, ein eigener Text steht in Versalien.
 - Die Höhe kommt aus dem Endformat: A5 ist nicht genau 1,41 × A6 hoch, sonst endeten Kante und Foto oben 1,4 mm vor
   dem Beschnitt.
-- Flyer und Plakat nutzen `kit.footer_band`, `draw_panel`, `draw_mountains` und `draw_mascot` nicht mehr.
+- `kit.footer_band`, `draw_panel` und `draw_mascot` sind entfallen, `draw_mountains` zeichnet nur noch den Aufsteller.
 - `test_print_pdfs_unit.py` prüft Kante oben (Höhe mit Beschnitt), Wortmarke mittig, `UNTERSTÜTZT VON`, die
   Vereinszeile ohne Sponsoren, keinen Kasten und keine Bergkante, den Aufruf, höchstens 8 Programmzeilen und Text im
   Sicherheitsabstand. Maße, CMYK, Schriften und Gesamtfarbauftrag bleiben geprüft.

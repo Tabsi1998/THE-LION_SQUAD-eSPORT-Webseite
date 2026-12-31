@@ -481,9 +481,21 @@ def test_druck_stil_sponsoren_in_feldern_ohne_band_und_ohne_kasten(
     def forbidden(*_args, **_kwargs):
         raise AssertionError("gehört nicht auf Flyer und Plakat")
 
-    for name in ("footer_band", "draw_panel", "draw_mountains", "draw_mascot"):
-        monkeypatch.setattr(kit, name, forbidden)
+    # Weißes Band, Glasfläche und Wasserzeichen-Löwe gibt es im Baukasten nicht mehr; die Bergkante hat nur der
+    # Aufsteller.
+    for name in ("footer_band", "draw_panel", "draw_mascot"):
+        assert not hasattr(kit, name), name
+    monkeypatch.setattr(kit, "draw_mountains", forbidden)
     doc = pages(build(data(photo=None), fmt)[0])
+    for page in doc.pages():
+        # Kein weißer Streifen über die ganze Breite (der alte Sponsorenstreifen).
+        assert not [
+            d
+            for d in page.get_drawings()
+            if d.get("fill")
+            and min(d["fill"]) > 0.95
+            and d["rect"].width >= page.mediabox.width * 0.9
+        ], fmt
     text = "".join(_flat(page) for page in doc.pages())
     assert "UNTERSTÜTZTVON" in text and "SponsorEins" in text and "PartnerZwei" in text
     assert "MITUNTERSTÜTZUNG" not in text
