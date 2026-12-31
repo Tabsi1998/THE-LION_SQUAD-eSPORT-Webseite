@@ -476,7 +476,10 @@ Jahr eigen.
 
 Ausgabe:
 
-- **PDF laden** – für die Mappe der Versammlung, mehrseitig im Stil der Vereins-PDFs.
+- **PDF laden** – für die Mappe der Versammlung, mehrseitig im Stil der Vereins-PDFs. Das ist zugleich **der Jahresbericht**
+  für Hauptversammlung, Gemeinde und Förderanträge (3.14): Wer Vereinsverwaltung hat, bekommt darin am Ende auch
+  **Einnahmen und Ausgaben** aus Dolibarr. Der Haken über der Vorschau nimmt sie heraus, etwa für einen Aushang. Mit
+  Redaktion allein stehen nie Geldbeträge darin.
 - **Beamer** öffnet die Folien in einem neuen Fenster. Blättern mit Pfeiltasten, Leertaste oder Bild auf/ab (Presenter),
   Pos1 und Ende springen an den Anfang und das Ende, der Knopf rechts unten schaltet auf Vollbild. Die Zahlen zählen je
   Folie ruhig hoch; mit „Bewegung reduzieren“ am Gerät stehen sie sofort da.
@@ -490,6 +493,8 @@ Gut zu wissen:
 - **Sponsoren und Partner:** Einblendungen und Klicks sind die Summe über alle Sponsoren. Die Namen der aktiven Sponsoren
   stehen als Dank da, ohne Zahlen je Sponsor.
 - **Helfer:** gezählt werden veröffentlichte Schichten bei Events des Jahres und wie viele Personen sie hatten – nie Namen.
+  **Helferstunden** sind die als „geleistet“ erfassten Minuten am Dienstplan, nach dem Tag des Dienstes.
+- **Geldbeträge** stehen nie am Beamer und nie auf der öffentlichen Seite – auch nicht für den Vorstand.
 - **Top-Inhalte** und **Liga-Aufstiege** fehlen: Diese Zahlen sammelt die Website (noch) nicht. **Ehrungen** (Verdienstnadel,
   Jubiläum) stehen in Dolibarr, die Website kennt nur die freigegebenen – darum zählt der Rückblick nur die Ehrenmitglieder.
 
@@ -513,16 +518,17 @@ wird nichts; die Zahlen bleiben fünf Minuten im Speicher des Servers, danach re
 Die Zahlen zählen beim ersten Anzeigen einmal hoch, die Kurven zeichnen sich nach; mit „Bewegung reduzieren“ am Gerät
 steht alles sofort. Unter den Kurven steht derselbe Verlauf als Tabelle.
 
-**Jahresbericht als PDF** lädt den Bericht des gewählten Jahres – für Hauptversammlung, Gemeinde und Förderanträge.
-Rechts steht die erste Seite als Vorschau.
+**Jahresbericht als PDF** lädt den Bericht des gewählten Jahres – für Hauptversammlung, Gemeinde und Förderanträge. Es gibt
+nur **einen** Jahresbericht: das PDF des Vereinsjahrs (3.13), für dich samt Einnahmen und Ausgaben. **Bericht anpassen**
+führt dorthin – Abschnitte, Einleitung und Vorschau stellst du dort ein.
 
 Gut zu wissen:
 
-- Ehemalige Mitglieder **ohne bekanntes Austrittsdatum** fehlen im Verlauf; ihre Zahl steht unter der Tabelle und im PDF.
+- Ehemalige Mitglieder **ohne bekanntes Austrittsdatum** fehlen im Verlauf; ihre Zahl steht unter der Tabelle.
 - Aktive Mitglieder **ohne bekanntes Eintrittsdatum** zählen bei „aktiv jetzt“, aber nicht im Verlauf; auch ihre Zahl steht
-  unter der Tabelle und im PDF.
-- Fehlen Einnahmen und Ausgaben, steht der Grund da (Dolibarr nicht verbunden, Recht „Bankkonten einsehen“ fehlt …).
-- Das **Vereinsjahr** (3.13) bleibt der Rückblick für Beamer und öffentliche Seite; der Jahresbericht ist intern.
+  unter der Tabelle.
+- Fehlen Einnahmen und Ausgaben, steht der Grund im Dashboard (Dolibarr nicht verbunden, Recht „Bankkonten einsehen“
+  fehlt …). Im PDF fehlt dann der Abschnitt ganz – keine Nullen, die nach einem Ergebnis aussehen.
 
 ## 4. Wenn etwas nicht klappt
 

@@ -1,6 +1,7 @@
 """Vorstands-Dashboard und Jahresbericht (#1694): nur für den Vorstand (Bereich Vereinsverwaltung), nur Summen, Verlauf über fünf
 Jahre, Helferstunden aus dem Dienstplan, Einnahmen und Ausgaben aus den Bankkonten in Dolibarr - ohne Umbuchungen und ohne
-Eröffnungssaldo. Die Uhr steht fest (16.12.2026). Erfundene Daten, keine echten Personen."""
+Eröffnungssaldo. Der Jahresbericht ist das eine PDF des Vereinsjahrs (#1959); Geldbeträge stehen darin nur für die
+Vereinsverwaltung. Die Uhr steht fest (16.12.2026). Erfundene Daten, keine echten Personen."""
 import json
 import pathlib
 import sys
@@ -21,11 +22,12 @@ fitz = pytest.importorskip("pymupdf", reason="pymupdf liest die erzeugten PDFs")
 NOW = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
 TODAY = date(2026, 12, 16)
 URL = "/api/admin/vorstand"
+REPORT = "/api/admin/vereinsjahr"
 
 
 @pytest_asyncio.fixture
 async def flow(monkeypatch):
-    for module in (sponsor_report, board_dashboard):
+    for module in (sponsor_report, club_year, board_dashboard):
         monkeypatch.setattr(module, "now_moment", lambda: NOW)
     for module in (club_year, board_dashboard):
         monkeypatch.setattr(module, "today", lambda: TODAY)
@@ -144,8 +146,7 @@ def pdf_text(data: bytes) -> str:
 async def test_only_the_board_area(flow):
     for role in ("player", "tournament_admin"):
         flow.act_as(await flow.add_user(role=role))
-        for path in ("", "/jahresbericht.pdf", "/jahresbericht/vorschau.png"):
-            assert (await flow.get(f"{URL}{path}")).status_code == 403, (role, path)
+        assert (await flow.get(URL)).status_code == 403, role
     for area in ("content", "finance"):
         await vorstand(flow, area)
         assert (await flow.get(URL)).status_code == 403, area
@@ -240,7 +241,8 @@ async def test_dashboard_preview_and_pdf_read_dolibarr_once(flow, fake):
     await vorstand(flow)
     assert (await flow.get(URL, params={"jahr": "2026"})).status_code == 200
     calls = len(fake.bank_line_filters)
-    assert (await flow.get(f"{URL}/jahresbericht.pdf", params={"jahr": "2026"})).status_code == 200
+    assert (await flow.get(f"{REPORT}/pdf", params={"jahr": "2026"})).status_code == 200
+    assert (await flow.get(f"{REPORT}/vorschau.png", params={"jahr": "2026"})).status_code == 200
     assert (await flow.get(URL, params={"jahr": "2026"})).status_code == 200
     assert len(fake.bank_line_filters) == calls
     assert (await flow.get(URL, params={"jahr": "2025"})).status_code == 200
@@ -289,8 +291,6 @@ async def test_active_members_without_start_are_named(flow):
     await vorstand(flow)
     body = (await flow.get(URL, params={"jahr": "2026"})).json()
     assert (body["tiles"]["active_now"], body["tiles"]["members"], body["unknown_since"]) == (2, 1, 1)
-    text = pdf_text((await flow.get(f"{URL}/jahresbericht.pdf", params={"jahr": "2026"})).content)
-    assert "1 aktives Mitglied ohne bekanntes Eintrittsdatum zählt nur beim Stand heute" in text
 
 
 def test_euro_text():
@@ -300,31 +300,56 @@ def test_euro_text():
 
 
 @pytest.mark.asyncio
-async def test_report_pdf_and_preview(flow, fake):
+async def test_one_annual_report_with_money_only_for_the_board(flow, fake):
+    """Es gibt einen Jahresbericht (Entscheidung des Obmanns): das PDF des Vereinsjahrs. Mit Vereinsverwaltung stehen darin
+    Einnahmen und Ausgaben, für die Redaktion nicht - und im Dokument für Beamer und öffentliche Seite nie."""
     await seed(flow)
     await connect(flow)
     bank(fake)
-    await vorstand(flow)
-    response = await flow.get(f"{URL}/jahresbericht.pdf", params={"jahr": "2026"})
+    board = await vorstand(flow)
+    view = (await flow.get(REPORT, params={"jahr": "2026"})).json()
+    assert view["finance_pdf"] is True
+    assert "finance" not in [row["key"] for row in view["document"]["sections"]]
+    assert "€" not in json.dumps(view, ensure_ascii=False)
+    response = await flow.get(f"{REPORT}/pdf", params={"jahr": "2026"})
     assert response.status_code == 200, response.text
-    assert response.headers["content-type"] == "application/pdf"
-    assert response.headers["x-report-filename"] == "jahresbericht-2026.pdf"
+    assert response.headers["x-report-filename"] == "vereinsjahr-2026.pdf"
     text = pdf_text(response.content)
-    for part in ("Jahresbericht 2026", "Mitgliederentwicklung", "Helferstunden je Jahr", "Je Jahr: Einnahmen",
-                 "1.270,25 €", "320,25 €", "+950,00 €", "2022", "2 Events · 1 Turnier · 5 Besuche · 2 Teilnahmen",
-                 "1 ehemaliges Mitglied ohne bekanntes Austrittsdatum fehlt"):
+    for part in ("Das Vereinsjahr 2026", "Einnahmen und Ausgaben", "JE JAHR: EINNAHMEN", "1.270,25 €", "320,25 €", "+950,00 €",
+                 "800,00 € · 100,00 €", "HELFERSTUNDEN"):
         assert part in text, part
-    for secret in ("Probe-LAN", "Probe-Cup", "Testbuchung"):
+    for secret in ("Testbuchung", "Kassa"):
         assert secret not in text, secret
-    preview = await flow.get(f"{URL}/jahresbericht/vorschau.png", params={"jahr": "2026"})
+    preview = await flow.get(f"{REPORT}/vorschau.png", params={"jahr": "2026"})
     assert preview.status_code == 200 and preview.content[:8] == b"\x89PNG\r\n\x1a\n"
+    # Ohne Geld auf Wunsch - etwa für einen Aushang.
+    without = pdf_text((await flow.get(f"{REPORT}/pdf", params={"jahr": "2026", "finanzen": "0"})).content)
+    assert "Einnahmen und Ausgaben" not in without and "1.270,25 €" not in without
+    # Die Redaktion bekommt denselben Rückblick, aber nie Geldbeträge - auch nicht mit ``finanzen=1``.
+    await vorstand(flow, "content")
+    assert (await flow.get(REPORT, params={"jahr": "2026"})).json()["finance_pdf"] is False
+    editor = pdf_text((await flow.get(f"{REPORT}/pdf", params={"jahr": "2026", "finanzen": "1"})).content)
+    assert "Das Vereinsjahr 2026" in editor and "HELFERSTUNDEN" in editor
+    assert "Einnahmen und Ausgaben" not in editor and "€" not in editor
+    # Die öffentliche Seite: ohne Geld.
+    flow.act_as(board)
+    assert (await flow.put(f"{REPORT}/einstellungen?jahr=2026", json={"public": True})).status_code == 200
+    flow.act_as(None)
+    public = await flow.get("/api/vereinsjahr/2026")
+    assert public.status_code == 200 and "€" not in public.text and "finance" not in public.text
 
 
 @pytest.mark.asyncio
-async def test_report_without_dolibarr_names_the_reason(flow):
+async def test_report_without_dolibarr_has_no_money_section(flow):
+    """Ohne Dolibarr fehlt der Geld-Abschnitt im PDF ganz - keine Nullen, die nach einem echten Ergebnis aussehen. Den Grund
+    nennt das Dashboard."""
+    await seed(flow)
     await vorstand(flow)
-    text = pdf_text((await flow.get(f"{URL}/jahresbericht.pdf")).content)
-    assert "Dolibarr ist nicht verbunden" in text
+    response = await flow.get(f"{REPORT}/pdf", params={"jahr": "2026"})
+    assert response.status_code == 200, response.text
+    text = pdf_text(response.content)
+    assert "Das Vereinsjahr 2026" in text and "Einnahmen und Ausgaben" not in text and "€" not in text
+    assert "Dolibarr ist nicht verbunden" in (await flow.get(URL)).json()["finance"]["text"]
 
 
 @pytest.mark.asyncio

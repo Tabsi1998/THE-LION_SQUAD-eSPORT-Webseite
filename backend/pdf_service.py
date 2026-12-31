@@ -2721,8 +2721,7 @@ def _year_section(section: dict, styles, width: float) -> list:
     if section.get("lead"):
         head.append(Paragraph(escape(_normalize_pdf_text(section["lead"])), styles["TLSBody"]))
         head.append(Spacer(1, 4))
-    if section.get("tiles"):
-        head.append(_YearTiles(section["tiles"]))
+    head.append(_YearTiles(section["tiles"]))
     parts = [KeepTogether(head)]
     rows = section.get("rows") or []
     if rows:
@@ -2740,13 +2739,12 @@ def _year_section(section: dict, styles, width: float) -> list:
     return parts
 
 
-def pdf_club_year(doc_data: dict, pdf_branding: dict | None = None, *, doc_type: str = "Vereinsjahr") -> bytes:
+def pdf_club_year(doc_data: dict, pdf_branding: dict | None = None) -> bytes:
     """Das Vereinsjahr in Zahlen (#1959) für die Generalversammlung: A4 hoch im gemeinsamen Stil, ein Abschnitt nach dem
     anderen, leere Abschnitte fehlen schon im Dokument. ``doc_data`` kommt aus ``services/club_year.document`` - dieselben
-    Abschnitte zeigen Beamer-Ansicht und öffentliche Seite. Der Jahresbericht des Vorstands (#1694) nutzt denselben Aufbau
-    (``doc_type="Jahresbericht"``)."""
+    Abschnitte zeigen Beamer-Ansicht und öffentliche Seite."""
     buf = io.BytesIO()
-    doc = _doc(buf, doc_data.get("title") or doc_type, branding=pdf_branding or {}, doc_type=doc_type)
+    doc = _doc(buf, doc_data.get("title") or "Vereinsjahr", branding=pdf_branding or {}, doc_type="Vereinsjahr")
     styles = _base_styles()
     # Der Rahmen der Seite hat links und rechts 6 pt Innenabstand - so breit wie die Kacheln, nicht wie die Seite.
     width = pdf_style.content_width(doc)

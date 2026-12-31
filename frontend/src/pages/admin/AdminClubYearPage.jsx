@@ -10,13 +10,18 @@ import { settingsBody, toggleHidden } from "@/lib/clubYear";
 // Vereinsjahr in Zahlen (#1959): der Rückblick für die Generalversammlung. Jahr wählen, Abschnitte ein- und ausschalten, eigene
 // Einleitung, auf Wunsch öffentlich. Ausgabe als PDF, als Beamer-Ansicht und als öffentliche Seite - alle aus demselben Dokument.
 // Gespeichert wird nur die Auswahl je Jahr; die Zahlen rechnet jeder Abruf neu (services/club_year.py).
+// Das PDF ist auch der Jahresbericht des Vorstands (#1694): Mit Vereinsverwaltung (`finance_pdf`) stehen darin Einnahmen und
+// Ausgaben - ein Haken nimmt sie für einen Aushang heraus. Beamer und öffentliche Seite zeigen nie Geldbeträge.
 
 const FIELD = "bg-[#121212] border border-white/15 rounded-sm px-2 py-1.5 text-white";
 const INTRO_MAX = 600;
 
-async function download(year, fallback, setError) {
+// Nur wer Vereinsverwaltung hat, bekommt die Geldbeträge überhaupt - der Server entscheidet, der Haken schaltet sie nur ab.
+const pdfParams = (year, money) => (money ? { jahr: year } : { jahr: year, finanzen: 0 });
+
+async function download(year, money, fallback, setError) {
   try {
-    const { data: file } = await api.get("/admin/vereinsjahr/pdf", { params: { jahr: year }, responseType: "blob" });
+    const { data: file } = await api.get("/admin/vereinsjahr/pdf", { params: pdfParams(year, money), responseType: "blob" });
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
@@ -30,7 +35,7 @@ async function download(year, fallback, setError) {
   }
 }
 
-function Preview({ year, version }) {
+function Preview({ year, version, money }) {
   const [src, setSrc] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -38,11 +43,11 @@ function Preview({ year, version }) {
     let alive = true;
     setFailed(false);
     setSrc("");
-    api.get("/admin/vereinsjahr/vorschau.png", { params: { jahr: year }, responseType: "blob" })
+    api.get("/admin/vereinsjahr/vorschau.png", { params: pdfParams(year, money), responseType: "blob" })
       .then(({ data }) => { if (alive) { url = URL.createObjectURL(data); setSrc(url); } })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; if (url) URL.revokeObjectURL(url); };
-  }, [year, version]);
+  }, [year, version, money]);
   if (failed) return <div className="border border-dashed border-white/15 rounded-sm p-4 tls-type-small text-white/60" data-testid="vereinsjahr-preview-error">Die Vorschau ließ sich nicht laden.</div>;
   if (!src) return <div className="aspect-[210/297] w-full bg-white/5 rounded-sm motion-safe:animate-pulse" data-testid="vereinsjahr-preview-loading" />;
   return <img src={src} width={1240} height={1754} alt="Vorschau der ersten PDF-Seite" className="block w-full h-auto rounded-sm border border-white/10 bg-white" data-testid="vereinsjahr-preview" />;
@@ -56,6 +61,7 @@ export default function AdminClubYearPage() {
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [version, setVersion] = useState(0);
+  const [money, setMoney] = useState(true);
 
   const load = useCallback((wanted, keepSettings = false) => {
     setError("");
@@ -107,7 +113,7 @@ export default function AdminClubYearPage() {
             <MonitorPlay className="w-4 h-4" aria-hidden="true" /> Beamer
           </Link>
           <button type="button" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-4 py-2 rounded-sm font-bold uppercase tracking-wider tls-type-small disabled:opacity-50" disabled={!doc} data-testid="vereinsjahr-pdf"
-            onClick={() => download(year, doc?.filename || "vereinsjahr.pdf", setError)}>
+            onClick={() => download(year, money, doc?.filename || "vereinsjahr.pdf", setError)}>
             <Download className="w-4 h-4" aria-hidden="true" /> PDF laden
           </button>
         </div>
@@ -166,7 +172,13 @@ export default function AdminClubYearPage() {
           <aside className="min-w-0 lg:sticky lg:top-4 self-start" data-testid="vereinsjahr-preview-box">
             <h2 className="tls-type-subtitle mb-1">Vorschau</h2>
             <p className="tls-type-small text-white/45 mb-3">{doc.meta} · zeigt den gespeicherten Stand.</p>
-            <Preview year={year} version={version} />
+            {view.finance_pdf && (
+              <label className="flex items-start gap-3 mb-3 tls-type-small text-white/85" data-testid="vereinsjahr-money">
+                <input type="checkbox" checked={money} onChange={(e) => setMoney(e.target.checked)} className="mt-1 shrink-0 accent-brand" data-testid="vereinsjahr-money-toggle" />
+                <span>Einnahmen und Ausgaben ins PDF – nur für den Vorstand, nie am Beamer oder auf der öffentlichen Seite.</span>
+              </label>
+            )}
+            <Preview year={year} version={version} money={view.finance_pdf && money} />
           </aside>
         </div>
       )}

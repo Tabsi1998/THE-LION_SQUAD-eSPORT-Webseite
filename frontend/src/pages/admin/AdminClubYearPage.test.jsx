@@ -71,6 +71,30 @@ test("ein anderes Jahr lädt dessen eigene Auswahl", async () => {
   expect(await screen.findByTestId("vereinsjahr-beamer")).toHaveAttribute("href", "/admin/vereinsjahr/beamer?jahr=2025");
 });
 
+test("ohne Vereinsverwaltung gibt es keinen Haken für Geldbeträge", async () => {
+  renderPage();
+  expect(await screen.findByTestId("vereinsjahr-preview")).toBeInTheDocument();
+  expect(screen.queryByTestId("vereinsjahr-money")).toBeNull();
+});
+
+test("der Vorstand nimmt Einnahmen und Ausgaben für einen Aushang aus PDF und Vorschau (#1694)", async () => {
+  apiMock.get.mockImplementation((path, options) => {
+    if (path.endsWith("vorschau.png") || path.endsWith("/pdf")) return Promise.resolve({ data: new Blob(["x"]) });
+    return Promise.resolve({ data: view(options?.params?.jahr || 2026, { finance_pdf: true }) });
+  });
+  const user = userEvent.setup();
+  renderPage();
+  const toggle = await screen.findByTestId("vereinsjahr-money-toggle");
+  expect(toggle).toBeChecked();
+  expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr/vorschau.png", { params: { jahr: 2026 }, responseType: "blob" });
+  await user.click(screen.getByTestId("vereinsjahr-pdf"));
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr/pdf", { params: { jahr: 2026 }, responseType: "blob" }));
+  await user.click(toggle);
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr/vorschau.png", { params: { jahr: 2026, finanzen: 0 }, responseType: "blob" }));
+  await user.click(screen.getByTestId("vereinsjahr-pdf"));
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr/pdf", { params: { jahr: 2026, finanzen: 0 }, responseType: "blob" }));
+});
+
 test("Fehler beim Laden steht als Hinweis da", async () => {
   apiMock.get.mockRejectedValue(new Error("weg"));
   renderPage();

@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
-// Vorstands-Dashboard (#1694): Kacheln, Kurven mit Tabelle, Finanzen mit Grund, wenn sie fehlen, und das PDF auf Knopfdruck.
+// Vorstands-Dashboard (#1694): Kacheln, Kurven mit Tabelle, Finanzen mit Grund, wenn sie fehlen, und der Jahresbericht auf
+// Knopfdruck - das eine PDF des Vereinsjahrs (#1959).
 
 const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, formatRequestError: (_e, fallback) => fallback }));
@@ -17,7 +18,7 @@ const TREND = [2022, 2023, 2024, 2025, 2026].map((year, index) => ({
 
 function view(overrides = {}) {
   return {
-    year: 2026, years: [2026, 2025], stand: "16.12.2026", running: true, unknown_exit: 1, unknown_since: 2, filename: "jahresbericht-2026.pdf",
+    year: 2026, years: [2026, 2025], stand: "16.12.2026", running: true, unknown_exit: 1, unknown_since: 2,
     tiles: { members: 9, members_new: 1, members_left: 0, active_now: 9, active_members: 6, events: 1, visits: 40, tournaments: 1,
              participations: 12, hours: 4.5, shifts: 4, helpers: 1, income: 125025, expenses: 30025, balance: 95000 },
     trend: TREND,
@@ -35,7 +36,7 @@ beforeEach(() => {
   globalThis.URL.createObjectURL = vi.fn(() => "blob:vorschau");
   globalThis.URL.revokeObjectURL = vi.fn();
   apiMock.get.mockImplementation((path, options) => {
-    if (path.endsWith("vorschau.png") || path.endsWith(".pdf")) return Promise.resolve({ data: new Blob(["x"]) });
+    if (path.endsWith("/pdf")) return Promise.resolve({ data: new Blob(["x"]) });
     return Promise.resolve({ data: { ...view(), year: options?.params?.jahr || 2026 } });
   });
 });
@@ -52,12 +53,11 @@ test("Kacheln, Kurven und Tabelle zeigen dieselben Zahlen", async () => {
   expect(screen.getByTestId("vorstand-row-2026")).toHaveTextContent("1.250,25 €");
   expect(screen.getByTestId("vorstand-unknown-exit")).toHaveTextContent("1 ehemaliges Mitglied hat kein bekanntes Austrittsdatum");
   expect(screen.getByTestId("vorstand-unknown-since")).toHaveTextContent("2 aktive Mitglieder haben kein bekanntes Eintrittsdatum");
-  expect(await screen.findByTestId("vorstand-preview")).toHaveAttribute("src", "blob:vorschau");
+  expect(screen.getByTestId("vorstand-report-edit")).toHaveAttribute("href", "/admin/vereinsjahr");
 });
 
 test("ohne Dolibarr steht der Grund da, keine Null-Beträge", async () => {
-  apiMock.get.mockImplementation((path) => {
-    if (path.endsWith("vorschau.png")) return Promise.resolve({ data: new Blob(["x"]) });
+  apiMock.get.mockImplementation(() => {
     return Promise.resolve({ data: view({ finance: { status: "off", text: "Dolibarr ist nicht verbunden - Einnahmen und Ausgaben fehlen.", years: [] },
       tiles: { ...view().tiles, income: null, expenses: null, balance: null } }) });
   });
@@ -67,13 +67,14 @@ test("ohne Dolibarr steht der Grund da, keine Null-Beträge", async () => {
   expect(screen.queryByTestId("vorstand-curve-income")).toBeNull();
 });
 
-test("Jahr wählen lädt neu, PDF lädt den Jahresbericht des Jahres", async () => {
+test("Jahr wählen lädt neu, PDF lädt den einen Jahresbericht des Jahres", async () => {
   const user = userEvent.setup();
   renderPage();
   await user.selectOptions(await screen.findByTestId("vorstand-year"), "2025");
   await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/vorstand", { params: { jahr: 2025 } }));
   await user.click(await screen.findByTestId("vorstand-pdf"));
-  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/vorstand/jahresbericht.pdf", { params: { jahr: 2025 }, responseType: "blob" }));
+  await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/admin/vereinsjahr/pdf", { params: { jahr: 2025 }, responseType: "blob" }));
+  expect(apiMock.get.mock.calls.some(([path]) => path.endsWith("vorschau.png"))).toBe(false);
 });
 
 test("ein Fehler beim Laden wird genannt", async () => {

@@ -1,8 +1,8 @@
-"""Vorstands-Dashboard und Jahresbericht (#1694): die Entwicklung des Vereins über fünf Jahre, auf Knopfdruck als PDF.
+"""Vorstands-Dashboard (#1694): die Entwicklung des Vereins über fünf Jahre, nur für den Bereich Vereinsverwaltung.
 
-Nicht zu verwechseln mit dem „Vereinsjahr in Zahlen“ (``services/club_year.py``, #1959) - das ist der Rückblick für Beamer und
-öffentliche Seite. Der Jahresbericht ist das Arbeitsblatt des Vorstands für Hauptversammlung, Gemeinde und Förderanträge: mit
-Verlauf über die Jahre, Helferstunden und Einnahmen und Ausgaben aus Dolibarr. Er bleibt intern - keine öffentliche Seite.
+Einen eigenen Jahresbericht gibt es nicht (Entscheidung des Obmanns, 07.12.2026): Der Jahresbericht ist das PDF des
+Vereinsjahrs (``services/club_year.py``, #1959). Wer Vereinsverwaltung hat, bekommt darin zusätzlich Einnahmen und Ausgaben
+(``finance_section``); Beamer und öffentliche Seite zeigen sie nie.
 
 - **Nur Summen, keine Personen.** Keine Namen, keine Kennungen, keine Einzelbuchungen - auch nicht in der Antwort an den Browser.
 - **Mitglieder:** wer im Jahr eingetreten ist (``member_since``), wer ausgetreten ist (Ende der Mitgliedschaft aus Dolibarr,
@@ -19,7 +19,7 @@ Verlauf über die Jahre, Helferstunden und Einnahmen und Ausgaben aus Dolibarr. 
   auf zwei Konten, nicht bei jeder Buchung. Ist Dolibarr nicht verbunden oder antwortet nicht, steht der Grund da - die
   übrigen Zahlen bleiben.
 - Gespeichert wird nichts in der Datenbank. Das Ergebnis bleibt fünf Minuten im Speicher des Servers, damit Dashboard,
-  Vorschau und PDF Dolibarr nicht je einzeln abfragen.
+  Vorschau und PDF des Vereinsjahrs Dolibarr nicht je einzeln abfragen.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 from services import club_stats
-from services.club_year import FIRST_YEAR, de_int
+from services.club_year import FIRST_YEAR
 from services.date_text import format_official_date, vienna_day
 from services.sponsor_report import now_moment, started, today
 
@@ -55,8 +55,7 @@ FINANCE_TEXTS = {
     "empty": "In Dolibarr gibt es noch kein Bankkonto.",
 }
 
-INFO_TEXT = ("Alle Werte sind Summen, ohne Namen von Personen. Einnahmen und Ausgaben sind die Bewegungen der Bankkonten in "
-             "Dolibarr; Umbuchungen zwischen eigenen Konten zählen nicht.")
+FINANCE_TITLE = "Einnahmen und Ausgaben"
 
 
 def trend_years(year: int) -> list[int]:
@@ -349,10 +348,6 @@ def euro(cents: int, *, sign: bool = False) -> str:
     return f"+{text}" if sign and cents > 0 else text
 
 
-def hours_text(hours: float) -> str:
-    return de_int(hours) if float(hours).is_integer() else f"{hours:.1f}".replace(".", ",")
-
-
 TREND_FIELDS = ("year", "total", "new", "left", "active_members", "events", "visits", "tournaments", "participations", "hours",
                 "shifts", "helpers")
 
@@ -380,80 +375,22 @@ def dashboard(data: dict, *, now: date | None = None) -> dict:
         "trend": [{key: row[key] for key in TREND_FIELDS} for row in data["trend"]],
         "finance": {key: finance.get(key) for key in ("status", "text", "years", "transfers")},
         "unknown_exit": data["unknown_exit"], "unknown_since": data["unknown_since"],
-        "filename": f"jahresbericht-{data['year']}.pdf",
     }
 
 
-def _count(value: int, one: str, many: str) -> str:
-    return f"{de_int(value)} {one if value == 1 else many}"
-
-
-def _tile(label: str, value, text: str | None = None, note: str = "") -> dict:
-    return {"label": label, "value": value, "text": text or de_int(value), "note": note}
-
-
-def document(data: dict, *, now: date | None = None) -> dict:
-    """Der Jahresbericht für ``pdf_service.pdf_club_year`` - derselbe Aufbau wie das Vereinsjahr, mit Verlauf und Finanzen."""
-    now = now or today()
-    year = int(data["year"])
-    current = data["trend"][-1]
-    stand = format_official_date(now.isoformat())
-    running = data["end"] < f"{year}-12-31"
-    earlier = list(reversed(data["trend"]))
-    sections = [
-        {"key": "members", "title": "Mitglieder", "tiles": [
-            _tile("Mitglieder", current["total"], note=f"Stand {stand}" if running else f"am 31.12.{year}"),
-            _tile("Neue Mitglieder", current["new"]), _tile("Austritte", current["left"]),
-            _tile("Aktiv dabei", current["active_members"], note="Event, Turnier oder Dienst")],
-         "rows_title": "Mitgliederentwicklung",
-         "rows": [{"label": str(row["year"]), "note": f"+{row['new']} / −{row['left']}", "text": f"{de_int(row['total'])} Mitglieder"}
-                  for row in earlier]},
-        {"key": "activity", "title": "Events und Turniere", "tiles": [
-            _tile("Events", current["events"]), _tile("Event-Besuche", current["visits"], note="Check-ins mit Begleitung"),
-            _tile("Turniere", current["tournaments"]), _tile("Turnier-Teilnahmen", current["participations"])],
-         "rows_title": "Verlauf",
-         "rows": [{"label": str(row["year"]), "note": "", "text": " · ".join((
-                       _count(row["events"], "Event", "Events"), _count(row["tournaments"], "Turnier", "Turniere"),
-                       _count(row["visits"], "Besuch", "Besuche"), _count(row["participations"], "Teilnahme", "Teilnahmen")))}
-                  for row in earlier]},
-        {"key": "helpers", "title": "Ehrenamt", "lead": "Danke an alle, die mit angepackt haben.", "tiles": [
-            _tile("Helferstunden", current["hours"], hours_text(current["hours"])),
-            _tile("Dienst" if current["shifts"] == 1 else "Dienste", current["shifts"]),
-            _tile("Helferinnen und Helfer", current["helpers"])],
-         "rows_title": "Helferstunden je Jahr",
-         "rows": [{"label": str(row["year"]), "note": _count(row["shifts"], "Dienst", "Dienste"),
-                   "text": f"{hours_text(row['hours'])} {'Stunde' if row['hours'] == 1 else 'Stunden'}"}
-                  for row in earlier]},
-    ]
-    finance = data["finance"]
-    if finance.get("years"):
-        money = finance["years"][-1]
-        sections.append({"key": "finance", "title": "Einnahmen und Ausgaben", "tiles": [
-            _tile("Einnahmen", money["income"], euro(money["income"])),
-            _tile("Ausgaben", money["expenses"], euro(money["expenses"])),
-            _tile("Ergebnis", money["balance"], euro(money["balance"], sign=True))],
-            "lead": finance.get("text") or "",
-            "rows_title": "Je Jahr: Einnahmen · Ausgaben",
-            "rows": [{"label": str(row["year"]), "note": "", "text": f"{euro(row['income'])} · {euro(row['expenses'])}"}
-                     for row in reversed(finance["years"])]})
-    else:
-        sections.append({"key": "finance", "title": "Einnahmen und Ausgaben", "lead": finance.get("text") or "",
-                         "tiles": [], "rows": []})
-    unknown = data["unknown_exit"]
-    note = (f" {_count(unknown, 'ehemaliges Mitglied', 'ehemalige Mitglieder')} ohne bekanntes Austrittsdatum "
-            f"{'fehlt' if unknown == 1 else 'fehlen'} im Verlauf.") if unknown else ""
-    no_since = data.get("unknown_since") or 0
-    if no_since:
-        note += (f" {_count(no_since, 'aktives Mitglied', 'aktive Mitglieder')} ohne bekanntes Eintrittsdatum "
-                 f"{'zählt' if no_since == 1 else 'zählen'} nur beim Stand heute, nicht im Verlauf.")
+def finance_section(finance: dict) -> dict | None:
+    """Einnahmen und Ausgaben als Abschnitt für das Vereinsjahr-PDF (#1959) - nur, wenn Dolibarr Zahlen geliefert hat. Die
+    Route hängt ihn nur für den Bereich Vereinsverwaltung an; Beamer und öffentliche Seite sehen ihn nie."""
+    if finance.get("status") != "ok" or not finance.get("years"):
+        return None
+    money = finance["years"][-1]
     return {
-        "year": year,
-        "title": f"Jahresbericht {year}",
-        "kicker": "Jahresbericht · Hauptversammlung, Gemeinde, Förderanträge",
-        "meta": (f"01.01.–{format_official_date(data['end'])} · " if running else f"Jahr {year} · ") + "nur Summen, keine Personen",
-        "stand": stand,
-        "intro": "",
-        "sections": sections,
-        "info": INFO_TEXT + note,
-        "filename": f"jahresbericht-{year}.pdf",
+        "key": "finance", "title": FINANCE_TITLE,
+        "lead": finance.get("text") or "Aus den Bankkonten des Vereins, ohne Umbuchungen zwischen eigenen Konten.",
+        "tiles": [{"label": "Einnahmen", "value": money["income"], "text": euro(money["income"]), "note": ""},
+                  {"label": "Ausgaben", "value": money["expenses"], "text": euro(money["expenses"]), "note": ""},
+                  {"label": "Ergebnis", "value": money["balance"], "text": euro(money["balance"], sign=True), "note": ""}],
+        "rows_title": "Je Jahr: Einnahmen · Ausgaben",
+        "rows": [{"label": str(row["year"]), "note": "", "text": f"{euro(row['income'])} · {euro(row['expenses'])}"}
+                 for row in reversed(finance["years"])],
     }

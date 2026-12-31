@@ -767,7 +767,8 @@ Vereinsmodul – dessen Änderungswünsche kennen nur Anschrift, Telefon und E-M
 
 ## Einnahmen und Ausgaben im Vorstands-Dashboard (#1694)
 
-Das **Vorstands-Dashboard** (Admin → Übersicht) und sein **Jahresbericht** zeigen Einnahmen und Ausgaben je Jahr. Die
+Das **Vorstands-Dashboard** (Admin → Übersicht) und der **Jahresbericht** (das PDF des Vereinsjahrs, nur mit
+Vereinsverwaltung) zeigen Einnahmen und Ausgaben je Jahr. Die
 Website liest dafür über Dolibarrs eigene REST-API die **Bewegungen aller Bankkonten**
 (`GET /bankaccounts/{id}/lines`, eingeschränkt auf die fünf Jahre des Verlaufs) – nur lesen, nur Summen, keine
 Einzelbuchung verlässt den Server.
@@ -785,9 +786,9 @@ Einzelbuchung verlässt den Server.
   das Paar als Umbuchung. Kennt ein älteres Dolibarr den Endpunkt nicht (404) oder fehlt das Recht, fragt die Website
   nicht weiter nach, und alle Paare gelten als Umbuchung – lieber eine Bewegung zu wenig als dieselbe doppelt.
 - **Abrufe:** Dashboard, Vorschau und PDF desselben Jahres rechnen einmal; das Ergebnis bleibt fünf Minuten im Speicher
-  des Servers. Nur neues Rechnen zählt zur Grenze von 60 Abrufen je Stunde.
-- **Fehlt etwas**, steht der Grund im Dashboard und im PDF: Dolibarr nicht verbunden, Recht fehlt, kein Bankkonto oder
-  Dolibarr antwortet nicht. Die übrigen Zahlen bleiben.
+  des Servers. Im Dashboard zählt nur neues Rechnen zur Grenze von 60 Abrufen je Stunde.
+- **Fehlt etwas**, steht der Grund im Dashboard: Dolibarr nicht verbunden, Recht fehlt, kein Bankkonto oder Dolibarr
+  antwortet nicht. Die übrigen Zahlen bleiben; im PDF fehlt dann der Abschnitt Einnahmen und Ausgaben.
 
 ## Was das Modul heute kann – und worauf gewartet wird
 
