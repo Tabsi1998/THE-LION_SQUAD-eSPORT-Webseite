@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Mobile: Event → Getränke-Strichliste: Hast du an der Kasse mehr bezahlt, als offen war, steht dein Guthaben bei deiner Summe. Die nächsten Getränke zehren es auf. Wie im Web. (#3314)
+
 ## 1.9.1 - 2026-12-31
 
 - Mobile: Seitenwechsel fühlen sich ruhiger an: Unterseiten gleiten von rechts herein, Zurück läuft rückwärts, die Tabs gleiten kurz statt zu springen. Mit „Bewegung reduzieren“ blendet eine Unterseite nur kurz über, Tabs wechseln sofort. (#1678)
