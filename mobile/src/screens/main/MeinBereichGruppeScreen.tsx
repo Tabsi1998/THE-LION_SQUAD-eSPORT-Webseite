@@ -46,6 +46,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   rechnungen: "receipt-outline",
   unterlagen: "document-text-outline",
   gewinne: "gift-outline",
+  anfragen: "chatbubbles-outline",
   versammlungen: "people-outline",
   helfen: "hand-left-outline",
   dokumente: "folder-open-outline",

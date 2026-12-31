@@ -1,10 +1,10 @@
 """Mitgliedskarte (#346): die Karte fürs eigene Konto, die Prüfseite für Partner."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from auth import get_current_user
-from services import google_wallet
+from services import apple_wallet, google_wallet
 from services.member_card import card_for, verify_token, wallet_model
 from services.rate_limit import enforce_rate_limit
 
@@ -19,6 +19,7 @@ async def my_member_card(request: Request, user: dict = Depends(get_current_user
     if card.get("status") == "valid":
         card["wallet"] = wallet_model(card)
         card["google_wallet"] = google_wallet.enabled()   # Knopf „Zu Google Wallet hinzufügen“ (#2692)
+        card["apple_wallet"] = apple_wallet.enabled()   # Knopf „Zu Apple Wallet hinzufügen“ (#3243)
         # Erfolg „Mitgliedskarte“: die eigene, gültige Karte geöffnet - in der App oder auf der Website. Einmal reicht.
         from services.achievement_triggers import note_member_card
         await note_member_card(user["id"])
@@ -39,6 +40,24 @@ async def add_to_google_wallet(request: Request, user: dict = Depends(get_curren
     from services.achievement_triggers import note_member_card
     await note_member_card(user["id"])
     return {"save_url": result["save_url"]}
+
+
+@router.get("/account/member-card/apple-wallet")
+async def add_to_apple_wallet(request: Request, user: dict = Depends(get_current_user)):
+    """Den Pass als signierte ``.pkpass``-Datei (#3243) - nur für eine gültige Karte. Ein Link statt eines Aufrufs per
+    Skript: Safari öffnet die Datei direkt in Wallet. Nichts wird gespeichert; nach Austritt oder Sperre kommt keiner mehr."""
+    await enforce_rate_limit(request, "member-card:apple-wallet", limit=10, window_seconds=600, subject=user["id"])
+    result = await apple_wallet.pkpass_for(user)
+    if result["status"] == "off":
+        raise HTTPException(status_code=404, detail="Apple Wallet ist nicht eingerichtet.")
+    if result["status"] != "ok":
+        raise HTTPException(status_code=409, detail="Die Karte gibt es nur für eine gültige Mitgliedschaft.")
+    from services.achievement_triggers import note_member_card
+    await note_member_card(user["id"])
+    return Response(content=result["data"], media_type=apple_wallet.MEDIA_TYPE, headers={
+        "Content-Disposition": 'attachment; filename="mitgliedskarte.pkpass"',
+        "Cache-Control": "no-store",
+    })
 
 
 @router.get("/card/verify/{token}")

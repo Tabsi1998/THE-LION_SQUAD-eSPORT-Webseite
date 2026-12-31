@@ -29,6 +29,7 @@ export default function TournamentBracketPage() {
   const [data, setData] = useState(null);
   // Eigene Anmeldung (#399): „Dein nächstes Spiel“ und der Ring um die eigenen Knoten.
   const [mineId, setMineId] = useState(null);
+  const [groupTables, setGroupTables] = useState(null);
   // Nach einer Neuverbindung (#1561): der nächste Stand holt Verpasstes nach - ohne Bewegung, sofort am Ende.
   const [quietUpdate, setQuietUpdate] = useState(false);
   const catchUp = useRef(false);
@@ -45,6 +46,11 @@ export default function TournamentBracketPage() {
     const accessConfig = { params: accessToken ? { access: accessToken } : undefined };
     const { data: t } = await api.get(`/tournaments/${slug}`, accessConfig);
     const { data: br } = await api.get(`/tournaments/${t.id}/bracket`, accessConfig);
+    // Gruppenphase vor dem Baum (#1778): die Tabellen je Gruppe stehen mit auf der Seite - der Einzug startet dort.
+    // Mit demselben Stand gesetzt, damit die Zeile schon da ist, wenn der Name losfährt.
+    const hasGroups = t?.format === "groups" && (br?.matches_v2 || []).length > 0;
+    const { data: table } = hasGroups ? await api.get(`/tournaments/${t.id}/standings`, accessConfig).catch(() => ({ data: null })) : { data: null };
+    setGroupTables(table);
     setMineId(t?.my_registration?.id || null);
     setQuietUpdate(catchUp.current);
     catchUp.current = false;
@@ -69,7 +75,7 @@ export default function TournamentBracketPage() {
   if (!data) {
     return (
       <PublicLayout>
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 min-h-[100svh]">
+        <div className="max-w-[1600px] min-[1920px]:max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 min-h-[100svh]">
           <SkeletonDetailHeader label="Lade Turnierbaum" />
           <SkeletonCards count={4} columns={4} image={false} label="Lade Turnierbaum" />
         </div>
@@ -82,7 +88,7 @@ export default function TournamentBracketPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="tls-bracket-wide max-w-[1600px] min-[1920px]:max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
             {/* Eine Brotkrumen-Kette (#2124): kein zusätzliches „← Zurück“ - die Reiter darunter führen weiter. */}
@@ -115,7 +121,7 @@ export default function TournamentBracketPage() {
             <div className="text-muted-text font-display tracking-widest">TURNIERBAUM WURDE NOCH NICHT GENERIERT</div>
           </div>
         ) : (
-          <BracketTree data={data} changedMatchIds={changedMatches} mineId={mineId} quietUpdate={quietUpdate}
+          <BracketTree data={data} changedMatchIds={changedMatches} mineId={mineId} quietUpdate={quietUpdate} groupTables={groupTables}
             // Playoffs und Relegation einer Liga (#2404, Nr. 248): Die Staffel hat ihren Namen schon - kein Abschnittstitel darüber.
             quietSections={Boolean(t.league_context?.kind)} />
         )}

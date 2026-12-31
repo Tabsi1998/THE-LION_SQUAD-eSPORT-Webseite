@@ -14,7 +14,7 @@ import { materialColor, materialName } from "../badgeArt";
 import { PinnedMedalCard } from "../PinnedMedalCard";
 import { formatPercent } from "../showcase/model";
 import { type AchievementLevel, type CategoryRow, type HiddenSummary, MATERIAL_OPTIONS, MAX_PINS, type NextUpItem, type PinnedAward, type Seal, movePin, prestigeUndoUntil } from "./model";
-import { viennaDateTime } from "../../lib/vienna";
+import { formatWhen } from "../../lib/format";
 
 // Die Bausteine des Erfolge-Reiters im App-Profil (E13, #623) - wie im Web (#619): Kopf mit Level, Titel, Sternen und
 // XP-Leiste samt Prestige, Zahlen, „Als Nächstes“, Angeheftete, Vitrinen je Kategorie, Material-Filter und die
@@ -182,13 +182,13 @@ export function PrestigePanel({ level, onLevelChange }: { level: AchievementLeve
     const ok = await confirm("Prestige zurücknehmen?", "Der letzte Stern geht wieder weg, Level und XP kommen zurück – samt allem, was du seitdem gesammelt hast.", "Zurücknehmen");
     if (ok) await run("/users/me/prestige/undo", ["Prestige zurückgenommen", "Level und XP sind wieder da."]);
   };
-  const untilText = viennaDateTime(undoUntil, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const untilText = formatWhen(undoUntil);
   return (
     <View style={styles.prestige} testID="achievement-prestige-panel">
       <Ionicons name="star" size={16} color={colors.gold} />
       <Text style={styles.prestigeText}>
         {undoUntil
-          ? `${stars}. Prestige-Stern – bis ${untilText} Uhr kannst du ihn zurücknehmen.`
+          ? `${stars}. Prestige-Stern – bis ${untilText} kannst du ihn zurücknehmen.`
           : "Level 60 erreicht. Mit Prestige startest du bei Level 1 neu und bekommst einen Stern – alle Erfolge bleiben."}
       </Text>
       {undoUntil ? (

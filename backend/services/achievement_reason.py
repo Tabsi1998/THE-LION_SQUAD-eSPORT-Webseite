@@ -145,6 +145,7 @@ SENTENCES: dict[str, str] = {
     "konami_found": "Für den Konami-Code auf der Website",
     "lost_404": "Für den Löwen auf einer Seite, die es nicht gibt",
     "loewen_sprung_days": "Für 500 Punkte im Löwen-Sprung auf einer Seite, die es nicht gibt",
+    "audience_votes_won": "Für den Sieg in einer Live-Abstimmung des Publikums am Event-Abend",
     "explorer_done": "Für einen Besuch in allen Bereichen der Website",
     "profile_completed_fast": "Für ein vollständiges Profil binnen zehn Minuten nach der Registrierung",
 }

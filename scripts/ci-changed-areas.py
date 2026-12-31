@@ -62,6 +62,8 @@ MARKDOWN_READERS = {
     "frontend/PERFORMANCE_BUDGETS.md": {"prueftor"},
     "docs/BETRIEB.md": {"backend"},
     "docs/SHOP.md": {"backend"},
+    # screenMatrix.test.ts (#1021) gleicht das Inventar der Screens mit der Registry der App ab.
+    "docs/entwicklung/app-screenmatrix.md": {"mobile"},
 }
 
 # Querverweise (#2668): Tests eines Bereichs lesen Dateien eines anderen, damit beide Seiten gleich bleiben. Ändert
@@ -101,6 +103,8 @@ BACKEND_READS = {
 WEB_UNIT_READS = {
     "mobile/src/theme.ts", "mobile/src/components/ImagePickField.tsx", "mobile/src/components/LionArt.tsx",
     "mobile/src/lib/teamColors.ts",
+    # gamePlaque.parity.test.js (#1317): die Plakette der App rechnet wie die im Web.
+    "mobile/src/lib/gamePlaque.ts",
     "backend/models.py", "backend/services/round_labels.py", "backend/services/levels.py",
     "backend/services/public_phase.py", "backend/services/team_colors.py",
     # gamePlaque.test.js (#1317): dieselben Ersatzfarben wie der Server.
@@ -120,6 +124,7 @@ APP_READS = {
     "frontend/src/styles/system.css",
     "backend/services/levels.py",  # loewenRang.test.ts
     "backend/services/push_notifications.py",  # notifications/channels.test.ts
+    "backend/services/game_plaque.py",  # lib/gamePlaque.test.ts (#1317): dieselben Ersatzfarben wie der Server
 }
 APP_READS_PREFIXES = ("frontend/e2e/fixtures/",)  # Turnierbäume (ffaGenerated.json, bracketLines.json …)
 

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { SwitchRow } from "@/pages/user/profile/SwitchRow";
 import { formatWhen } from "@/lib/datetime";
+import { SkeletonLines } from "@/components/tls/Skeleton";
 
 // Ehrungen aus der Mitgliederakte (#848): alle eigenen Ehrungen mit dem Hinweis, welche der Verein veröffentlichen
 // lässt; aufs öffentliche Profil kommen sie nur mit dem eigenen Schalter. Dieselbe Karte zeigt das öffentliche Profil.
@@ -122,7 +123,7 @@ export function HonoursPanel() {
     }
   };
 
-  if (!view) return <div className="tls-type-small text-white/45" data-testid="honours-loading">Lade Ehrungen …</div>;
+  if (!view) return <SkeletonLines lines={4} label="Lade Ehrungen" testId="honours-loading" />;
   const honours = view.honours || [];
   return (
     <div className="space-y-8">

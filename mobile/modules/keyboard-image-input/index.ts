@@ -6,7 +6,11 @@ import { Platform } from "react-native";
 
 export type KeyboardImage = { viewTag: number; uri: string; mimeType: string; fileName: string; fileSize: number };
 
-type Events = { onKeyboardImage: (image: KeyboardImage) => void };
+type Events = {
+  onKeyboardImage: (image: KeyboardImage) => void;
+  // Ein Bild kam, ließ sich aber nicht übernehmen (Typ, über 25 MB, Lesefehler).
+  onKeyboardImageRejected: (event: { viewTag: number }) => void;
+};
 declare class Native extends NativeModule<Events> {
   attach(viewTag: number): Promise<void>;
   detach(viewTag: number): Promise<void>;
@@ -17,14 +21,23 @@ const native: Native | null = Platform.OS === "android" ? requireOptionalNativeM
 export const keyboardImagesSupported = native !== null;
 
 /** Nimmt für das TextInput mit diesem React-Tag Bilder der Tastatur an; die Rückgabe löst wieder. */
-export function acceptKeyboardImages(viewTag: number | null | undefined, onImage: (image: KeyboardImage) => void): () => void {
+export function acceptKeyboardImages(
+  viewTag: number | null | undefined,
+  onImage: (image: KeyboardImage) => void,
+  onRejected: () => void = () => {},
+): () => void {
   if (!native || !viewTag) return () => {};
-  const subscription: EventSubscription = native.addListener("onKeyboardImage", (image) => {
-    if (image.viewTag === viewTag) onImage(image);
-  });
+  const subscriptions: EventSubscription[] = [
+    native.addListener("onKeyboardImage", (image) => {
+      if (image.viewTag === viewTag) onImage(image);
+    }),
+    native.addListener("onKeyboardImageRejected", (event) => {
+      if (event.viewTag === viewTag) onRejected();
+    }),
+  ];
   native.attach(viewTag).catch(() => {});
   return () => {
-    subscription.remove();
+    for (const subscription of subscriptions) subscription.remove();
     native.detach(viewTag).catch(() => {});
   };
 }

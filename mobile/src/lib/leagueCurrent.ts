@@ -1,4 +1,4 @@
-import { viennaDateTime } from "./vienna";
+import { formatWhen } from "./format";
 
 // Aktuelle Ligen in der App (#2590, Web: frontend/src/lib/leagueBadge.js und components/tls/league/LeagueCurrent.jsx, #1630): je
 // Co-Team in einer laufenden Staffel Liga N, Platz von N, Zone und nächstes Spiel. Der Server sortiert (beste Liga N oben) und
@@ -51,11 +51,11 @@ export function currentPlace(row?: Pick<LeagueCurrentRow, "rank" | "of" | "statu
   return row?.of ? `Noch ohne Ergebnis · ${row.of} Teams` : "Noch ohne Ergebnis";
 }
 
-/** „gegen Probe B · Mi., 25.11., 20:00“ in Wiener Zeit - ohne Termin der Spieltag. */
+/** „gegen Probe B · Mi 25. November · 20:00“ in Wiener Zeit (#1307) - ohne Termin der Spieltag. */
 export function nextMatchText(match?: LeagueNextMatch | null): string {
   if (!match) return "";
   const when = match.scheduled_at
-    ? viennaDateTime(match.scheduled_at, { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    ? formatWhen(match.scheduled_at)
     : match.matchday ? `Spieltag ${match.matchday}` : "";
   return [match.opponent ? `gegen ${match.opponent}` : "", when].filter(Boolean).join(" · ");
 }

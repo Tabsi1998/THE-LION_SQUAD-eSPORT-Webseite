@@ -92,7 +92,7 @@ export const AchievementGroupCard = React.memo(function AchievementGroupCard({ g
 function TierRow({ tier, group, accent, pins, share, rarityPercent }: { tier: AchievementTier; group: AchievementGroup; accent: string; pins: TierPins | null; share: TierShare | null; rarityPercent?: number }) {
   const color = materialColor(tier);
   const trackable = !tier.earned && Number(tier.target || 0) > 0 && tier.condition_status !== "planned";
-  const status = tier.earned ? `Freigeschaltet${tier.earned_at ? ` am ${formatDate(tier.earned_at)}` : ""}` : tier.condition_status === "planned" ? "Geplant" : "Gesperrt";
+  const status = tier.earned ? `Freigeschaltet${tier.earned_at ? ` am ${formatDate(tier.earned_at, { relative: false })}` : ""}` : tier.condition_status === "planned" ? "Geplant" : "Gesperrt";
   const percent = Math.max(0, Math.min(100, Math.round(Number(tier.percent || 0))));
   const pinned = Boolean(pins && pins.codes.includes(tier.code));
   const pinFull = Boolean(pins && !pinned && pins.codes.length >= pins.max);

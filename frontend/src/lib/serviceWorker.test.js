@@ -190,6 +190,18 @@ describe("Browser-Benachrichtigungen im Service Worker (#1163)", () => {
     expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup#checkin");
   });
 
+  // „Jetzt einchecken“ (#1165): der Knopf öffnet die Turnierseite mit dem Wunsch, die Seite checkt dort ein - nicht im
+  // Hintergrund vom Sperrbildschirm aus (Entscheidung vom 07.12.2026). Ein Tipp auf die Meldung öffnet nur das Turnier.
+  test("„Jetzt einchecken“ öffnet die Turnierseite mit ?checkin=1, ein Tipp auf die Meldung nur das Turnier", async () => {
+    const runtime = pushWorker();
+    const shown = await runtime.push({ title: "Check-in ist offen", url: "/tournaments/cup",
+      actions: [{ action: "checkin", title: "Jetzt einchecken", url: "/tournaments/cup?checkin=1" }] });
+    await runtime.click(shown.options, "checkin");
+    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup?checkin=1");
+    await runtime.click(shown.options);
+    expect(runtime.clients.openWindow).toHaveBeenLastCalledWith("https://club.example/tournaments/cup");
+  });
+
   test("öffnet nie eine fremde Adresse", async () => {
     const runtime = pushWorker();
     await runtime.click({ data: { url: "https://evil.example/", actions: {} } });

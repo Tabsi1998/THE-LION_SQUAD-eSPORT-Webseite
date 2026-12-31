@@ -204,6 +204,17 @@ test("Absenden des Passworts bricht den Vorschlag ab; scheitert das Passwort, sc
   await waitFor(() => expect(passkeys.startPasskeyAutofill).toHaveBeenCalledTimes(2));
 });
 
+test("eine abgelehnte Anmeldung schüttelt das Passwortfeld, jede weitere wieder (#1680)", async () => {
+  authState.login.mockResolvedValue({ ok: false, error: "Falsches Passwort" });
+  const user = userEvent.setup();
+  renderPage();
+  expect(screen.getByTestId("login-password-shake")).not.toHaveAttribute("data-shake");
+  await fillAndSubmit(user);
+  await waitFor(() => expect(screen.getByTestId("login-password-shake")).toHaveAttribute("data-shake", "on"));
+  await user.click(screen.getByTestId("login-submit"));
+  await waitFor(() => expect(screen.getByTestId("login-password-shake")).toHaveAttribute("data-shake", "again"));
+});
+
 test("prüft der Server gerade einen Passkey, startet das Passwort keine zweite Anmeldung", async () => {
   autofillStarted();
   const user = userEvent.setup();

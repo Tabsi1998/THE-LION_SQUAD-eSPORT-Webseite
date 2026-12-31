@@ -130,11 +130,11 @@ test("Einstellungen am PC: /einstellungen öffnet gleich Profil; ohne Mitgliedsc
   }
 });
 
-test("Rechnungen & Unterlagen: vier Reiter, der Reiter steht in der Adresse", async () => {
+test("Rechnungen & Unterlagen: fünf Reiter, der Reiter steht in der Adresse", async () => {
   const user = userEvent.setup();
   renderAt("/einstellungen/rechnungen");
   const reiter = await screen.findByTestId("mein-bereich-reiter");
-  expect(within(reiter).getAllByRole("button").map((button) => button.textContent.trim())).toEqual(["Rechnungen", "Unterlagen", "Gewinne", "Strafen"]);
+  expect(within(reiter).getAllByRole("button").map((button) => button.textContent.trim())).toEqual(["Rechnungen", "Unterlagen", "Gewinne", "Strafen", "Anfragen"]);
   expect(screen.getByTestId("mein-bereich-tab-rechnungen")).toHaveAttribute("aria-current", "page");
   await user.click(screen.getByTestId("mein-bereich-tab-strafen"));
   await waitFor(() => expect(screen.getAllByTestId("wo").at(-1)).toHaveAttribute("data-search", "?tab=strafen"));

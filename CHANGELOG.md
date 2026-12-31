@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.172.0 (31.12.2026)
+
+### Neu
+
+* Einzug aus der Gruppenphase mit Tabelle und Bewegung im Baum (#3289)
+* flüssige Seitenübergänge mit geteilten Elementen im Web, ruhiges Gleiten in der App (#3283)
+* Strichliste – Kasse nimmt jeden Betrag an, auch zwischendurch (#3314)
+* Strichliste – mehr bezahlt wird Guthaben, der Rest lässt sich auszahlen (#3314)
+* Strichliste – Personen ohne Anmeldung direkt hinzufügen (#3314)
+
+## 1.171.0 (31.12.2026)
+
+### Neu
+
+* Mitgliedskarte in Apple Wallet, Stufe 1 (statischer Pass) (#3245)
+* Vereinsjahr-PDF im gemeinsamen Stil und reparierte App-Werkzeuge (#3254)
+
+## 1.170.0 (30.12.2026)
+
+### Neu
+
+* Discord verknüpfen bewerben mit angepinntem Hinweis, Bestätigung und „zuletzt verknüpft“ (#3263)
+* eigene Anfragen und Tickets in den Einstellungen (Web und App) (#3292)
+* ein Datumsformat in der App („Sa 23. Mai · 18:00“) (#3273)
+* Erinnerung am Tag vor dem Event mit Packliste je Spiel und Anfahrt (#3282)
+* Jetzt einchecken aus der Check-in-Meldung, vor Ort ohne Knopf (#3272)
+* Kasse und Bestellung an der linken Kante (letzter Teil von [#1309](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/1309)) (#3274)
+* Live-Abstimmung am Event-Abend mit TV-Balken und Abzeichen (#3280)
+* Live-Warteschlange und Fast-Lap-Schnelleingabe in der App (#3275)
+* Löwen-Ring in Kopf, Seitenleiste der Einstellungen und Chatliste (#3295)
+* Mikro-Feedback-Bausteine für Web und App (#3285)
+* öffentlicher Link mit Ablaufdatum für das Mediadaten-Blatt (#3260)
+* Platzhalter beim Laden ohne Springen (#3284)
+* Prestige am Namen in Chat, Listen und Start zeigen (#3294)
+* Screenmatrix der App und Tastatur beim Anmelden unter Android (#3271)
+* Selbst-Check-in an der Station per QR-Code (Option je Turnier) (#3279)
+* Sendung mit Tracking-Link und Versandtag in der eigenen Bestellung zeigen (#3256)
+* Spiel-Ränge mit Emblem im öffentlichen Profil, abschaltbar (#3261)
+* Sponsor-Klicks aus der App und über QR-Codes als eigene Quelle zählen (#3265)
+* Strukturierte Daten für Fast Lap und Bildmaße in der Teilen-Vorschau (#3287)
+* Turnierbaum und Galerie wachsen auf breiten Bildschirmen mit (#3264)
+* Übungsturnier mit Tour für Helfer (#3286)
+* Wochen-Aufgaben für den Löwen-Rang (#3278)
+
+### Fehlerbehebungen
+
+* assetlinks.json auf www ohne Weiterleitung ausliefern (#3270)
+* Wochentag im Auto-Update-Test von der Uhr des Skripts lesen (#3252)
+
+### Schneller
+
+* Middlewares als reine ASGI-Schichten statt BaseHTTPMiddleware (#3293)
+
+### Dokumentation
+
+* Bestandsaufnahme, Entscheidungen und Vorher/Nachher-Bilder zur Markenlinie der Website (#3262)
+
 ## 1.169.0 (18.12.2026)
 
 ### Neu
