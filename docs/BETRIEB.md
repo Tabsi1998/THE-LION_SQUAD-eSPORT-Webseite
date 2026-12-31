@@ -443,7 +443,8 @@ ihn ab, führt ihn mit seiner Verbindung aus und schreibt die Antwort zurück.
   „Bot offline“ und `[discord-relay] Keine Antwort vom Leader`. **Achtung:** Die Nachricht kann dann trotzdem
   rausgegangen sein – vor einem erneuten Versuch im Discord-Kanal nachsehen, sonst steht sie doppelt da.
 - Rangwechsel, Prestige oder Trennen in einem Prozess ohne Bot stoßen den Rollenabgleich ebenfalls beim Leader an.
-- Erledigte Aufträge löscht MongoDB nach zehn Minuten (TTL-Index), es ist nichts einzurichten.
+- Offene Aufträge, die älter als 30 Sekunden sind, führt der Leader nicht mehr aus (der fragende Prozess hat längst
+  aufgegeben). Erledigte und liegengebliebene löscht MongoDB nach zehn Minuten (TTL-Index), es ist nichts einzurichten.
 - Vormerkungen für Einbettungen und Brackets aus anderen Prozessen landen in `discord_refresh_marks`; der Minuten-Job
   im Leader holt sie vor jedem Lauf ab.
 - Mit einem Prozess (Standard) oder ohne Wahl (`DISABLE_SCHEDULER=true`) ändert sich nichts. `DISCORD_RELAY=0` schaltet

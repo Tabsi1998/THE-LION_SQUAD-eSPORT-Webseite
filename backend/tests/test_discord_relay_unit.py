@@ -124,6 +124,21 @@ def test_every_relayed_method_is_wrapped_and_known():
     assert not wrapped & synchronous
 
 
+def test_every_bot_method_that_needs_the_connection_is_relayed():
+    """Eine neue Bot-Methode mit Verbindung (wie ``unpin_message`` aus #2240) bliebe sonst im Prozess ohne Bot offline."""
+    import inspect
+
+    local = {"stop", "live_client"}  # Herunterfahren und Planer-Jobs, beide nur im eigenen Prozess
+    needs_connection = set()
+    for name, value in vars(discord_runtime.BotRunner).items():
+        if name.startswith("_") or not callable(value):
+            continue
+        source = inspect.getsource(getattr(value, "__wrapped__", value))
+        if "self._client" in source or "self.connected" in source:
+            needs_connection.add(name)
+    assert needs_connection - local <= set(discord_relay.RELAYED), sorted(needs_connection - local - set(discord_relay.RELAYED))
+
+
 def test_the_leader_rejects_unknown_calls_and_runs_ticket_functions(monkeypatch):
     from services import discord_ticket_rooms
 
@@ -257,3 +272,22 @@ def test_rank_refresh_without_bot_and_without_election_does_nothing(db, monkeypa
         return set(discord_rank_refresh._pending)
 
     assert asyncio.run(scenario()) == set()
+
+
+def test_the_leader_skips_a_stale_call_whose_asker_is_gone(db):
+    from datetime import datetime, timedelta, timezone
+
+    async def scenario():
+        old = datetime.now(timezone.utc) - timedelta(seconds=discord_relay.STALE_SECONDS + 5)
+        await db[discord_relay.COLLECTION].insert_one({
+            "_id": "old", "method": "send_dm", "args": ["9", {"title": "spät"}], "kwargs": {}, "status": "pending",
+            "created_at": old, "expires_at": old + timedelta(seconds=discord_relay.KEEP_SECONDS),
+        })
+        server = discord_relay.RelayServer(lambda: db, lambda: _LeaderBot())
+        claimed = await server.claim()
+        row = await db[discord_relay.COLLECTION].find_one({"_id": "old"})
+        return claimed, row["status"]
+
+    claimed, status = asyncio.run(scenario())
+    assert claimed is None, "ein liegengebliebener Auftrag wird nicht Minuten später noch ausgeführt"
+    assert status == "pending"

@@ -15,7 +15,8 @@ Antwort zurück. Der fragende Prozess wartet darauf.
   ein erneuter Versuch kann dann doppelt posten).
 - Ohne Wahl (ein Prozess, Tests, Werkzeuge) und im Leader selbst ändert sich nichts. ``DISCORD_RELAY=0`` schaltet die
   Weiterleitung ab (Notbremse).
-- Erledigte Aufträge räumt ein TTL-Index nach ``KEEP_SECONDS`` weg.
+- Offene Aufträge älter als ``STALE_SECONDS`` führt der Leader nicht mehr aus; erledigte und liegengebliebene räumt
+  ein TTL-Index nach ``KEEP_SECONDS`` weg.
 """
 from __future__ import annotations
 
@@ -35,6 +36,9 @@ SERVE_IDLE_SECONDS = 0.25
 DEFAULT_TIMEOUT = 25.0
 # So lange darf ein Auftrag unabgeholt liegen, bevor der Fragende annimmt, dass gerade kein Leader abholt.
 PICKUP_SECONDS = 3.0
+# Ältere offene Aufträge holt der Leader nicht mehr ab: Ihr Fragender hat längst aufgegeben oder ist nicht mehr da
+# (Neustart ohne Leader) - sonst käme etwa eine Direktnachricht Minuten zu spät.
+STALE_SECONDS = 30.0
 # Lange Läufe (alle Rollen abgleichen, Befehle auf allen Servern registrieren) bekommen mehr Zeit.
 LONG_TIMEOUTS = {"sync_roles": 120.0, "sync_commands": 90.0, "apply_settings": 30.0}
 
@@ -42,7 +46,7 @@ LONG_TIMEOUTS = {"sync_roles": 120.0, "sync_commands": 90.0, "apply_settings": 3
 # ``system_channel_id``, ``role_id``) nur über ``ask``.
 RELAYED = frozenset({
     "apply_settings", "sync_commands", "create_invite", "follow_channel", "followed_sources", "member_status",
-    "list_roles", "server_emojis", "list_channels", "send_embed", "edit_embed", "pin_message", "create_thread",
+    "list_roles", "server_emojis", "list_channels", "send_embed", "edit_embed", "pin_message", "unpin_message", "create_thread",
     "delete_message", "create_scheduled_event", "edit_scheduled_event", "cancel_scheduled_event", "send_dm",
     "sync_roles", "status", "connected_guild_ids", "system_channel_id", "role_id",
 })
@@ -210,8 +214,9 @@ class RelayServer:
                 logger.debug("[discord-relay] Abholer endete beim Stoppen mit einem Fehler", exc_info=True)
 
     async def claim(self):
+        fresh = datetime.now(timezone.utc) - timedelta(seconds=STALE_SECONDS)
         return await self._db_factory()[COLLECTION].find_one_and_update(
-            {"status": "pending"}, {"$set": {"status": "running"}}, sort=[("created_at", 1)])
+            {"status": "pending", "created_at": {"$gte": fresh}}, {"$set": {"status": "running"}}, sort=[("created_at", 1)])
 
     async def serve_one(self, row: dict) -> None:
         db = self._db_factory()
