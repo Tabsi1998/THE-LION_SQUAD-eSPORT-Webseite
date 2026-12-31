@@ -56,6 +56,8 @@ PUSH_CHANNELS = {
     "tournament_progress": "lion_tournaments",
     "tournament_bracket": "lion_tournaments",
     "tournament_pause": "lion_tournaments",
+    # Anmeldung offen für ein gewähltes Spiel (#3298).
+    "tournament_opening": "lion_tournaments",
     # Lauf unvollständig (#2044) an die Turnierleitung - bisher ohne Thema im Rückfall-Kanal „Verein“.
     "tournament_heat_rebuild": "lion_tournaments",
     "match_result": "lion_tournaments",

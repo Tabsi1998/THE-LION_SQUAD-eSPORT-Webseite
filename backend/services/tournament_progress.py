@@ -16,7 +16,8 @@ Ereignis höchstens einmal (``meta.dedupe_key``):
 - **Turnierbaum da** beim Start (``notify_bracket_ready``): einmal je Turnier, mit dem eigenen ersten Spiel als Ziel - nicht
   bei Liga-Staffeln (eigene Meldungen der Liga).
 - **Pause** beim Pausieren und wenn sich „Pause bis“ ändert (``notify_pause``): einmal je Pause und Uhrzeit.
-- Alle Startwege (Leitung, Zeitplan, erstes Spiel an einer Station) rufen ``status_changed``.
+- Alle Startwege (Leitung, Zeitplan, erstes Spiel an einer Station) rufen ``status_changed`` - dort hängt auch „Anmeldung offen“
+  für gewählte Spiele (#3298, services/tournament_openings.py).
 - Eine Korrektur erzeugt die passende neue Meldung (Schlüssel mit Ergebnis-Stand), die überholte wird als überholt markiert.
 """
 from __future__ import annotations
@@ -542,12 +543,16 @@ async def notify_pause(db, tournament: dict) -> int:
 
 
 async def status_changed(db, tournament_id: str, prev: str | None, status: str | None) -> None:
-    """Die eine Stelle für alle Statuswechsel (Leitung, Zeitplan, erstes Spiel an einer Station): Beim ersten Start „Der
-    Turnierbaum ist da“, beim Pausieren die Pause. Doppeltes hält der ``dedupe_key`` auf. Ein Fehler hält nichts auf."""
+    """Die eine Stelle für alle Statuswechsel (Leitung, Zeitplan, erstes Spiel an einer Station, Anlegen): Beim ersten Start
+    „Der Turnierbaum ist da“, beim Pausieren die Pause, beim Öffnen der Anmeldung „Anmeldung offen“ an alle, die das Spiel
+    gewählt haben (#3298, services/tournament_openings.py). Doppeltes hält der ``dedupe_key`` auf. Ein Fehler hält nichts auf."""
     try:
         fresh = await db.tournaments.find_one({"id": tournament_id}, {"_id": 0})
         if not fresh:
             return
+        if status == "registration_open" and prev != "registration_open":
+            from services.tournament_openings import notify_registration_open
+            await notify_registration_open(db, fresh)
         if status == "live" and prev not in ("paused", "live"):
             await notify_bracket_ready(db, fresh)
         if status == "paused":

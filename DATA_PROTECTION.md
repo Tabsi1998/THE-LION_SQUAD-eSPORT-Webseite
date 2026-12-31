@@ -24,6 +24,11 @@
   Kontolöschung setzt der nächtliche Abgleich den Pass bei Google auf inaktiv; der Verweis `google_wallet_passes` wird
   dann gelöscht. Google ist dafür Empfänger (Drittland möglich); die Datenschutzerklärung nennt es im Abschnitt
   „Mitgliedskarte in Google Wallet“ und unter den Empfängern, sobald Google Wallet eingerichtet ist (`privacy_facts.google_wallet`).
+- Neue Turniere (#3298, `backend/services/tournament_openings.py`): Die Spiele, die jemand unter „Benachrichtige mich bei
+  neuen Turnieren für …“ wählt, stehen am Konto (`users.followed_game_ids`, nur Kennungen aus dem Spielekatalog). Zweck ist
+  allein der Hinweis „Anmeldung offen“ für diese Spiele; sie sind nicht öffentlich und stehen nicht im Profil anderer. Die
+  Wahl ist die Zustimmung und lässt sich jederzeit leeren. Die Auskunft liefert sie mit dem Konto, die Kontolöschung leert
+  sie mit den übrigen Profilfeldern.
 - Freunde beim Event, Turnier und Fast Lap (#1188): Wo jemand angemeldet ist (Event, Turniere, Fast Laps mit gültiger
   Zeit), sehen nur bestätigte Freunde – nie Fremde oder Gäste, nicht bei Blockierung, nicht bei gesperrten oder gelöschten
   Konten. Bei Teams zählt nur die gespeicherte Aufstellung bzw. wer vor dem Turnier beigetreten ist. Die Person schaltet

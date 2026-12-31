@@ -578,6 +578,9 @@ async def create_tournament_doc(body: TournamentCreate, me: dict) -> dict:
                 # Gleich mit „Anmeldung offen“ angelegt: angekündigt wie ein Statuswechsel (#572).
                 from services.discord_threads import status_written
                 await status_written(db, doc["id"], None)
+                # Neue Turniere (#3298): „Anmeldung offen“ an alle, die das Spiel gewählt haben - wie beim Statuswechsel.
+                from services import tournament_progress
+                await tournament_progress.status_changed(db, doc["id"], None, doc.get("status"))
             doc.pop("_id", None)
             doc.pop("creation_key", None)
             apply_competition_version_read_defaults(doc)
