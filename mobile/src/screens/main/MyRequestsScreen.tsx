@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { EmptyState, ErrorState, PartialLoadNotice, SkeletonList, loadProblem, type LoadProblem } from "../../components/ListState";
 import { Screen } from "../../components/Screen";
-import { Body, Heading, Muted } from "../../components/Text";
+import { Body, Muted } from "../../components/Text";
 import { api } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import type { AppStackParamList } from "../../navigation/types";
@@ -88,7 +88,6 @@ export function MyRequestsScreen(_props: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.gold} />}
       >
         <View style={styles.header}>
-          <Heading>Meine Anfragen</Heading>
           <Muted>Deine Anfragen an das Team – aus dem Kontaktformular und mit /ticket im Discord. Antworten stehen hier, im Ticket im Discord oder kommen per Mail.</Muted>
         </View>
         {problem && items.length ? <PartialLoadNotice problem={problem} onRetry={retry} testID="my-requests-error" /> : null}
