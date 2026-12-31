@@ -49,6 +49,8 @@ export const SEASON_SECTIONS = {
   erinnerungen: "termine",
   // Liga im Discord (#1642): Spieltag-Zusammenfassung und Saisonende-Meldung - eigenes Speichern.
   discord: "termine",
+  // Matchräume im Discord (#1672): je Spiel ein privater Text- und Sprachkanal - eigenes Speichern.
+  matchraeume: "termine",
   selbstanmeldung: "anmeldung",
   spielberechtigung: "anmeldung",
   plattform: "anmeldung",
