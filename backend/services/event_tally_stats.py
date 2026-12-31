@@ -106,6 +106,11 @@ def _active(entries: list[dict]) -> list[dict]:
     return [entry for entry in entries if not entry.get("revoked_at")]
 
 
+def _paid_in(entries: list[dict]) -> list[dict]:
+    """Die gültigen Zahlungen ohne Auszahlungen von Guthaben - für „in wie vielen Teilen“."""
+    return [entry for entry in _active(entries) if not event_tally.is_payout(entry)]
+
+
 def _cents(entries: list[dict]) -> int:
     return sum(int(entry.get("cents") or 0) for entry in _active(entries))
 
@@ -133,7 +138,7 @@ async def _people(db, event: dict, marks: list[dict], drink_ids: list[str], paym
         rows.append({"key": key, "name": name, "tag": tag, "redacted": hidden is not None, "kind": kind,
                      "kind_label": event_tally.GUEST_KIND_LABELS.get(kind, ""), "count": len(own),
                      "total_cents": sum(int(mark.get("price_cents") or 0) for mark in own),
-                     "paid_cents": _cents(payments.get(key, [])), "payments": len(_active(payments.get(key, []))),
+                     "paid_cents": _cents(payments.get(key, [])), "payments": len(_paid_in(payments.get(key, []))),
                      "drinks": {drink_id: counts.get(drink_id, 0) for drink_id in drink_ids}})
     rows.sort(key=lambda row: (row["redacted"], event_tally._normalized(row["name"]), row["tag"], row["key"]))
     return rows
@@ -165,8 +170,8 @@ async def event_stats(db, event: dict) -> dict:
                    "guests": len(people), "peak_label": _peak_label(peak),
                    "peak_count": peak["count"] if peak else 0,
                    # Zahlungszeilen (Teil 3): wer in mehreren Teilen bezahlt hat; Stornos nur als Anzahl.
-                   "paid_cents": _cents(entries), "payments": len(_active(entries)), "payments_revoked": len(entries) - len(_active(entries)),
-                   "split_payers": len([own for own in payments.values() if len(_active(own)) > 1])},
+                   "paid_cents": _cents(entries), "payments": len(_paid_in(entries)), "payments_revoked": len(entries) - len(_active(entries)),
+                   "split_payers": len([own for own in payments.values() if len(_paid_in(own)) > 1])},
     }
 
 

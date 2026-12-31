@@ -16,6 +16,7 @@ import { headNameClass } from "@/lib/headName";
 import { useCanonicalSlugRedirect, useRequestSlug } from "@/hooks/useCanonicalSlugRedirect";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { ShortCaps } from "@/components/tls/ShortCaps";
+import { SkeletonDetailPage, SkeletonReveal } from "@/components/tls/Skeleton";
 
 export default function MemberProfilePage() {
   const { slug: routeSlug } = useParams();
@@ -45,9 +46,9 @@ export default function MemberProfilePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Breadcrumbs items={[{ label: "Start", to: "/" }, { label: "Vereinsmitglieder", to: "/members" }, { label: profile?.display_name || "Profil" }]} className="mb-6" />
 
-        {loading ? (
-          <div className="text-quiet tls-type-small">Lade Profil...</div>
-        ) : !profile ? (
+        {/* Skelett in Form der Seite, danach weich einblenden (#1679); „nicht gefunden“ ist ein eigener Zustand. */}
+        <SkeletonReveal loading={loading} fallback={<SkeletonDetailPage label="Lade Profil" className="min-h-[100svh]" />} testId="member-profile-content">
+        {!profile ? (
           <div className="border border-dashed border-white/15 bg-[#121212] rounded-sm p-12 text-center">
             <UserIcon className="w-9 h-9 mx-auto text-quiet mb-3" />
             <h1 className="tls-type-title"><ShortCaps>Mitglied nicht gefunden</ShortCaps></h1>
@@ -90,6 +91,7 @@ export default function MemberProfilePage() {
             <MemberReferences profile={profile} />
           </>
         )}
+        </SkeletonReveal>
       </section>
     </PublicLayout>
   );
@@ -160,6 +162,7 @@ function LinkedAccountCard({ account }) {
   if (!account?.profile_url) return null;
   const level = account.achievement_level?.level || 1;
   const progress = account.achievement_level?.progress || 0;
+  const prestige = account.achievement_level?.prestige || 0;
   return (
     <div>
       <div className="tls-type-label text-quiet">Plattformkonto</div>
@@ -168,7 +171,7 @@ function LinkedAccountCard({ account }) {
         className={`tls-card mt-2 group block border ${accountLevelFrameClass(level)} bg-[#08151A] rounded-sm p-3`}
       >
         <div className="flex items-center gap-3">
-          <LevelAvatarFrame level={level} compact className="shrink-0">
+          <LevelAvatarFrame level={level} prestige={prestige} size="list" className="shrink-0">
             {account.avatar_url ? (
               <SizedImage src={account.avatar_url} size={72} alt="" className="w-full h-full" />
             ) : (

@@ -74,6 +74,12 @@ async def bookable(db, event_id: str) -> dict:
     return {"lines": lines, "amount_cents": amount, "open_cents": sum(totals.values()) - amount, "partial_drinks": partial_drinks}
 
 
+async def _credit(db, event_id: str) -> int:
+    totals = event_tally._totals(await event_tally._marks(db, event_id))
+    paid = (await event_tally.paid_by_guest(db, [event_id])).get(event_id, {})
+    return sum(max(cents - totals.get(key, {}).get("total_cents", 0), 0) for key, cents in paid.items())
+
+
 def _cents(invoice: dict) -> int:
     return round(float(invoice.get("total_ttc") or 0) * 100)
 
@@ -149,6 +155,11 @@ async def preview(db, event: dict) -> dict:
             except DolibarrError as exc:
                 reason = f"Dolibarr ist gerade nicht erreichbar ({exc.text})."
     hints = []
+    # Bezahlt, aber nicht vertrunken: das steht auf keinem Beleg, liegt aber in der Kassa.
+    credit_cents = await _credit(db, event["id"])
+    if credit_cents:
+        hints.append(f"In der Kassa liegen noch {event_tally._euro(credit_cents)} € Guthaben von Gästen. Das kommt nicht auf den Beleg – "
+                     "auszahlen oder in Dolibarr gesondert eintragen.")
     if not event_tally_stock.warehouse_of(doc):
         hints.append("Kein Lager gewählt – vom Lager wurde nichts abgebucht.")
     elif await db.event_tally_stock_moves.count_documents(

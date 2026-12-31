@@ -194,6 +194,7 @@ test("die Detailansicht nennt, wer als beantwortet markiert hat, und was eine Fe
   render(<AdminContactPage />);
   await user.click(await screen.findByTestId("contact-row-m1"));
   expect(screen.getByTestId("contact-answered-by")).toHaveTextContent("Vera Vorstand");
+  expect(screen.getByTestId("contact-handling-time")).toHaveTextContent("Erste Antwort nach 2 Std.");
   const context = screen.getByTestId("contact-context");
   expect(context).toHaveTextContent("/events/x");
   expect(context).toHaveTextContent("Testgerät");

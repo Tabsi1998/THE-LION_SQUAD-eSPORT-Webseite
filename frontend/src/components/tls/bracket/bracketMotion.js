@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { diffBracket, railKey, slotDraw } from "@/lib/bracketGraph";
+import { groupSourceOf, groupsAdvance } from "@/lib/groupsAdvance";
 import { finderFor } from "@/lib/slotSource";
 import { EASE_MOVE, MOTION, motionAllowed } from "@/lib/motion";
 
@@ -11,6 +12,10 @@ import { EASE_MOVE, MOTION, motionAllowed } from "@/lib/motion";
 //   Zusammenlegen die Namen fließen aus dem alten Lauf in die Sammelkarte, die alte Karte verblasst
 //   Auslosung     die Namen kommen nacheinander in die Läufe (data-motion="draw")
 //   kampflos      der Platz blinkt einmal; entfällt: die Karte verblasst
+//   Einzug        aus der Gruppenphase (#1778): oben „Gruppe A beendet – diese ziehen ein“ (`advance`, 8 s) - der Satz
+//                 steht auch bei „Bewegung reduzieren“ und vielen Ereignissen, nur die Bewegung nicht. Steht die
+//                 Gruppentabelle auf der Seite, hebt sich die Zeile dort an und der Name gleitet auf seinen Platz im
+//                 Baum; sonst kommen die Namen wie bei der Auslosung herein
 // Gestaffelt (60 ms), nie alles auf einmal. Jede Bewegung läuft genau einmal (Schlüssel aus diffBracket). Kommt ein
 // neuer Stand, während noch etwas fliegt, springt alles sofort ans Ende. Der erste Stand, ein Nachladen nach einer
 // Neuverbindung (`quiet`), ein verdeckter Tab, ein Riesen-Sprung und „Bewegung reduzieren“ zeigen sofort das Ende.
@@ -20,6 +25,8 @@ const STAGGER_MS = 60;
 const GLIDE_AFTER_POP_MS = MOTION.slow;
 const HOLD_MS = GLIDE_AFTER_POP_MS + GLIDE_MS + MOTION.slow * 3;
 const MAX_EVENTS = 48;
+// „Gruppe A beendet – diese ziehen ein“ (#1778) bleibt lesbar stehen, länger als die Bewegung selbst.
+const ADVANCE_NOTE_MS = 8000;
 const EASE = `cubic-bezier(${EASE_MOVE.join(", ")})`;
 
 const EMPTY = Object.freeze({ stamp: 0, pop: new Set(), blink: new Set(), fade: new Set(), rows: new Map(), fresh: new Map(), drawStep: STAGGER_MS });
@@ -47,8 +54,9 @@ export function motionState(events, stamp = 1) {
       const delay = (popped.has(event.from.matchId) ? GLIDE_AFTER_POP_MS : 0) + glide * STAGGER_MS;
       glide += 1;
       state.rows.set(`${event.matchId}:${event.registrationId}`, { type: event.type, key: event.key, from: event.from, delay, rail: event.rail || null });
-      // Die Linie zeichnet sich hinter dem Namen her: gleicher Start, gleiche Dauer, gleiche Kurve.
-      state.fresh.set(`${event.from.matchId}>${event.matchId}`, { delay, duration: GLIDE_MS });
+      // Die Linie zeichnet sich hinter dem Namen her: gleicher Start, gleiche Dauer, gleiche Kurve. Aus der
+      // Gruppentabelle führt keine Linie.
+      if (event.from.matchId) state.fresh.set(`${event.from.matchId}>${event.matchId}`, { delay, duration: GLIDE_MS });
     }
   }
   return state;
@@ -79,23 +87,42 @@ export function withDrawOrigins(events, matches) {
   });
 }
 
+/**
+ * Einzug aus der Gruppenphase (#1778): Steht die Gruppentabelle auf der Seite (`tables`), startet der Name in seiner
+ * Tabellenzeile (`from.groupKey`) statt nur im Baum zu erscheinen.
+ */
+export function withGroupOrigins(events, matches, tables = false) {
+  if (!tables) return events;
+  const byId = new Map((matches || []).map((match) => [match.id, match]));
+  return events.map((event) => {
+    if (event.type !== "draw" || event.from) return event;
+    const slot = (byId.get(event.matchId)?.slots || []).find((row) => row?.registration_id === event.registrationId);
+    const source = groupSourceOf(slot);
+    return source ? { ...event, from: { groupKey: String(source.group_key), registrationId: event.registrationId } } : event;
+  });
+}
+
 /** Vergleicht jeden neuen Stand mit dem vorigen und hält die Bewegungen für ein paar Sekunden bereit. */
-export function useBracketMotion(matches, { quiet = false } = {}) {
+export function useBracketMotion(matches, { quiet = false, groupTables = false } = {}) {
   const previous = useRef(null);
   const seen = useRef(new Set());
   // Fester Set für die ganze Lebenszeit; gefüllt wird er nur in Effekten (useRowFlight).
   const [played] = useState(() => new Set());
   const stamp = useRef(0);
   const [state, setState] = useState(EMPTY);
+  const [advance, setAdvance] = useState(null);
 
   useLayoutEffect(() => {
     const before = previous.current;
     previous.current = matches;
     if (!before || !matches || before === matches) return undefined;
     finishFlights();
-    const events = withDrawOrigins(diffBracket(before, matches), matches).filter((event) => !seen.current.has(event.key));
+    const events = withGroupOrigins(withDrawOrigins(diffBracket(before, matches), matches), matches, groupTables)
+      .filter((event) => !seen.current.has(event.key));
     for (const event of events) seen.current.add(event.key);
     const hidden = typeof document !== "undefined" && document.hidden;
+    const entered = events.length && !quiet && !hidden ? groupsAdvance(events, matches, before) : null;
+    if (entered) setAdvance(entered);
     if (!events.length || quiet || hidden || events.length > MAX_EVENTS || !motionAllowed()) {
       setState((current) => (current === EMPTY ? current : EMPTY));
       return undefined;
@@ -103,7 +130,7 @@ export function useBracketMotion(matches, { quiet = false } = {}) {
     stamp.current += 1;
     setState(motionState(events, stamp.current));
     return undefined;
-  }, [matches, quiet]);
+  }, [matches, quiet, groupTables]);
 
   useEffect(() => {
     if (state === EMPTY) return undefined;
@@ -111,9 +138,15 @@ export function useBracketMotion(matches, { quiet = false } = {}) {
     return () => clearTimeout(timer);
   }, [state]);
 
+  useEffect(() => {
+    if (!advance) return undefined;
+    const timer = setTimeout(() => setAdvance(null), ADVANCE_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [advance]);
+
   useEffect(() => () => finishFlights(), []);
 
-  return { state, played };
+  return { state, played, advance };
 }
 
 function makeGhost(toEl, a, b) {
@@ -152,7 +185,7 @@ function pathPoints(pathEl) {
  * setzt mit leichtem Nachfedern auf, eine Kurve über den ganzen Weg. Das Ziel bleibt so lange unsichtbar und leuchtet
  * beim Ankommen weich auf. Ohne WAAPI springt alles sofort ans Ende.
  */
-export function flyName(fromEl, toEl, { delay = 0, duration = GLIDE_MS, pathEl = null } = {}) {
+export function flyName(fromEl, toEl, { delay = 0, duration = GLIDE_MS, pathEl = null, direct = false } = {}) {
   if (!fromEl || !toEl || typeof document === "undefined") return;
   const a = fromEl.getBoundingClientRect();
   const b = toEl.getBoundingClientRect();
@@ -164,7 +197,8 @@ export function flyName(fromEl, toEl, { delay = 0, duration = GLIDE_MS, pathEl =
   const start = { x: a.left, y: anchorY };
   const end = { x: b.left, y: b.top + b.height / 2 };
   let route = pathPoints(pathEl);
-  if (route.length < 2) {
+  if (direct) route = [];
+  else if (route.length < 2) {
     const mid = start.x + (end.x - start.x) / 2;
     route = [{ x: mid, y: start.y }, { x: mid, y: end.y }];
   }
@@ -204,6 +238,8 @@ export function flyName(fromEl, toEl, { delay = 0, duration = GLIDE_MS, pathEl =
   }
 }
 
+const cssValue = (value) => (globalThis.CSS?.escape ? globalThis.CSS.escape(String(value)) : String(value).replace(/["\\]/g, "\\$&"));
+
 /**
  * Eine Zeile, in die gerade jemand kommt (Weiterkommen, Zusammenlegen): startet einmal den Flug aus dem Quellspiel -
  * entlang der Linie, die in genau diesen Platz führt. `ref` zeigt auf die Zeile; gesucht wird im selben Baum.
@@ -216,7 +252,17 @@ export function useRowFlight(ref, rowMotion, played, slotNo = null) {
     const root = target?.closest("[data-bracket-root]");
     if (!root) return;
     played.add(rowMotion.key);
-    const { matchId, registrationId } = rowMotion.from;
+    const { matchId, registrationId, groupKey } = rowMotion.from;
+    if (groupKey) {
+      // Aus der Gruppentabelle (#1778): die Zeile hebt sich an, der Name gleitet direkt auf seinen Platz im Baum.
+      const row = root.querySelector(`[data-group-table="${cssValue(groupKey)}"] [data-standing-row="${cssValue(registrationId)}"]`);
+      if (!row) return;
+      row.setAttribute("data-group-lift", "1");
+      row.style.setProperty("--tls-lift-delay", `${rowMotion.delay || 0}ms`);
+      setTimeout(() => row.removeAttribute("data-group-lift"), (rowMotion.delay || 0) + GLIDE_MS + MOTION.slow);
+      flyName(row.cells?.[1] || row, target, { delay: rowMotion.delay, direct: true });
+      return;
+    }
     const source = (registrationId && root.querySelector(`[data-row="${matchId}:${registrationId}"]`))
       || root.querySelector(`[data-node="${matchId}"]`);
     const toMatch = target.closest("[data-node]")?.getAttribute("data-node");

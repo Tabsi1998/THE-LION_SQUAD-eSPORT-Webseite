@@ -28,6 +28,8 @@ export const ADMIN_GROUPS = [
       { to: "/admin/mediadaten", label: "Mediadaten", icon: FileText, areas: ["club", "content"] },
       // Vereinsjahr (#1959): der Rückblick für die Generalversammlung - PDF, Beamer, öffentliche Seite.
       { to: "/admin/vereinsjahr", label: "Vereinsjahr", icon: CalendarRange, areas: ["club", "content"] },
+      // Vorstands-Dashboard (#1694): Entwicklung über fünf Jahre, Einnahmen und Ausgaben, Jahresbericht als PDF - nur Vorstand.
+      { to: "/admin/vorstand-dashboard", label: "Vorstands-Dashboard", icon: TrendingUp, areas: ["club"] },
     ],
   },
   {
@@ -177,6 +179,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin": ["home", "start", "control"],
   "/admin/statistik": ["kennzahlen", "zahlen", "auswertung", "reichweite", "uptime", "kuma", "verfügbarkeit", "search console", "google suche", "suchbegriffe", "sponsoren-klicks", "anzeigen", "vorstand"],
   "/admin/mediadaten": ["mediadaten", "media kit", "mediakit", "sponsoren", "sponsorengespräch", "reichweite", "zahlen", "pdf", "blatt"],
+  "/admin/vorstand-dashboard": ["vorstand", "jahresbericht", "hauptversammlung", "gemeinde", "förderantrag", "förderung", "entwicklung", "mitgliederentwicklung", "einnahmen", "ausgaben", "helferstunden", "pdf"],
   "/admin/vereinsjahr": ["vereinsjahr", "jahresrückblick", "rückblick", "generalversammlung", "gv", "jahreszahlen", "beamer", "pdf"],
   "/admin/dienst": ["dienst", "einsatz", "einsätze", "helfer", "aufgaben", "meine turniere"],
   "/admin/ops": ["fehler", "tempo", "langsam", "monitoring", "betrieb", "errors", "vitals", "checks", "ampel", "alarme", "logs", "ereignisse", "audit", "audit logs", "aktionen", "adminaktionen", "app-logs", "client-logs", "abstuerze", "abstürze", "versandlogs", "mail logs", "zugestellt", "bounce", "csv", "export", "aufbewahrung", "diagnose"],
@@ -211,7 +214,7 @@ const ADMIN_SEARCH_TERMS = {
   "/admin/media": ["uploads", "dateien", "bilder"],
   "/admin/email-templates": ["email", "e-mail", "vorlagen", "templates", "betreff", "mail-text", "testmail"],
   "/admin/nav": ["menue", "navigation"],
-  "/admin/achievements": ["badges", "punkte", "level", "erfolge", "xp", "massenvergabe", "saison-mvp", "zeremonie", "prestige"],
+  "/admin/achievements": ["badges", "punkte", "level", "erfolge", "xp", "massenvergabe", "saison-mvp", "zeremonie", "prestige", "wochen-aufgaben"],
   "/admin/stickers": ["chat", "emoji", "fluent"],
   "/admin/was-ist-neu": ["update", "neuigkeiten", "neuerungen", "release", "version", "changelog"],
   "/admin/advent": ["advent", "adventkalender", "türchen", "tuerchen", "weihnachten", "verlosung", "gewinnspiel", "ziehung", "quiz", "kalender"],

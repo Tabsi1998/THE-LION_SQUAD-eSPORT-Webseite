@@ -15,6 +15,7 @@ const ERWARTET: Record<string, unknown> = {
   "/mein-bereich/profil": detail("MeinBereichGruppe", { gruppe: "profil" }),
   "/mein-bereich/profil?tab=gaming": detail("ProfileEdit"),
   "/mein-bereich/profil?tab=socials": detail("ProfileEdit"),
+  "/mein-bereich/profil?tab=socials&link=discord": detail("ProfileEdit"),
   "/mein-bereich/mitgliedschaft": detail("MeinBereichGruppe", { gruppe: "mitgliedschaft" }),
   "/mein-bereich/rechnungen": detail("MyInvoices", undefined),
   "/mein-bereich/rechnungen?invoice=d-5": detail("MyInvoices", { invoice: "d-5" }),

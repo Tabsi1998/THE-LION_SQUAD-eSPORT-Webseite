@@ -19,6 +19,9 @@ from services.mutation_lock import MutationLockBusy  # noqa: E402
 async def flow():
     instance, shutdown = make_flow()
     await xp.ensure_indexes(instance.db)
+    # Die Wochen-Aufgaben ruhen (#1669): diese Tests rechnen einzelne Gutschriften nach, eine erste Gutschrift der Woche
+    # brächte sonst Extra-XP dazu. Die Aufgaben selbst prüft test_weekly_tasks_flow.py.
+    await instance.db.weekly_tasks.insert_one({"id": "ruht", "title": "Ruht", "source": "match_played", "target": 1, "bonus": 25, "active": False})
     await instance.db.seasons.insert_one({"id": "s1", "slug": "s1", "name": "Wertung 2026", "status": "active", "start_date": "2026-01-01T00:00:00+00:00"})
     try:
         yield instance

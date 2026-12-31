@@ -36,6 +36,8 @@ export type TallyGuest = {
   count: number;
   total_cents: number;
   paid_cents: number;
+  /** Guthaben: bezahlt, aber noch nicht vertrunken. */
+  overpaid_cents?: number;
   balance_cents: number;
   pay_status: "none" | "open" | "paid";
   marks: TallyMark[];
@@ -92,7 +94,8 @@ export function euro(cents: unknown): string {
 }
 
 /** Schild je Person: bezahlt (ruhig grün), offen (wartet, Gold) oder keine Striche. */
-export function payChip(guest: Pick<TallyGuest, "pay_status"> | null | undefined): { label: string; tone: "success" | "gold" | "neutral" } {
+export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents"> | null | undefined): { label: string; tone: "success" | "gold" | "neutral" } {
+  if (Number(guest?.overpaid_cents) > 0) return { label: "Guthaben", tone: "success" };
   if (guest?.pay_status === "paid") return { label: "Bezahlt", tone: "success" };
   if (guest?.pay_status === "open") return { label: "Offen", tone: "gold" };
   return { label: "Keine Striche", tone: "neutral" };
@@ -104,13 +107,14 @@ export function listChip(status: string | null | undefined): { label: string; to
 }
 
 /** Ein Satz zur eigenen Summe: „2 Striche · 5,50 €“, mit Bezahltem und Rest, wenn schon abgehakt wurde. */
-export function sumLine(guest: Pick<TallyGuest, "count" | "total_cents" | "paid_cents" | "balance_cents"> | null | undefined): string {
+export function sumLine(guest: Pick<TallyGuest, "count" | "total_cents" | "paid_cents" | "balance_cents" | "overpaid_cents"> | null | undefined): string {
   if (!guest) return "";
   const count = Number(guest.count) || 0;
   const parts = [`${count} ${count === 1 ? "Strich" : "Striche"}`, euro(guest.total_cents)];
   if (Number(guest.paid_cents) > 0) {
     parts.push(`bezahlt ${euro(guest.paid_cents)}`);
     if (Number(guest.balance_cents) > 0) parts.push(`offen ${euro(guest.balance_cents)}`);
+    if (Number(guest.overpaid_cents) > 0) parts.push(`Guthaben ${euro(guest.overpaid_cents)}`);
   }
   return parts.join(" · ");
 }
@@ -185,6 +189,7 @@ export function normalizeTally(raw: unknown): EventTally | null {
     total_cents: cents(self.total_cents),
     paid_cents: cents(self.paid_cents),
     balance_cents: cents(self.balance_cents),
+    overpaid_cents: cents(self.overpaid_cents),
     pay_status: self.pay_status === "paid" ? "paid" : self.pay_status === "open" ? "open" : "none",
     marks: (Array.isArray(self.marks) ? self.marks : []).map(markOf).filter((mark): mark is TallyMark => Boolean(mark)),
   } : null;

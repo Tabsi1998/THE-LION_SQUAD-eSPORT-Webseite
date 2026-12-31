@@ -68,6 +68,13 @@ import { usernameChoicePath } from "@/lib/username";
 import { shownSeats } from "@/lib/seats";
 import { deviceNow } from "@/lib/clock";
 
+// Wer selbst einchecken darf: online und hybrid die Person selbst, bei Teams Teamleitung und Co-Leitung (#1135, #1165).
+function ownCheckinAllowed(t, myReg, myTeams, user) {
+  if ((t?.event_mode || "online") === "local" || !myReg) return false;
+  const team = myReg.team_id ? myTeams.find((item) => item.id === myReg.team_id) : null;
+  return !myReg.team_id || myReg.user_id === user?.id || !!team?.can_manage || ["leader", "co_leader"].includes(team?.my_role);
+}
+
 // Eigener Stand je Turnier und Konto (#1047): ein Wechsel des Turniers oder ein echter Kontowechsel baut die Seite
 // neu auf - Chat-Entwurf und Anhänge gehen weg, späte Antworten laufen ins Leere. Das erste Laden der Anmeldung
 // zählt nicht als Wechsel.
@@ -291,6 +298,16 @@ function TournamentDetailView() {
     }, "Check-in konnte nicht gespeichert werden.");
   };
 
+  // „Jetzt einchecken“ aus der Browser-Meldung (#1165): ?checkin=1 checkt einmal ein, sobald die Seite den Knopf zeigt.
+  // Entscheidung vom 07.12.2026: kein Check-in vom Sperrbildschirm - die Meldung öffnet die Seite, eingecheckt wird hier.
+  const wantsCheckin = searchParams.get("checkin") === "1";
+  const checkinHandled = useRef(false);
+  useEffect(() => {
+    if (!wantsCheckin || checkinHandled.current || !t || t.onsite_view || !loadedFor.startsWith(`${requestSlug}:`)) return;
+    checkinHandled.current = true;
+    if (myReg?.status === "approved" && ownCheckinAllowed(t, myReg, myTeams, user) && checkInState(t).open) handleCheckin();
+  });
+
   const handleUnregister = async () => {
     if (!myReg) return;
     await runAction(async () => {
@@ -374,7 +391,7 @@ function TournamentDetailView() {
   const isTeamTournament = (t.team_mode || "solo") !== "solo";
   const myRegTeam = myReg?.team_id ? myTeams.find((team) => team.id === myReg.team_id) : null;
   const staffOnlyCheckIn = (t.event_mode || "online") === "local";
-  const canCheckIn = !staffOnlyCheckIn && !!myReg && (!myReg.team_id || myReg.user_id === user?.id || myRegTeam?.can_manage || ["leader", "co_leader"].includes(myRegTeam?.my_role));
+  const canCheckIn = ownCheckinAllowed(t, myReg, myTeams, user);
   const clubMemberBlocked = !!user?.is_club_member && !!t.block_club_member_registration;
   // Turnier nur mit Event-Anmeldung (#875): wer einzeln antritt, sieht den Weg über das Event, bevor er scheitert. Bei
   // Teams prüft der Server die Mitglieder und nennt, wer fehlt.
@@ -457,7 +474,8 @@ function TournamentDetailView() {
 
   return (
     <PublicLayout>
-      <div className="relative border-b border-white/10 bg-grid-dense">
+      {/* Seitenübergang (#1678): hierher wächst die angeklickte Turnierkarte. */}
+      <div className="relative border-b border-white/10 bg-grid-dense" data-vt-morph={`tournament-${t.slug || t.id}`}>
         {t.banner_url && (
           <div className="absolute inset-0">
             <img src={resolveMediaUrl(t.banner_url)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover opacity-20" />

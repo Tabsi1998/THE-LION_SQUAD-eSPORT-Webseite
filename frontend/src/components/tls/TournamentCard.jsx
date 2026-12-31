@@ -63,6 +63,8 @@ export function TournamentCard({ tournament, index = 0 }) {
     <Link
       to={`/tournaments/${t.slug || t.id}`}
       data-testid={`tournament-card-${t.slug}`}
+      // Seitenübergang (#1678): die Karte wächst in den Turnierkopf (TournamentDetailPage, gleicher Schlüssel).
+      data-vt-morph={`tournament-${t.slug || t.id}`}
       data-live={t.public_phase?.state === "live" ? "1" : undefined}
       className={`tls-card tls-reveal-item group relative block overflow-hidden rounded-sm border border-white/10 bg-[#18181B] ${t.public_phase?.state === "live" ? "tls-live-frame" : ""}`}
     >

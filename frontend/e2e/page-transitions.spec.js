@@ -90,4 +90,108 @@ test.describe("Seitenwechsel mit der Übergangs-Funktion des Browsers", () => {
     await settled(page);
     expect(await transitions(page)).toBe(0);
   });
+
+  // Flüssige Seitenübergänge (#1678): die angeklickte Karte wächst in den Turnierkopf. Während des Übergangs trägt
+  // erst die Karte den Namen, dann der Kopf, danach niemand mehr; der Kopf springt nicht, die neue Seite steht oben.
+  // Start auf der Turnierseite: ihr Code ist dann schon geladen wie nach dem ersten Besuch. Beim allerersten Klick lädt
+  // der Dev-Server ihn über 400 ms lang, dann bleibt es beim Überblenden.
+  test("Weg nach oben rückwärts, dann Karte → Turnierkopf: geteiltes Element, kein Springen, neue Seite oben", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Die Übergangs-Funktion wird hier in Chromium geprüft");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockServer(page);
+    const cup = { id: "t1", slug: "herbst-cup", title: "Herbst-Cup", status: "registration_open", format: "single_elim", platform: "Switch 2",
+      start_date: "2099-11-21T10:00:00+01:00", max_participants: 16, participant_count: 9 };
+    await page.route("**/api/tournaments?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [cup], total: 1, games: [] }) }));
+    await page.route("**/api/tournaments/herbst-cup", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(cup) }));
+    await page.addInitScript(() => {
+      // Je Übergang festhalten: läuft er rückwärts, wer trägt beim Start den Namen des geteilten Elements?
+      window.__starts = [];
+      const original = window.Document.prototype.startViewTransition;
+      if (typeof original === "function") {
+        window.Document.prototype.startViewTransition = function noted(...args) {
+          window.__starts.push({
+            back: document.documentElement.classList.contains("tls-vt-back"),
+            named: [...document.querySelectorAll("[data-vt-morph]")].filter((node) => node.style.viewTransitionName).map((node) => node.getAttribute("data-vt-morph")),
+          });
+          return original.apply(this, args);
+        };
+      }
+      // Welche Elemente bekommen den Namen? Die Karte beim Start, danach der Turnierkopf als Ziel.
+      window.__named = [];
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const node = record.target;
+          if (node.style && node.style.viewTransitionName === "tls-morph") window.__named.push(node.tagName.toLowerCase());
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style"] });
+    });
+    await page.goto("/tournaments/herbst-cup");
+    await expect(page.locator("div[data-vt-morph='tournament-herbst-cup']")).toBeVisible();
+
+    // Hinauf zur Liste (Weg nach oben): läuft rückwärts, danach keine Klasse mehr.
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Turniere" }).click({ timeout: 5000 });
+    await expect(page).toHaveURL(/\/tournaments$/);
+    await settled(page);
+    expect(await page.evaluate(() => window.__starts)).toEqual([{ back: true, named: [] }]);
+    await expect(page.locator("html")).not.toHaveClass(/tls-vt-back/);
+
+    const card = page.getByTestId("tournament-card-herbst-cup");
+    await expect(card).toBeVisible();
+    const headerBefore = await page.locator("header").first().boundingBox();
+    await card.click();
+    await expect(page).toHaveURL(/\/tournaments\/herbst-cup$/);
+    await settled(page);
+    expect((await page.evaluate(() => window.__starts))[1]).toEqual({ back: false, named: ["tournament-herbst-cup"] });
+    // Erst die Karte (Link), dann der Kopf der neuen Seite: das geteilte Element ist wirklich angekommen.
+    expect(await page.evaluate(() => window.__named)).toEqual(["a", "div"]);
+    // Nach dem Übergang trägt niemand mehr den Namen.
+    expect(await page.evaluate(() => [...document.querySelectorAll("[data-vt-morph]")].filter((node) => node.style.viewTransitionName).length)).toBe(0);
+    expect(await scrollY(page)).toBe(0);
+    const head = page.locator("div[data-vt-morph='tournament-herbst-cup']");
+    await expect(head).toBeVisible();
+    const headerAfter = await page.locator("header").first().boundingBox();
+    expect(headerAfter.y).toBe(headerBefore.y);
+    // Kein Nachrutschen: der Turnierkopf steht nach dem Übergang still.
+    const first = await head.boundingBox();
+    await page.waitForTimeout(500);
+    const later = await head.boundingBox();
+    expect(Math.round(later.y)).toBe(Math.round(first.y));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/seitenwechsel-turnierkopf.png` });
+  });
+
+  // Spielerbild → Profilbild (#1678). Das Profil kommt 150 ms nach dem Wechsel vom Server - so wartet der Übergang
+  // wirklich auf das Ziel. Start auf dem Profil (Code geladen), innerhalb der Seite zur Liste, dann aufs Bild.
+  test("Spielerbild → Profilbild: das angeklickte Bild wird zum Profilbild", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Die Übergangs-Funktion wird hier in Chromium geprüft");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockServer(page);
+    const player = { id: "u5", username: "NeonFalke", display_name: "NeonFalke", role: "player", country: "AT", created_at: "2025-03-01T10:00:00+00:00",
+      stats: {}, teams: [], tournaments: [], awards: [], achievement_level: { level: 7, progress: 40 } };
+    await page.route("**/api/users/public-list**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [player], total: 1 }) }));
+    await page.route("**/api/users/public/NeonFalke**", (route) => setTimeout(() => route.fulfill({ contentType: "application/json", body: JSON.stringify(player) }).catch(() => {}), 150));
+    await page.addInitScript(() => {
+      window.__named = [];
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const node = record.target;
+          if (node.style && node.style.viewTransitionName === "tls-morph") window.__named.push(node.closest("main") ? node.className.includes("tls-tilt__deep") ? "profil" : "liste" : "?");
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style"] });
+    });
+    await page.goto("/u/NeonFalke");
+    await expect(page.locator("[data-vt-morph='player-neonfalke']")).toBeVisible();
+    // Zur Liste innerhalb der Seite, nicht mit neuem Laden: sonst lädt der Dev-Server den Code des Profils beim Klick
+    // neu und braucht dafür länger, als der Übergang auf das Ziel wartet.
+    await page.evaluate(() => { window.history.pushState({}, "", "/players"); window.dispatchEvent(new window.PopStateEvent("popstate")); });
+    const tile = page.locator("a[href='/u/NeonFalke'] [data-vt-morph='player-neonfalke']");
+    await expect(tile).toBeVisible();
+    await tile.click();
+    await expect(page).toHaveURL(/\/u\/NeonFalke$/);
+    await settled(page);
+    // Erst das Bild in der Liste, dann das Profilbild: das geteilte Element ist angekommen, danach ist aufgeräumt.
+    expect(await page.evaluate(() => window.__named)).toEqual(["liste", "profil"]);
+    expect(await page.evaluate(() => [...document.querySelectorAll("[data-vt-morph]")].filter((node) => node.style.viewTransitionName).length)).toBe(0);
+    expect(await scrollY(page)).toBe(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/seitenwechsel-profil.png` });
+  });
 });

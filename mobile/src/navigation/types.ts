@@ -51,7 +51,8 @@ export type TabRootParamList = {
 /** Detail-Screens, die in jedem Tab-Stapel liegen (#1144). */
 export type DetailParamList = {
   // `tab` (#1180): „Turnierbaum“ aus dem Sieger-Moment öffnet gleich den Baum; `tabAt` macht einen zweiten Wunsch neu.
-  TournamentDetail: { id: string; tab?: "bracket"; tabAt?: number };
+  // `checkinAt` (#1165): „Jetzt einchecken“ aus der Benachrichtigung - die Seite checkt einmal ein, sobald sie es kann.
+  TournamentDetail: { id: string; tab?: "bracket"; tabAt?: number; checkinAt?: number };
   // returnTournament (#1184): vom Turnier mit Event-Pflicht (#875) gekommen - nach der Anmeldung geht es dorthin zurück.
   // `access`: der Zugang aus einem persönlichen Link (#2615) - nur im Speicher, nie abgelegt.
   EventDetail: { id: string; returnTournament?: string; access?: string };
@@ -62,6 +63,8 @@ export type DetailParamList = {
   // Turnierleitung am Handy (#1156): offene Spiele eines Turniers; `spiel` öffnet gleich das Ergebnis-Fenster.
   TournamentLead: { id: string; spiel?: string; fall?: string };
   TournamentChat: { id: string; title?: string };
+  // Selbst-Check-in an der Station per QR (#1654): /tournaments/<slug>/antreten/<station>?code=…
+  StationCheckin: { id: string; station: string; code: string };
   // `invite` (#1191): der Schlüssel aus einem Einladungs-Link (/teams/<id>?einladung=…) - oben steht dann „Beitreten“.
   // `tab` (#2425): „trophies“ öffnet gleich den Reiter Trophäen (aus /teams/<id>?tab=trophaeen).
   TeamDetail: { id: string; invite?: string; tab?: "trophies" };
@@ -90,6 +93,10 @@ export type DetailParamList = {
   MyInvoices: { invoice?: string } | undefined;
   // Meine Gewinne (#1149): aus „Nur für dich“ im Profil.
   MyPrizes: undefined;
+  // Meine Ligen (#1643): eigene laufende Staffeln mit Platz, nächstem Spiel und offenen Aufgaben - von Home („Mein nächstes Spiel“).
+  MyLeagues: undefined;
+  // Meine Anfragen (#2252): Kontaktformular und Tickets im Discord, aus Einstellungen → Rechnungen & Unterlagen.
+  MyRequests: undefined;
   // Mitgliederbereich (#340, #1147): oben im Tab Verein, nur für Vereinsmitglieder; der Server prüft jede Antwort.
   // `ziel` (#2059): die Stelle, die sich gleich zeigt (status, beitrag, nummer, meine-daten, website-profil, austritt).
   MyMembership: { ziel?: string } | undefined;

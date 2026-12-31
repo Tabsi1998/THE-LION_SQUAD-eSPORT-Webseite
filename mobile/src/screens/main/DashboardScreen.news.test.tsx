@@ -31,6 +31,7 @@ jest.mock("../../seasons/anchors", () => ({ SeasonPerch: () => null, useSeasonOv
 jest.mock("../../seasons/SeasonStage", () => ({ SeasonBackdropSlot: () => null, SeasonEdgeSlot: () => null, SeasonWidgetSlot: () => null }));
 jest.mock("../../advent/entry", () => ({ AdventHint: () => null }));
 jest.mock("../../components/YearReviewCard", () => ({ YearReviewCard: () => null }));
+jest.mock("../../components/league/MyNextMatchCard", () => ({ MyNextMatchCard: () => null }));
 jest.mock("../../navigation/rootNavigation", () => ({ openSignIn: jest.fn() }));
 jest.mock("../../lib/openLink", () => ({ openLink: jest.fn() }));
 

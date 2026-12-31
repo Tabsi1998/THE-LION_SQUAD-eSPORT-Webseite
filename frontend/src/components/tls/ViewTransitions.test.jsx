@@ -66,3 +66,35 @@ test("mit „Bewegung reduzieren“ kein Übergang", async () => {
   expect(started).toHaveLength(0);
   expect(screen.getByTestId("where")).toHaveTextContent("/teams von start");
 });
+
+// Flüssige Seitenübergänge (#1678): Richtung und geteiltes Element kommen vom angeklickten Link.
+test("Weg nach oben läuft rückwärts, das geteilte Element landet im Ziel, danach ist aufgeräumt", async () => {
+  // Die Richtung kommt aus der echten Adresse des Fensters (BrowserRouter), nicht aus dem MemoryRouter.
+  window.history.pushState({}, "", "/tournaments/cup/bracket");
+  const seen = [];
+  document.startViewTransition = (update) => {
+    const root = document.documentElement;
+    seen.push({ back: root.classList.contains("tls-vt-back"), morph: document.querySelector("[data-vt-morph]")?.style.viewTransitionName });
+    const done = update();
+    started.push(done);
+    return { finished: Promise.resolve(done) };
+  };
+  function Page() {
+    const location = useLocation();
+    return location.pathname === "/tournaments/cup" ? <div data-vt-morph="tournament-cup" data-testid="ziel">Kopf</div> : <p>Turnierbaum</p>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/tournaments/cup/bracket"]}>
+      <ViewTransitions />
+      <Link to="/tournaments/cup"><span data-vt-morph="tournament-cup">Cup</span></Link>
+      <Routes><Route path="*" element={<Page />} /></Routes>
+    </MemoryRouter>,
+  );
+  await act(async () => { fireEvent.click(screen.getByText("Cup")); });
+  window.history.pushState({}, "", "/");
+  expect(seen).toEqual([{ back: true, morph: "tls-morph" }]);
+  await act(async () => { await started[0]; await new Promise((resolve) => setTimeout(resolve, 0)); });
+  expect(screen.getByTestId("ziel").style.viewTransitionName || "").toBe("");
+  expect(document.documentElement.classList.contains("tls-vt")).toBe(false);
+  expect(document.documentElement.classList.contains("tls-vt-back")).toBe(false);
+});
