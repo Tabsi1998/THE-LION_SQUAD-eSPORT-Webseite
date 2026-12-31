@@ -188,8 +188,10 @@ async def test_only_catalog_games_can_be_followed(flow):
     old = await _game(flow, "Altes Spiel", status="archived")
     user = await flow.add_user()
     flow.act_as(user)
-    assert (await flow.patch("/api/users/me", json={"followed_game_ids": ["gibt-es-nicht"]})).status_code == 422
-    assert (await flow.patch("/api/users/me", json={"followed_game_ids": [old["id"]]})).status_code == 422
+    res = await flow.patch("/api/users/me", json={"followed_game_ids": ["gibt-es-nicht"]})
+    assert res.status_code == 422, res.text
+    res = await flow.patch("/api/users/me", json={"followed_game_ids": [old["id"]]})
+    assert res.status_code == 422, res.text
     res = await flow.patch("/api/users/me", json={"followed_game_ids": [fc["id"], fc["id"], " "]})
     assert res.status_code == 200 and res.json()["followed_game_ids"] == [fc["id"]]
     # Wird ein gewähltes Spiel später archiviert, bleibt es beim nächsten Speichern gültig.
@@ -206,7 +208,8 @@ async def test_a_deleted_game_never_blocks_the_choice(flow):
     user = await _follower(flow, fc["id"], kart["id"])
     # Löschen über die Verwaltung nimmt das Spiel auch aus der Auswahl.
     flow.act_as(await flow.add_staff())
-    assert (await flow.delete(f"/api/games/{kart['id']}")).status_code == 200
+    res = await flow.delete(f"/api/games/{kart['id']}")
+    assert res.status_code == 200, res.text
     stored = await flow.db.users.find_one({"id": user["id"]}, {"_id": 0, "followed_game_ids": 1})
     assert stored["followed_game_ids"] == [fc["id"]]
     # Ältere Konten, an denen die Kennung noch steht: Web und App schicken sie mit - das Speichern klappt trotzdem.
@@ -215,7 +218,8 @@ async def test_a_deleted_game_never_blocks_the_choice(flow):
     res = await flow.patch("/api/users/me", json={"followed_game_ids": ["geloescht"]})
     assert res.status_code == 200 and res.json()["followed_game_ids"] == []
     # Eine fremde, nie gespeicherte Kennung bleibt abgelehnt.
-    assert (await flow.patch("/api/users/me", json={"followed_game_ids": ["gibt-es-nicht"]})).status_code == 422
+    res = await flow.patch("/api/users/me", json={"followed_game_ids": ["gibt-es-nicht"]})
+    assert res.status_code == 422, res.text
 
 
 @pytest.mark.asyncio
