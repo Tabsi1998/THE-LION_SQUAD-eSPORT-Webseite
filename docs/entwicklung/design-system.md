@@ -272,6 +272,12 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
 - **Countdown** nie im Schild: `meta` setzt ihn als `tls-type-small` daneben (`.tls-status`, bricht am Handy darunter
   um). `PhaseBadge` macht das selbst, mit `lib/countdownRule.js` (#1264) und der Tagesangabe mehrtägiger Events;
   `phaseDayInfo(phase)` gibt „Tag 2/3“ auch Stellen ohne Countdown (Kalender).
+- **App** (#1306): `mobile/src/components/StatusBadge.tsx` zeigt dieselben zehn Arten mit Symbol (Ionicons, „Frei“
+  als Blitz, weil Ionicons keinen Stecker hat), Wort in 12 pt und Strichstärke 600, normal geschrieben. Art und Wort
+  kommen aus `mobile/src/lib/statusKinds.ts`, einer Kopie von `docs/status-kinds.json` – `statusKinds.test.ts` hält
+  beide gleich. Ein neuer Zustand kommt deshalb auch dort dazu. Die Regeln sind dieselben wie bei `StatusChip`: `kind`
+  von Hand geht vor, sonst bestimmt die Phase und dann der Status, `own` nimmt die Du-Form, `variant="quiet"` die ruhige
+  Spielart. Der Countdown steht als kleiner Text daneben (`meta`) und rutscht darunter, wenn kein Platz ist.
 - **Keine zweite Zustandszeile:** Was das Schild sagt, steht nicht noch einmal darunter. Die Turnierkarte zeigt zur
   Anmeldung nur ruhigen Text mit Zusatz (Frist, „öffnet am …“), siehe `registrationLine` in TournamentCard.jsx.
 - **Teilnehmerliste der Turnierseite** (#1330, `tournament/ParticipantGrid.jsx`): Der Normalfall trägt kein Schild –

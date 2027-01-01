@@ -5,6 +5,7 @@
 // derselben Grenze für den Grund und denselben Regeln, was zu welchem Block geht - der Server prüft alles noch einmal.
 import { formatRange, formatWhen } from "./format";
 import { asInstant, dayNoon, viennaDay, viennaTime } from "./vienna";
+import type { StatusKindName } from "./statusKinds";
 
 // ---------------------------------------------------------------- Übersicht „Mein Dienst“ (GET /users/me/duty → `rosters`)
 
@@ -241,12 +242,14 @@ export function requestFor(blockId: string, requests: DutyRequest[] | null | und
   return own.find((row) => row.open) || own[0] || null;
 }
 
-/** Die Tönung der Plakette: offen wartet, bestätigt grün, abgelehnt rot, sonst ruhig. */
-export function requestTone(status: string): "cyan" | "success" | "danger" | "neutral" {
-  if (status === "partner" || status === "open") return "cyan";
-  if (status === "approved") return "success";
-  if (status === "rejected" || status === "declined") return "danger";
-  return "neutral";
+/** Die Art des Schilds zum Wunsch (#1306) wie REQUEST_CHIP im Web: offen wartet, bestätigt heißt „du bist dabei“,
+ *  abgelehnt ist orange (rot ist nur „Läuft“), zurückgezogen und überholt ist vorbei. */
+export const REQUEST_CHIP: Record<string, StatusKindName> = {
+  partner: "waiting", open: "waiting", approved: "joined", rejected: "problem", withdrawn: "done", declined: "problem", obsolete: "done",
+};
+
+export function requestKind(status: string): StatusKindName {
+  return REQUEST_CHIP[status] || "waiting";
 }
 
 export type SwapOption = { id: string; name: string; area_id: string; start_at: string; end_at: string; event_day: string };

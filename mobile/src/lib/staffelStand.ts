@@ -104,10 +104,11 @@ export function staffelStand(staffel: StaffelLike | null | undefined, { now = ne
   return { key, label, hidden, live: key === "spielbetrieb" && status === "live" };
 }
 
-// Die Tönung des Abzeichens über die Phasen-Tabelle (lib/phaseTone): Grau wartet oder ist vorbei, Grün offen, Cyan Einteilung,
-// Rot nur, wenn gerade gespielt wird.
+// Die Art des Schilds über die Zustands-Tabelle (lib/statusKinds, #1306): Vorbereitung wartet, Anmeldung offen ist gefüllt,
+// Einteilung kommt bald, im Spielbetrieb läuft die Season (roter Punkt, still - eine Saison läuft Monate; er pulsiert nur,
+// wenn die Staffel gerade spielt), der Abschluss ist vorbei.
 const STAND_TONE_STATE: Record<StaffelStandKey, string> = {
-  vorbereitung: "draft", anmeldung: "registration_open", einteilung: "announced", spielbetrieb: "completed", abschluss: "completed",
+  vorbereitung: "draft", anmeldung: "registration_open", einteilung: "announced", spielbetrieb: "active", abschluss: "completed",
 };
 
 /**
