@@ -18,7 +18,8 @@ test("Laufzeit nie unter der eingestellten Zeit, länger bei langem Text; Farben
   expect(tickerDurationMs("x".repeat(600), 22)).toBe(50000);
   expect(tickerDurationMs("kurz", 3)).toBe(8000);
   expect(toneColor("live")).toBe("#FF3B30");
-  expect(toneColor("warning")).toBe("#FFD700");
+  expect(toneColor("warning")).toBe("#FF9F43");
+  expect(toneColor("success")).toBe("#1FD08E");
   expect(toneColor(undefined)).toBe("#23AAE1");
 });
 

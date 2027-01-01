@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, errorMessage } from "../lib/api";
 import { continuesMessageGroup, formatChatTime } from "../lib/format";
 import type { ContentTarget } from "../lib/contentLinks";
-import { colors, radius, typeScale } from "../theme";
+import { colors, radius, roles, typeScale } from "../theme";
 import type { ChatMessage } from "../types";
 import { resourceFromPath } from "../realtime/liveChanges";
 import { useLiveRefresh } from "../realtime/LiveChangesProvider";
@@ -418,7 +418,8 @@ const styles = StyleSheet.create({
     opacity: 0.98,
   },
   moderation: { marginTop: 6, fontSize: typeScale.label },
-  moderationRejected: { color: "#FF3B30" },
+  // Zurückgewiesen geht dich etwas an: Orange („Achtung“, #1305) - Rot heißt nur „läuft gerade“.
+  moderationRejected: { color: roles.warn },
   ownMuted: {
     color: "rgba(255,255,255,0.68)",
   },

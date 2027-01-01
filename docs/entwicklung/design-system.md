@@ -166,6 +166,12 @@ YouTube-Rot, die Ampel im Betrieb (grün/gelb/rot, Fabians Entscheidung 27.11.20
 
 Weiße Schrift auf vollen Flächen braucht 4,5 : 1 – auf Cyan, Orange, Gold und Grün steht deshalb dunkle Schrift.
 
+**App (#1305):** dieselben Rollen stehen in `mobile/src/theme.ts` (`roles.brand`, `roles.warn`, `roles.ok`, `roles.honor` …).
+Das Zustands-Schild (`StatusBadge`) nimmt die zehn Arten aus „Zustands-Schilder“ (#1306); Warnleiste, offener Beitrag,
+zurückgewiesene Chat-Nachricht und die Fälle der Turnierleitung stehen in Orange (`roles.warn`). Der Wächter
+`mobile/src/lib/colors.test.ts` zählt dieselben Rohwert-Familien wie im Web je Datei, erlaubt ist nur, was in
+`mobile/src/lib/colors.baseline.json` mit Grund steht. Einträge mit „Noch nicht nach Rolle geprüft“ sind der offene Rest.
+
 ## Deckkraft (#2598)
 
 Tailwind baut nur Deckkraft-Werte aus seiner Skala: 0, 5, 10 … 95, 100. `border-white/8` oder `bg-ok/12` wirken nicht –

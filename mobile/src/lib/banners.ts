@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { colors } from "../theme";
+import { colors, roles } from "../theme";
 
 // Laufbanner in der App (#245): dieselben Banner wie die Website, nur die mit Kanal „app“.
 // Wegwischen blendet einen Banner aus, bis er sich ändert (Kennung + Text im Gerätespeicher).
@@ -36,8 +36,9 @@ export function visibleBanners(banners: SiteBanner[], dismissed: readonly string
 
 export function toneColor(tone?: string): string {
   if (tone === "live") return colors.live;
-  if (tone === "warning") return colors.gold;
-  if (tone === "success") return "#00FF88";
+  // Jede Farbe hat eine Aufgabe (#1305): eine Warnung ist Orange („Achtung“), Erfolg das weiche Grün - Gold ist Ehre.
+  if (tone === "warning") return roles.warn;
+  if (tone === "success") return roles.ok;
   return colors.cyan;
 }
 
