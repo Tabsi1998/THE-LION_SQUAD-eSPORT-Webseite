@@ -242,10 +242,12 @@ export function requestFor(blockId: string, requests: DutyRequest[] | null | und
 }
 
 /** Die Tönung der Plakette: offen wartet, bestätigt grün, abgelehnt rot, sonst ruhig. */
-export function requestTone(status: string): "cyan" | "success" | "danger" | "neutral" {
+// Ein abgelehnter Wunsch ist eine Sache zum Nachfassen (#1305): Orange wie im Web (REQUEST_CHIP „problem“) - Rot heißt
+// nur „läuft gerade“.
+export function requestTone(status: string): "cyan" | "success" | "warn" | "neutral" {
   if (status === "partner" || status === "open") return "cyan";
   if (status === "approved") return "success";
-  if (status === "rejected" || status === "declined") return "danger";
+  if (status === "rejected" || status === "declined") return "warn";
   return "neutral";
 }
 

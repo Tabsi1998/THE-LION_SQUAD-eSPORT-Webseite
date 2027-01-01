@@ -2,7 +2,7 @@
 // #1305, #1869): Rot nur „läuft gerade“, Grün offen, Cyan angekündigt, Violett die Pause zwischen zwei Tagen, Grau
 // vorbei. Text und Tönung des Zustands-Abzeichens kommen damit aus derselben Phase. Ein Test liest die Web-Tabelle.
 
-export type PhaseTone = "cyan" | "danger" | "default" | "event" | "gold" | "success";
+export type PhaseTone = "cyan" | "danger" | "default" | "event" | "success";
 
 export const PHASE_TONES: Record<string, PhaseTone> = {
   live: "danger",

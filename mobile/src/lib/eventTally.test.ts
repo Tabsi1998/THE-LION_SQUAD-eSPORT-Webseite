@@ -30,7 +30,7 @@ test("Beträge, Schilder und Summensatz wie im Web", () => {
   expect(euro(350)).toBe("3,50 €");
   expect(euro(null)).toBe("0,00 €");
   expect(payChip({ pay_status: "paid" })).toEqual({ label: "Bezahlt", tone: "success" });
-  expect(payChip({ pay_status: "open" })).toEqual({ label: "Offen", tone: "gold" });
+  expect(payChip({ pay_status: "open" })).toEqual({ label: "Offen", tone: "default" });
   expect(payChip({ pay_status: "none" })).toEqual({ label: "Keine Striche", tone: "neutral" });
   expect(listChip("closed").label).toBe("Abgeschlossen");
   expect(listChip("open").label).toBe("Offen");

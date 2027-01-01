@@ -104,10 +104,11 @@ export function euro(cents: unknown): string {
 }
 
 /** Schild je Person: bezahlt (ruhig grün), offen (wartet, Gold) oder keine Striche. */
-export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents"> | null | undefined): { label: string; tone: "success" | "gold" | "neutral" } {
+export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents"> | null | undefined): { label: string; tone: "success" | "default" | "neutral" } {
   if (Number(guest?.overpaid_cents) > 0) return { label: "Guthaben", tone: "success" };
   if (guest?.pay_status === "paid") return { label: "Bezahlt", tone: "success" };
-  if (guest?.pay_status === "open") return { label: "Offen", tone: "gold" };
+  // Offen wartet (#1305, wie die Art „waiting“ im Web) - grau, nicht Gold: Gold ist Ehre.
+  if (guest?.pay_status === "open") return { label: "Offen", tone: "default" };
   return { label: "Keine Striche", tone: "neutral" };
 }
 

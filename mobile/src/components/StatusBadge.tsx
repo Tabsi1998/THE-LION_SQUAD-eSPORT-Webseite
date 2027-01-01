@@ -9,7 +9,8 @@ import { colors, radius, roles } from "../theme";
 import { Label } from "./Text";
 
 // „neutral“: die Art „soon“ des Webs (#1306) - weiße Schrift, heller Rahmen, ohne Fläche; nur mit `tone` gesetzt.
-export type StatusTone = PhaseTone | "neutral";
+// „warn“: Orange für „Achtung“ (#1305), wie die Art „problem“ im Web.
+export type StatusTone = PhaseTone | "neutral" | "warn";
 type PhaseLike = {
   countdown_kind?: string | null;
   label?: string | null;
@@ -148,10 +149,14 @@ export function formatRemaining(targetMs: number, now: number, kind?: string | n
 
 function toneForStatus(value: string): StatusTone {
   const text = normalizeStatusText(value);
-  if (/(abgesagt|cancel|rejected|abgelehnt|gesperrt|geschlossen|closed|error|conflict|klärung|klaerung|klarung|disputed|review|prüfung|pruefung|prufung)/.test(text)) return "danger";
-  if (/(^|\s)(live|lauft|in_progress)(\s|$)/.test(text)) return "danger";
-  if (/(aktiv|active|open|offen|registration_open|check-in|checkin|angemeldet|registered|bestätigt|bestaetigt|bestatigt|confirmed|accepted|approved)/.test(text)) return "success";
-  if (/(pending|ausstehend|wartet|vorschlag|draft|entwurf|planned|geplant|anmeldung|scheduled|proposed|reported|result_pending)/.test(text)) return "gold";
+  // Jede Farbe hat eine Aufgabe (#1305), wie die Zustands-Schilder im Web (docs/status-kinds.json): Orange heißt „Achtung“
+  // (Klärung, Prüfung, Fehler, defekt), Rot nur „läuft gerade“ (auch eine belegte Station), Grün offen und frei, Grau
+  // wartet, abgesagt, abgelehnt oder vorbei. Gold ist Ehre und steht an keinem Zustand.
+  if (/(error|fehler|conflict|konflikt|klärung|klaerung|klarung|disputed|review|prüfung|pruefung|prufung|defekt|broken|problem)/.test(text)) return "warn";
+  if (/(abgesagt|cancel|rejected|abgelehnt|declined|nicht erschienen|no_show|gesperrt|geschlossen|closed)/.test(text)) return "default";
+  if (/(^|\s)(live|lauft|in_progress|belegt|busy|in_use)(\s|$)/.test(text)) return "danger";
+  if (/(aktiv|active|open|offen|registration_open|check-in|checkin|angemeldet|registered|bestätigt|bestaetigt|bestatigt|confirmed|accepted|approved)/.test(text) || /(^|\s)(frei|free)(\s|$)/.test(text)) return "success";
+  if (/(pending|ausstehend|wartet|warteliste|waitlist|reserviert|reserved|vorschlag|draft|entwurf|planned|geplant|anmeldung|scheduled|proposed|reported|result_pending)/.test(text)) return "default";
   if (/(archiv|beendet|finished|completed|veroeffentlicht|veroffentlicht|published)/.test(text)) return "default";
   return "cyan";
 }
@@ -185,13 +190,14 @@ const toneStyles: Record<StatusTone, { badge: ViewStyle; text: { color: string }
     badge: { backgroundColor: "transparent", borderColor: "rgba(255, 255, 255, 0.24)" },
     text: { color: "rgba(255, 255, 255, 0.88)" },
   },
-  gold: {
-    badge: { backgroundColor: "rgba(255, 215, 0, 0.12)", borderColor: "rgba(255, 215, 0, 0.32)" },
-    text: { color: colors.gold },
+  // Achtung (#1305): Orange wie die Art „problem“ im Web.
+  warn: {
+    badge: { backgroundColor: "rgba(255, 159, 67, 0.1)", borderColor: "rgba(255, 159, 67, 0.55)" },
+    text: { color: roles.warn },
   },
   success: {
-    badge: { backgroundColor: "rgba(0, 255, 136, 0.12)", borderColor: "rgba(0, 255, 136, 0.32)" },
-    text: { color: colors.success },
+    badge: { backgroundColor: "rgba(31, 208, 142, 0.12)", borderColor: "rgba(31, 208, 142, 0.4)" },
+    text: { color: roles.ok },
   },
 };
 

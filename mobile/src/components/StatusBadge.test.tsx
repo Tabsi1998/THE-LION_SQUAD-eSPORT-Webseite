@@ -81,6 +81,30 @@ test.each([
   expect(screen.getByTestId("status-badge-text")).toHaveStyle({ color });
 });
 
+// Jede Farbe hat eine Aufgabe (#1305): Orange heißt „Achtung“, Rot nur „läuft gerade“ (auch „belegt“), Grün offen und frei,
+// Grau wartet, abgesagt oder abgelehnt. Gold steht an keinem Zustand.
+test.each([
+  ["Klärung", roles.warn],
+  ["Defekt", roles.warn],
+  ["Abgesagt", colors.muted],
+  ["Abgelehnt", colors.muted],
+  ["Nicht erschienen", colors.muted],
+  ["Warteliste", colors.muted],
+  ["Reserviert", colors.muted],
+  ["Wartet auf Freigabe", colors.muted],
+  ["Belegt", colors.live],
+  ["Frei", roles.ok],
+  ["Check-in offen", roles.ok],
+])("Status „%s“ nimmt seine Farb-Rolle", async (label, color) => {
+  await render(<StatusBadge label={label} />);
+  expect(screen.getByTestId("status-badge-text")).toHaveStyle({ color });
+});
+
+test("Achtung von Hand: der Ton „warn“ ist Orange", async () => {
+  await render(<StatusBadge label="Wunsch: abgelehnt" tone="warn" />);
+  expect(screen.getByTestId("status-badge-text")).toHaveStyle({ color: roles.warn });
+});
+
 test("ohne Phase färbt weiter der Status", async () => {
   await render(<StatusBadge status="live" />);
   expect(screen.getByTestId("status-badge-text")).toHaveStyle({ color: colors.live });
