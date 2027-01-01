@@ -83,16 +83,17 @@ test.describe("Erfolge-Seite am Handy", () => {
     await expect(page.getByTestId("leaderboard-row-10")).toBeAttached();
     await page.waitForLoadState("networkidle");
 
-    // Seit #1270 trägt der Seitenrahmen über der Seite die Reiterleiste der Community. Sie gehört zum Rahmen wie der
-    // Kopf, nicht zum Inhalt der Erfolge-Seite: ihre gemessene Höhe zählt nicht, die Grenze für den Inhalt bleibt.
-    await expect(page.getByTestId("community-tabs")).toBeVisible();
-    const height = await page.evaluate(() => {
-      const bar = document.querySelector("[data-testid='community-tabs']");
-      return document.documentElement.scrollHeight - Math.ceil(bar.getBoundingClientRect().height);
-    });
     // Seit der Schrift-Treppe (#1302) ist Kleintext 14 px, Etiketten 12 px, und die vier Kennzahlen stehen am Handy 2 × 2
     // (in vier Spalten passten die Etiketten nicht mehr): gut vier Bildschirme, der Katalog bleibt zu.
-    expect(height, `Seitenhöhe ohne Reiterleiste ${height} px`).toBeLessThanOrEqual(4.25 * VIEWPORT.height);
+    // Seit #1270 steht über der Seite die Reiterleiste der Community. Die Grenze wächst bewusst um genau ihre gemessene
+    // Höhe (rund 40 px), für den Inhalt der Erfolge-Seite bleibt es bei 4,25 Bildschirmen.
+    await expect(page.getByTestId("community-tabs")).toBeVisible();
+    const { height, bar } = await page.evaluate(() => ({
+      height: document.documentElement.scrollHeight,
+      bar: Math.ceil(document.querySelector("[data-testid='community-tabs']").getBoundingClientRect().height),
+    }));
+    expect(bar, `Reiterleiste ${bar} px`).toBeLessThanOrEqual(64);
+    expect(height, `Seitenhöhe ${height} px, Reiterleiste ${bar} px`).toBeLessThanOrEqual(4.25 * VIEWPORT.height + bar);
     expect(apiCalls.some((call) => call.startsWith("/api/achievements/groups"))).toBe(false);
     expect(apiCalls.some((call) => call.startsWith("/api/achievements/me"))).toBe(false);
     expect(apiCalls).toContain("/api/achievements/leaderboard?limit=10&by=points");
