@@ -6,7 +6,9 @@ Entscheidungen des Obmanns (07. und 08.12.2026): **ein Barverkauf je Event**, **
   „Barverkauf Getränke“, freigegeben und als bar bezahlt auf das gewählte Kassakonto. Nur die Kasse (Bereich Finanzen),
   nur nach dem Abschließen der Liste.
 - **Gebucht wird, was abgehakt ist**: von Gästen, die ganz bezahlt haben, jeder Strich je Getränk und Preis; Teilzahlungen
-  als eine Zeile „Teilzahlungen“. Offenes steht nicht auf dem Beleg.
+  als eine Zeile „Teilzahlungen“. Offenes steht nicht auf dem Beleg. Bezahlt heißt mit Geld gedeckt (#3328): bar hier oder mit
+  Guthaben von früher. Was auf einer Rechnung steht oder auf die nächste Liste geht, steht nie auch hier; vom letzten Mal
+  Offenes, das hier bezahlt wurde, kommt als eigene Zeile dazu.
 - **Lager**: das bucht schon jeder Strich (#2655). Die Zeilen tragen deshalb **kein** Produkt - sonst zöge Dolibarr
   denselben Verbrauch beim Freigeben ein zweites Mal ab.
 - **Genau einmal**: Der Beleg trägt ``ref_ext`` ``tls-strichliste-<Event>``. Jeder neue Versuch sieht zuerst nach, was in
@@ -16,10 +18,11 @@ Entscheidungen des Obmanns (07. und 08.12.2026): **ein Barverkauf je Event**, **
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timezone
 
 from models import new_id, now_utc
 from services import event_tally, event_tally_stock
+from services import event_tally_account as account
 from services.date_text import as_utc
 from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings, write_capable
 from services.dolibarr_policy import CLUB_TZ
@@ -33,6 +36,7 @@ CASH_CODE = "LIQ"
 # Dolibarrs Kontoart „Kasse“ (``llx_bank_account.courant``).
 CASH_ACCOUNT_TYPE = "2"
 PARTIAL_LABEL = "Teilzahlungen Getränke"
+CARRIED_LABEL = "Getränke vom letzten Mal"
 
 BOOKING, BOOKED = "booking", "booked"
 
@@ -50,12 +54,14 @@ async def bookable(db, event_id: str) -> dict:
         {"_id": 0, "guest_key": 1, "drink_id": 1, "drink_name": 1, "price_cents": 1},
     ).to_list(200000)
     # Aus den Zahlungszeilen (Teil 3): stornierte Zahlungen zählen nicht.
-    payments = (await event_tally.paid_by_guest(db, [event_id])).get(event_id, {})
+    payments = (await event_tally.entries_by_guest(db, [event_id])).get(event_id, {})
     totals: dict[str, int] = {}
     for mark in marks:
         totals[mark["guest_key"]] = totals.get(mark["guest_key"], 0) + int(mark.get("price_cents") or 0)
-    full = {key for key, total in totals.items() if payments.get(key, 0) >= total}
-    partial_cents = sum(min(payments.get(key, 0), total) for key, total in totals.items() if key not in full)
+    covered = {key: account.covered_cents(totals.get(key, 0), payments.get(key, [])) for key in set(totals) | set(payments)}
+    debts = {key: account.debt_parts(entries) for key, entries in payments.items()}
+    full = {key for key, cents in covered.items() if cents >= totals.get(key, 0) + sum(part["cents"] for part in debts.get(key, []))}
+    partial_cents = sum(cents for key, cents in covered.items() if key not in full)
     grouped: dict[tuple, dict] = {}
     for mark in marks:
         price = int(mark.get("price_cents") or 0)
@@ -66,18 +72,47 @@ async def bookable(db, event_id: str) -> dict:
         line["qty"] += 1
     # Nur diese Getränke entscheiden über den Steuersatz der Teilzahlungen.
     partial_drinks = sorted({str(mark.get("drink_id")) for mark in marks
-                             if mark["guest_key"] not in full and payments.get(mark["guest_key"], 0) > 0})
+                             if mark["guest_key"] not in full and covered.get(mark["guest_key"], 0) > 0})
     lines = sorted(grouped.values(), key=lambda row: (row["name"].lower(), row["price_cents"]))
+    for part in account.merge_parts([part for key in full for part in debts.get(key, [])]):
+        lines.append({"drink_id": None, "name": CARRIED_LABEL, "price_cents": part["cents"], "qty": 1, "rate": part["rate"]})
     if partial_cents:
         lines.append({"drink_id": None, "name": PARTIAL_LABEL, "price_cents": partial_cents, "qty": 1})
     amount = sum(line["price_cents"] * line["qty"] for line in lines)
-    return {"lines": lines, "amount_cents": amount, "open_cents": sum(totals.values()) - amount, "partial_drinks": partial_drinks}
+    # Offen ist, was weder gedeckt noch auf einer Rechnung oder der nächsten Liste ist.
+    still_open = sum(max(totals.get(key, 0) - sum(int(entry.get("cents") or 0) for entry in payments.get(key, [])), 0) for key in covered)
+    partial_rates = sorted({part["rate"] for key, cents in covered.items() if key not in full and cents > 0 for part in debts.get(key, [])})
+    return {"lines": lines, "amount_cents": amount, "open_cents": still_open, "partial_drinks": partial_drinks, "partial_rates": partial_rates,
+            "covered": [{"key": key, "cents": cents} for key, cents in sorted(covered.items()) if cents > 0]}
+
+
+async def sold_by_guest(db, event_id: str, sale: dict | None) -> dict[str, int]:
+    """Wie viel je Gast schon auf dem Barverkauf steht. Ist später weniger davon gedeckt (Zahlung oder Strich storniert), darf das
+    Abrechnen daraus weder eine Rechnung noch einen Übertrag machen - es wäre derselbe Umsatz ein zweites Mal (#3328)."""
+    sale = sale or {}
+    if "covered" in sale:
+        return {row["key"]: int(row["cents"]) for row in sale["covered"]}
+    booked = str(sale.get("booked_at") or "")
+    if not booked:
+        return {}
+
+    def then(row: dict, since: str) -> bool:
+        return str(row.get(since) or "") <= booked and (not row.get("revoked_at") or str(row["revoked_at"]) > booked)
+
+    # Belege von vor #3328 kennen nur ihren Zeitpunkt: den Stand von damals nachrechnen.
+    totals = event_tally._totals([mark for mark in await event_tally._marks(db, event_id, active_only=False) if then(mark, "created_at")])
+    sold = {}
+    for key, payment in (await event_tally._payments(db, event_id)).items():
+        entries = [{**entry, "revoked_at": None} for entry in event_tally.payment_entries(payment) if then(entry, "paid_at")]
+        sold[key] = account.covered_cents(totals.get(key, {}).get("total_cents", 0), entries)
+    return sold
 
 
 async def _credit(db, event_id: str) -> int:
     totals = event_tally._totals(await event_tally._marks(db, event_id))
-    paid = (await event_tally.paid_by_guest(db, [event_id])).get(event_id, {})
-    return sum(max(cents - totals.get(key, {}).get("total_cents", 0), 0) for key, cents in paid.items())
+    paid = (await event_tally.entries_by_guest(db, [event_id])).get(event_id, {})
+    return sum(max(sum(int(entry.get("cents") or 0) for entry in entries) - totals.get(key, {}).get("total_cents", 0), 0)
+               for key, entries in paid.items())
 
 
 def _cents(invoice: dict) -> int:
@@ -159,13 +194,19 @@ async def preview(db, event: dict) -> dict:
     credit_cents = await _credit(db, event["id"])
     if credit_cents:
         hints.append(f"In der Kassa liegen noch {event_tally._euro(credit_cents)} € Guthaben von Gästen. Das kommt nicht auf den Beleg – "
-                     "auszahlen oder in Dolibarr gesondert eintragen.")
+                     "auszahlen oder unter „Abrechnen“ auf die nächste Liste mitgeben.")
+    elsewhere = sum(state["cents"] for state in (await account.states(db)).values() if state["cents"] > 0)
+    if elsewhere:
+        hints.append(f"Auf Getränkekonten stehen insgesamt {event_tally._euro(elsewhere)} € Guthaben – dieses Geld liegt in der Kassa, gehört aber "
+                     "den Gästen. Auf einen Beleg kommt es erst, wenn es vertrunken ist.")
     if not event_tally_stock.warehouse_of(doc):
         hints.append("Kein Lager gewählt – vom Lager wurde nichts abgebucht.")
     elif await db.event_tally_stock_moves.count_documents(
             {"event_id": event["id"], "state": {"$in": list(event_tally_stock.OPEN_STATES)}}):
         hints.append("Es sind noch Lagerbuchungen offen oder fehlgeschlagen – siehe Bestand.")
     data.pop("partial_drinks")
+    data.pop("partial_rates")
+    data.pop("covered")
     return {**data, "pending_ref": str((pending or {}).get("ref") or ""), "later_cents": later_cents, "can_book": not reason and (sale or {}).get("state") != BOOKED, "reason_text": reason, "accounts": accounts,
             "hints": hints, "sale": _sale_view(sale, data["amount_cents"])}
 
@@ -180,11 +221,12 @@ def _day_timestamp(event: dict) -> int:
     return int(datetime.combine(day, time(12, 0), tzinfo=CLUB_TZ).timestamp())
 
 
-async def _tax_rates(client: DolibarrClient, drinks: list[dict], lines: list[dict], partial_drinks: list[str]) -> dict:
+async def _tax_rates(client: DolibarrClient, drinks: list[dict], lines: list[dict], partial_drinks: list[str],
+                     partial_rates: list[float]) -> dict:
     """Der Steuersatz je Getränk, wie ihn das Produkt in Dolibarr führt; eigene Einträge ohne Produkt sind ohne Steuer.
     Teilzahlungen gehören zu keinem einzelnen Getränk: sie gehen nur, wenn die Getränke der Teilzahler denselben Satz haben."""
     products = {drink["id"]: int(drink["product_id"]) for drink in drinks if event_tally_stock.tracked(drink)}
-    partial = any(line["drink_id"] is None for line in lines)
+    partial = any(line["name"] == PARTIAL_LABEL and line["drink_id"] is None for line in lines)
     cache: dict[int, float] = {}
     rates: dict = {}
     wanted = {line["drink_id"] for line in lines if line["drink_id"]} | (set(partial_drinks) if partial else set())
@@ -194,7 +236,7 @@ async def _tax_rates(client: DolibarrClient, drinks: list[dict], lines: list[dic
             cache[product_id] = float((await client.product(product_id)).get("tva_tx") or 0)
         rates[drink_id] = cache.get(product_id, 0.0) if product_id else 0.0
     if partial:
-        found = {rates[drink_id] for drink_id in partial_drinks}
+        found = {rates[drink_id] for drink_id in partial_drinks} | set(partial_rates)
         if len(found) > 1:
             raise event_tally.TallyError(409, (
                 "Die Getränke der Teilzahlungen haben verschiedene Steuersätze – sie lassen sich keinem zuordnen. "
@@ -228,11 +270,17 @@ async def _store(db, event_id: str, fields: dict) -> None:
     await db.event_tallies.update_one({"event_id": event_id}, {"$set": {f"sale.{key}": value for key, value in fields.items()}})
 
 
+def lock(db, event_id: str, wait_seconds: float = 0):
+    """Eine Buchung je Event zur selben Zeit. Auch das Abrechnen und Zahlungen auf einer abgeschlossenen Liste (#3328) nehmen sie:
+    solange der Beleg entsteht, wandert kein Guthaben weiter. Immer vor der Sperre der Liste."""
+    return mutation_lock(db, f"event_tally_sale:{event_id}", wait_seconds=wait_seconds)
+
+
 async def book(db, event: dict, me: dict, *, account_id: int, amount_cents: int) -> dict:
     """Den Barverkauf anlegen, freigeben und als bar bezahlt buchen - oder eine abgebrochene Buchung fertig machen.
     ``amount_cents`` ist der Betrag, den die Kasse gesehen hat: hat er sich geändert, wird nichts gebucht."""
     try:
-        async with mutation_lock(db, f"event_tally_sale:{event['id']}", wait_seconds=0):
+        async with lock(db, event["id"]):
             await _book(db, event, me, account_id=account_id, amount_cents=amount_cents)
     except MutationLockBusy as exc:
         raise event_tally.TallyError(409, "Die Buchung läuft gerade schon – bitte kurz warten.") from exc
@@ -250,7 +298,10 @@ async def _book(db, event: dict, me: dict, *, account_id: int, amount_cents: int
     problem = await _settings_problem(settings)
     if problem:
         raise event_tally.TallyError(409, problem)
-    data = await bookable(db, event["id"])
+    # Unter der Sperre der Liste: Striche und Zahlungen gehören zum selben Stand, und genau der steht je Gast auf dem Beleg.
+    async with event_tally._lock(db, event["id"]):
+        data = await bookable(db, event["id"])
+    covered = data["covered"]
     ref_ext = ref_ext_for(event["id"])
     try:
         client = DolibarrClient(settings)
@@ -266,18 +317,24 @@ async def _book(db, event: dict, me: dict, *, account_id: int, amount_cents: int
             raise event_tally.TallyError(409, "Der Betrag hat sich geändert – bitte neu laden und prüfen.")
         if invoice:
             invoice_id = int(invoice["id"])
+            # Der Beleg ist von damals, also auch sein Stand. Ein Versuch von vor #3328 kennt nur den Zeitpunkt des Belegs.
+            if "covered" in sale:
+                covered = sale["covered"]
+            elif str(invoice.get("date_creation") or "").isdigit():
+                made = datetime.fromtimestamp(int(invoice["date_creation"]), tz=timezone.utc).isoformat()
+                covered = [{"key": key, "cents": cents} for key, cents in (await sold_by_guest(db, event["id"], {"booked_at": made})).items() if cents > 0]
         else:
             lines = data["lines"]
-            rates = await _tax_rates(client, doc.get("drinks") or [], lines, data["partial_drinks"])
+            rates = await _tax_rates(client, doc.get("drinks") or [], lines, data["partial_drinks"], data["partial_rates"])
             socid = await _customer(client)
             # Vor dem Beleg festhalten, was darauf steht - ein Abbruch ab hier verliert das nicht.
             await db.event_tallies.update_one({"event_id": event["id"]}, {"$set": {"sale": {
-                "state": BOOKING, "ref_ext": ref_ext, "amount_cents": data["amount_cents"], "lines": lines, "error": ""}}})
+                "state": BOOKING, "ref_ext": ref_ext, "amount_cents": data["amount_cents"], "lines": lines, "error": "", "covered": covered}}})
             note = f"Getränke-Strichliste: {event.get('name') or 'Event'} – Barverkauf ohne Namen"
             invoice_id = await client.create_invoice({
                 "socid": socid, "type": 0, "date": _day_timestamp(event), "ref_ext": ref_ext, "note_public": note[:1000],
                 "fk_account": account_id, "mode_reglement_id": cash_type,
-                "lines": [_invoice_line(line, rates[line["drink_id"]]) for line in lines]})
+                "lines": [_invoice_line(line, line["rate"] if "rate" in line else rates[line["drink_id"]]) for line in lines]})
         invoice = await client.invoice(invoice_id)
         if str(invoice.get("statut", invoice.get("status"))) == "0":
             await client.validate_invoice(invoice_id)
@@ -304,7 +361,7 @@ async def _book(db, event: dict, me: dict, *, account_id: int, amount_cents: int
         raise event_tally.TallyError(502, f"{text} – noch einmal buchen setzt fort, es wird nichts doppelt angelegt.") from exc
     now = now_utc().isoformat()
     await _store(db, event["id"], {
-        "state": BOOKED, "ref_ext": ref_ext, "amount_cents": booked_cents,
+        "state": BOOKED, "ref_ext": ref_ext, "amount_cents": booked_cents, "covered": covered,
         "invoice_id": invoice_id, "invoice_ref": str(invoice.get("ref") or ""), "total_cents": total, "account_id": account_id,
         "booked_at": now, "booked_by": me["id"], "error": ""})
     await db.audit_logs.insert_one({"id": new_id(), "action": "event.tally.sale", "actor_id": me["id"], "target_id": event["id"],

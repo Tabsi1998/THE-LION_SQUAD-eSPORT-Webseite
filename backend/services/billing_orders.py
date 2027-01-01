@@ -46,7 +46,7 @@ from services.billing_cases import REBOOKED_CASE
 logger = logging.getLogger("tls.billing")
 
 # Woher Aufträge kommen: Events, Turnier-Startgelder und Shop-Bestellungen (#1717).
-KINDS = ("event", "tournament", "shop")
+KINDS = ("event", "tournament", "shop", "tally")
 OPEN_STATUSES = ("pending", "waiting_write_access", "waiting_link", "waiting_review", "ready")
 # Vor Ort bezahlt (#2869): Ein Auftrag mit Kassenvermerk trägt das Geld in jedem Zustand außer diesen beiden - storniert heißt
 # zurückgenommen, „Rechnung angelegt“ läuft über den Beleg. Auch „gescheitert“ und „angehalten“ zählen (TAB-490).

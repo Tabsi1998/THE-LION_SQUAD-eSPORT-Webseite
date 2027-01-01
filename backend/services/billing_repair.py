@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import logging
 
-from services import billing_orders, event_registration, shop_billing, tournament_fees
+from services import billing_orders, event_registration, event_tally_settle, shop_billing, tournament_fees
 
 logger = logging.getLogger("tls.billing")
 
@@ -82,11 +82,13 @@ async def _repair_tournament(db, tournament: dict, registration: dict):
 
 async def repair_missing_orders(db) -> dict:
     """Jeden eingefrorenen Preis ohne Auftrag nachholen - Event-Anmeldungen, Turnier-Startgelder und Shop-Bestellungen
-    (#1717: jede offene Bestellung ohne Auftrag bekommt hier ihren ersten und einzigen)."""
+    (#1717: jede offene Bestellung ohne Auftrag bekommt hier ihren ersten und einzigen) und abgebrochene Abrechnungen der
+    Getränke-Strichliste (#3328)."""
     counts = {"looked": 0, "repaired": 0, "errors": 0, "skipped": 0, "needs_review": 0}
     await _repair_kind(db, "event", db.event_registrations, db.events, event_registration.ACTIVE_STATUSES, "event_id",
                        _repair_event, counts)
     await _repair_kind(db, "tournament", db.tournament_registrations, db.tournaments, tournament_fees.BILLABLE_STATUSES,
                        "tournament_id", _repair_tournament, counts)
     await shop_billing.repair_missing(db, counts)
+    await event_tally_settle.repair_missing(db, counts)   # Getränke-Strichliste (#3328)
     return counts

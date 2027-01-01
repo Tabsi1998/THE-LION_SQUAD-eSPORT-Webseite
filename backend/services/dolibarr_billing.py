@@ -118,7 +118,11 @@ def tax_confirmed(settings: dict) -> bool:
 def may_auto_validate(settings: dict, order: dict | None = None) -> bool:
     """Gleich freigeben nur mit Schalter, vollständigen Konditionen und bestätigten Steuersätzen. Shop-Belege (#1717)
     zusätzlich nur mit dem Zahlungsziel des Shops und mit Steuerprofil an jeder Zeile - sonst Entwurf."""
-    if not (bool(settings.get("invoice_auto_validate")) and terms_complete(settings) and tax_confirmed(settings)):
+    if not (terms_complete(settings) and tax_confirmed(settings)):
+        return False
+    if (order or {}).get("kind") == "tally":
+        return True   # Die Kasse hat jede dieser Rechnungen in der Vorschau gesehen und ausgelöst (#3328) - das ist die Freigabe.
+    if not settings.get("invoice_auto_validate"):
         return False
     if (order or {}).get("kind") == "shop":
         return bool(shop_payment_term(settings)) and not (order.get("snapshot") or {}).get("tax_open")
@@ -271,6 +275,8 @@ def line_context(facts: dict, line: dict) -> str:
     quantity = int(line.get("quantity") or 1)
     per_person = line.get("basis") == "per_person"
     person = facts.get("person") or ""
+    if facts.get("kind") == "tally":
+        return head   # „Silvester am 31.12.2026“ - die Person steht im Adressfeld (#3328)
     if facts.get("kind") == "shop":
         return head   # „Shop-Bestellung LSW-… am 09.12.2026“ - nie eine Person oder ein Gamertag (#1717)
     if facts.get("kind") == "tournament":
@@ -306,7 +312,7 @@ def invoice_lines(snapshot: dict, settings: dict, facts: dict | None = None, ext
                 desc = f"{desc}\n{context}"
         if index == 0 and (extra_text or "").strip():
             desc = f"{desc}\n{extra_text.strip()}"
-        # Shop-Waren sind Typ 0 (#1717), alles andere Leistungen.
+        # Shop-Waren (#1717) und Getränke (#3328) sind Typ 0, alles andere Leistungen.
         entry = {"desc": desc[:MAX_DESC], "subprice": net, "qty": int(line.get("quantity") or 1), "tva_tx": rate,
                  "product_type": 0 if line.get("product_type") == 0 else 1}
         if line.get("dolibarr_product_id"):
@@ -323,7 +329,7 @@ def invoice_text_preview(order: dict, settings: dict, facts: dict) -> list[str]:
 def invoice_payload(order: dict, socid: int, settings: dict, *, facts: dict, person: str) -> dict:
     snapshot = order.get("snapshot") or {}
     shop = order.get("kind") == "shop"
-    note = source_label(facts) if shop else f"Anmeldung: {source_label(facts)} – {person}"
+    note = source_label(facts) if shop or order.get("kind") == "tally" else f"Anmeldung: {source_label(facts)} – {person}"
     if shop and (snapshot.get("tax_note") or "").strip():
         note = f"{note}\n{snapshot['tax_note'].strip()}"   # Pflichttext der Steuerregeln (#1701)
     if (order.get("invoice_extra_text") or "").strip():
@@ -719,8 +725,9 @@ async def process_order(db, settings: dict, client: DolibarrClient, order: dict)
     """Einen Auftrag bis zum Beleg bringen. Gibt den neuen Status zurück.
 
     Vor Ort (#2869): erst den Auftrag beanspruchen - solange der Job daran arbeitet, lässt er sich nicht zurücknehmen
-    (``tournament_onsite_fees.undo_payment``), und ein schon zurückgenommener wird nicht mehr gebucht."""
-    if not order.get("onsite"):
+    (``tournament_onsite_fees.undo_payment``), und ein schon zurückgenommener wird nicht mehr gebucht. Dasselbe gilt für
+    Rechnungen der Getränke-Strichliste (#3328, ``event_tally_settle.require_revocable``)."""
+    if not order.get("onsite") and order.get("kind") != "tally":
         return await _process_order(db, settings, client, order)
     claim = now_utc().isoformat()
     claimed = await db.billing_orders.update_one({"id": order["id"], "status": {"$ne": "cancelled"}, **onsite_claim_free()},

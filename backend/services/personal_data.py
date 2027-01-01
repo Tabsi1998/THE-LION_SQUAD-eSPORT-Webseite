@@ -282,7 +282,7 @@ PERSONAL: dict[str, Entry] = {
     "event_tally_marks": Entry(OVERWRITTEN, ("event_tally_marks",),
                                "Beträge und Zählung bleiben für die Kasse des Vereins, der Name wird überschrieben"),
     "event_tally_payments": Entry(OVERWRITTEN, ("event_tally_payments",),
-                                  "bezahlter Betrag und Zeitpunkt bleiben für die Kasse, der Name wird überschrieben"),
+                                  "Beträge, Übertrag aufs Getränkekonto und Zeitpunkt bleiben für die Kasse, der Name wird überschrieben"),
     # Dienstplan für Helfer (#2635): die eigenen Dienst- und Pausenblöcke samt veröffentlichtem Abbild und „gesehen“. Als Ansprechperson
     # eines Bereichs: Kennung und freiwilliges Telefon fallen heraus, der Bereich bleibt Vereinsinhalt.
     "duty_shifts": Entry(OVERWRITTEN, ("duty_shifts",), "nie veröffentlichte Blöcke gelöscht; ein veröffentlichter Dienst bleibt ohne "
