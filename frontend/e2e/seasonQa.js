@@ -167,11 +167,15 @@ function defineSeasonQa(config) {
   const pages = config.pages || PAGES;
   const settle = config.settleMs || SETTLE_MS;
   const payload = activePayload(config);
+  // Die Uhr im Browser steht auf `now` und läuft von dort weiter: Die Deko würfelt mit dem Jahr der Geräte-Uhr
+  // (Jahres-Salz, C4 #724). Ohne feste Uhr legte sich die Anordnung an Neujahr neu und die Abnahme kippte von selbst.
+  const pinClock = (target, now = config.now) => target.clock.install({ time: new Date(now) });
   test.describe(config.title, () => {
     test.describe.configure({ timeout: config.timeoutMs || 240000 });
 
     test("PC: kein Überlauf, keine Deko über Text, Kopfzeile frei, Dropdown über der Deko", async ({ page, isMobile }, testInfo) => {
       test.skip(Boolean(isMobile), "Desktop-Prüfung");
+      await pinClock(page);
       await mockSeason(page, payload);
       for (const viewport of DESKTOP) {
         for (const path of pages) await checkPage(page, path, viewport, testInfo, config);
@@ -204,6 +208,7 @@ function defineSeasonQa(config) {
 
     test("Handy und Tablet: kein Überlauf, keine Deko über Text, weniger Deko nach den Grenzen der Saison", async ({ page, isMobile }, testInfo) => {
       test.skip(!isMobile, "Handy-Prüfung");
+      await pinClock(page);
       await mockSeason(page, payload);
       for (const viewport of MOBILE) {
         for (const path of pages) {
@@ -219,6 +224,7 @@ function defineSeasonQa(config) {
     test("Reduced Motion: nichts bewegt sich, die Saison bleibt erkennbar", async ({ page, browser }) => {
       const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
       const quiet = await context.newPage();
+      await pinClock(quiet);
       await mockSeason(quiet, payload);
       await quiet.goto("/");
       await expect.poll(() => quiet.evaluate(() => document.documentElement.dataset.season || ""), { timeout: 15000 }).toContain(config.seasonKey);
@@ -232,6 +238,7 @@ function defineSeasonQa(config) {
     });
 
     test("Saison aus: keine Deko-Elemente, Seite unverändert bedienbar", async ({ page }) => {
+      await pinClock(page, OFF.now);
       await mockSeason(page, OFF);
       await page.goto("/");
       await page.waitForLoadState("networkidle");
