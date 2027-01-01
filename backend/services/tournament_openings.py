@@ -29,6 +29,8 @@ FOLLOW_LIMIT = 50
 # Wer schon dabei ist oder es werden will, braucht den Hinweis nicht.
 REGISTERED_STATUSES = ("pending", "approved", "checked_in", "waitlist")
 OPEN = "registration_open"
+# Obergrenze je Öffnung - wird sie erreicht, steht eine Warnung im Protokoll (bei der Vereinsgröße kaum zu erwarten).
+MAX_FOLLOWERS = 20000
 
 
 async def clean_followed_game_ids(db, wanted, current=None) -> list[str]:
@@ -90,11 +92,19 @@ async def notify_registration_open(db, item: dict, *, source: str = "tournament"
         return 0
     if is_league_staffel(item) or item.get("is_public") is False:
         return 0
+    # Turnier nur auf Einladung oder mit Anmeldung aus: Die Seite zeigt keine offene Anmeldung und die Route lehnt ab -
+    # wie bei den Check-in-Erinnerungen, den News-Karten und Discord schweigt dann auch dieser Hinweis. Fast Laps haben
+    # eigene Schalter (die Meldung kommt dort auch ohne Online-Anmeldung) und bleiben davon unberührt.
+    if source == "tournament" and (item.get("is_invite_only") or item.get("registration_enabled") is False):
+        return 0
     followers = await db.users.find(
         {FIELD: item["game_id"], "is_active": {"$ne": False}, "is_banned": {"$ne": True}}, private_projection(),
-    ).to_list(20000)
+    ).to_list(MAX_FOLLOWERS)
     if not followers:
         return 0
+    if len(followers) >= MAX_FOLLOWERS:
+        logger.warning("[turnier] „Anmeldung offen“ %s: mehr als %d Folgende, nur die ersten bekommen den Hinweis",
+                       log_safe(item["id"]), MAX_FOLLOWERS)
     # Fast Laps haben keine Anmeldeliste wie Turniere (Warteschlange und Rundenzeiten entstehen erst im offenen Zustand),
     # deshalb nimmt dort niemand als „schon angemeldet“ aus.
     registered = await _registered_user_ids(db, item) if source == "tournament" else set()

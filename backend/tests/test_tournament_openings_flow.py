@@ -1,6 +1,6 @@
 """Neue Turniere (#3298) im echten Ablauf: Wer ein Spiel im Profil wählt, bekommt beim Öffnen der Anmeldung genau eine
 Meldung „Anmeldung offen“ - nicht noch einmal nach Schließen und Wieder-Öffnen, nicht für ein anderes Spiel, nicht mit
-abgeschaltetem Thema, nicht mit bestehender Anmeldung, nicht bei Liga-Staffeln, verborgenen Turnieren und vereinsinternen
+abgeschaltetem Thema, nicht mit bestehender Anmeldung, nicht nur auf Einladung, nicht bei Liga-Staffeln, verborgenen Turnieren und vereinsinternen
 Turnieren für Nicht-Mitglieder. Auch der Zeitplan und Fast Laps melden."""
 import pathlib
 import sys
@@ -91,10 +91,29 @@ async def test_the_follower_hears_once_and_nobody_else_does(flow):
     assert row["topic"] == "tournament_openings"
     assert not await _openings(flow, other_game) and not await _openings(flow, muted) and not await _openings(flow, nobody)
 
-    # Schließen und wieder öffnen: keine zweite Meldung.
+    mails_before = await flow.db.mail_jobs.count_documents({"template_key": "tournament_opening"})
+    assert mails_before == 1, "genau eine Mail an das Konto mit dem Spiel"
+
+    # Schließen und wieder öffnen: keine zweite Meldung und keine zweite Mail.
     await _close(flow, staff, tournament)
     await _open(flow, staff, tournament)
     assert len(await _openings(flow, follower)) == 1
+    mails_after = await flow.db.mail_jobs.count_documents({"template_key": "tournament_opening"})
+    assert mails_after == 1
+
+
+@pytest.mark.asyncio
+async def test_invite_only_or_closed_registration_stays_quiet(flow):
+    fc = await _game(flow)
+    follower = await _follower(flow, fc["id"])
+    staff = await flow.add_staff()
+    invite = await flow.create_tournament(status="scheduled", game_id=fc["id"], is_invite_only=True)
+    switched_off = await flow.create_tournament(status="scheduled", game_id=fc["id"], registration_enabled=False)
+    for tournament in (invite, switched_off):
+        await _open(flow, staff, tournament)
+    assert not await _openings(flow, follower)
+    mails = await flow.db.mail_jobs.count_documents({"template_key": "tournament_opening"})
+    assert mails == 0
 
 
 @pytest.mark.asyncio
