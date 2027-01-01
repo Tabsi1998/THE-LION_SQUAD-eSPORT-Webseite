@@ -211,10 +211,10 @@ for (const size of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
 
       // Wie ein Link aus einer Benachrichtigung: die App wechselt die Seite, ohne neu zu laden.
       await page.evaluate(() => {
-        window.history.pushState({}, "", "/community");
+        window.history.pushState({}, "", "/teams");
         window.dispatchEvent(new window.PopStateEvent("popstate"));
       });
-      await expect(page).toHaveURL(/\/community$/);
+      await expect(page).toHaveURL(/\/teams$/);
       await expect(page.locator("html")).not.toHaveAttribute("data-chat-fullscreen", /.*/);
       await expect(page.getByTestId("site-header")).toBeVisible();
       await expect(page.getByTestId("bottom-nav")).toBeVisible();

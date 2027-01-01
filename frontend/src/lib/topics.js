@@ -18,4 +18,7 @@ export const WEB_TOPICS = [
   { topic: "Interne Termine", place: "Events, gold markiert", path: null, menu: null },
   // Dazu aus #1150 (Web): „Teams entdecken“ nur noch unter Community.
   { topic: "Teams", place: "Community → Teams", path: "/teams", menu: "Community" },
+  // #1270: keine Verteilerseite mehr - die Community-Seiten tragen eine gemeinsame Reiterleiste, /community öffnet den
+  // ersten Reiter. Deshalb steht /community nicht mehr im Menü.
+  { topic: "Community-Bereich", place: "die Reiterleiste Chats · Teams · Spieler · Jahreswertung · Erfolge · Server", path: "/community", menu: null },
 ];

@@ -12,6 +12,7 @@ import { useUnreadChats } from "@/hooks/useChats";
 import { Logo } from "@/components/tls/Logo";
 import { MainNav, MobileNav } from "@/components/tls/MainNav";
 import { InvitationBanner } from "@/components/tls/InvitationBanner";
+import { CommunityTabs } from "@/components/tls/CommunityTabs";
 import { CrownCelebration } from "@/components/tls/CrownCelebration";
 import { MatchCallAlert } from "@/components/tls/MatchCallAlert";
 import { LevelUpCelebration } from "@/components/tls/LevelUpCelebration";
@@ -271,6 +272,8 @@ export function PublicLayout({ children }) {
       </header>
       {/* Chat am Handy als Vollbild (#1243): alles mit data-chat-chrome - Kopf, Leisten über und unter dem Inhalt, Fußzeile -
           fällt weg, solange eine Unterhaltung offen ist (index.css, html[data-chat-fullscreen]). `contents`: ohne eigene Box. */}
+      {/* Reiterleiste der Community (#1270): direkt unter dem Kopf, nur auf ihren sechs Seiten. */}
+      <CommunityTabs />
       <div className="contents" data-chat-chrome="">
         {/* Ohne Netz (#1152): „Offline · Stand 14:05“ - der Inhalt darunter bleibt stehen. */}
         <OfflineBar />

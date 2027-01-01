@@ -108,6 +108,16 @@ def test_vorschlag_je_jahr_fest_jedes_jahr_anders_und_hoechstens_zwei_je_seite()
     assert len({egg["pattern"] for egg in first}) == 12
 
 
+def test_vorschlag_legt_nie_zwei_eier_an_dieselbe_stelle():
+    """Ein Vorschlag lässt sich immer speichern (#1270): keine zwei Eier an derselben Stelle, in keinem Jahr - und keins
+    auf /community, das seit #1270 keine Seite mehr ist."""
+    for year in range(2024, 2124):
+        eggs = easter.propose(year)
+        spots = [(egg["route"], egg["spot"]["kind"], egg["spot"]["index"], egg["spot"]["place"]) for egg in eggs]
+        assert [year, len(set(spots))] == [year, len(spots)]
+        assert "/community" not in {egg["route"] for egg in eggs}
+
+
 def test_suchzeitraum_karfreitag_bis_ostermontag():
     start, end = easter.window(2027)
     assert start.isoformat() == "2027-03-26T00:00:00+01:00"

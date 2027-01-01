@@ -406,13 +406,14 @@ test("missing public settings never create a fake email or internal placeholder"
   await expect(page.locator("body")).not.toContainText(/office@|info@|noch im adminbereich zu hinterlegen|image:\s*null|example\.(com|test)/i);
 });
 
-test("public community structure is reachable", async ({ page }) => {
+// #1270: keine Verteilerseite mehr - /community öffnet als Gast die Teams, darüber die Reiterleiste ohne Chats.
+test("public community opens the first tab", async ({ page }) => {
   await page.goto("/community");
   await acceptCookies(page);
-  await expect(page.getByRole("heading", { name: /konten,\s*teams\s*&\s*verein/i })).toBeVisible();
-  await expect(page.getByRole("link", { name: /profile öffnen/i })).toBeVisible();
-  await expect(page.getByRole("link", { name: /teams öffnen/i })).toBeVisible();
-  await expect(page.getByRole("link", { name: /mitglieder öffnen/i })).toBeVisible();
+  await expect(page).toHaveURL(/\/teams$/);
+  const tabs = page.getByTestId("community-tabs");
+  await expect(tabs.getByRole("link")).toHaveText(["Teams", "Spieler", "Jahreswertung", "Erfolge", "Server"]);
+  await expect(page.getByTestId("community-tab-teams")).toHaveAttribute("aria-current", "page");
 });
 
 test("legacy SPA aliases converge on canonical routes", async ({ page }) => {

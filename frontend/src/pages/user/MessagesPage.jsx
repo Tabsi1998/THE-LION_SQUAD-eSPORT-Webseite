@@ -282,9 +282,10 @@ export default function MessagesPage() {
 
   return (
     <PublicLayout>
+      {/* Die Höhen ziehen seit #1270 die Reiterleiste der Community darüber ab (rund 3,5 rem am Handy, 4 rem ab md). */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-6">
-        <div className="md:h-[calc(100dvh-9rem)] md:min-h-[30rem] grid md:grid-cols-[320px_minmax(0,1fr)] gap-4 md:gap-5" data-testid="messages-page">
-          <aside className={`${showList ? "flex" : "hidden md:flex"} flex-col min-h-0 h-[calc(100dvh-7rem)] md:h-auto border border-white/10 bg-[#121212] rounded-sm overflow-hidden`}>
+        <div className="md:h-[calc(100dvh-13rem)] md:min-h-[30rem] grid md:grid-cols-[320px_minmax(0,1fr)] gap-4 md:gap-5" data-testid="messages-page">
+          <aside className={`${showList ? "flex" : "hidden md:flex"} flex-col min-h-0 h-[calc(100dvh-10.5rem)] md:h-auto border border-white/10 bg-[#121212] rounded-sm overflow-hidden`}>
             <div className="px-4 py-3 border-b border-white/10">
               <div className="flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-brand" />
