@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.174.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.173.0...v1.174.0) (2027-01-01)
+
+
+### Neu
+
+* App-Farben nach Rolle – Warnstellen und Wächter für Rohfarben ([#3324](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3324)) ([c027677](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c027677d1b35288cf9e355687125a2f299812713))
+* **app:** my leagues as home area with next match and open tasks ([#3276](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3276)) ([5e8a51b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/5e8a51b0cb36efb24c51369338173f3867010880))
+* Community mit Reiterleiste wie in der App statt Verteilerseite ([#3323](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3323)) ([6259ca6](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6259ca66af1ce4c00897c9145feaf1b7d7ee67f9))
+* Discord-Matchräume je Liga- und Online-Spiel ([#3281](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3281)) ([6fe0091](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/6fe009116b2895bb7c454a8c8b7ca322fa7e2556))
+* Flyer und Plakat im Aufbau der Schilder drucken ([#3296](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3296)) ([b48f699](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/b48f69921a1062db6c050ed17d510afb67cea093))
+* Shop-Checks im Betrieb und Sperre nach einer Wiederherstellung bis zum Abgleich mit Printful ([#3288](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3288)) ([571a8e9](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/571a8e99b75ca7ca20a6b3ec7e3e8359b69e89c8))
+* Shop-Produkte aus Dolibarr zurücklesen, Referenz festhalten, Fehler protokollieren ([#3255](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3255)) ([9cfb43d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/9cfb43d1b0f337fde29563585bd99dbdae247af1))
+* Steuerregeln und Umsatzwarnung im Shop, Shop-Handbuch ergänzt ([#3259](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3259)) ([c2a2c2d](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/c2a2c2d05e90ed5d3118734745bcefbbb9f395fb))
+* Strichliste – Aufstellung „Deine Getränke“ per E-Mail und im Postfach ([#3328](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3328)) ([7d9d5ac](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7d9d5aca1a89de6170dd21370c695ddb61324a3b))
+* Strichliste – Guthaben und kleine offene Beträge gehen auf die nächste Liste ([#3328](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3328)) ([7d9d5ac](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7d9d5aca1a89de6170dd21370c695ddb61324a3b))
+* Strichliste – Offenes nach dem Event mit einem Knopf als Rechnung verschicken ([#3328](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3328)) ([7d9d5ac](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7d9d5aca1a89de6170dd21370c695ddb61324a3b))
+* Strichlisten – Übersicht der Getränkekonten mit einstellbarer Rechnungsgrenze ([#3328](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3328)) ([7d9d5ac](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/7d9d5aca1a89de6170dd21370c695ddb61324a3b))
+* Vorstands-Dashboard und ein Jahresbericht mit Geldbeträgen nur für den Vorstand ([#3258](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3258)) ([8b36463](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/8b364637293b9e037d14b9f2275085913ce667d3))
+* Zustands-Schilder in der App wie auf der Website ([#3325](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3325)) ([08db18c](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/08db18c758b5e19ef864a1a2da8f2468392191bc))
+
+
+### Fehlerbehebungen
+
+* Erfolgs-Tests mit Tageszählung kippen nicht mehr um Mitternacht ([#3321](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3321)) ([2a735b7](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/2a735b7b4e186bac95a96c9577aab7fb74d588d7))
+
 ## 1.173.0 (31.12.2026)
 
 ### Neu
