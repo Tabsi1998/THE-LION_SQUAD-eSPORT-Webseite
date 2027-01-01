@@ -524,7 +524,10 @@ Mehrtägiges (ab 24 Stunden) zeigt „30.–2.“ und beide Monate („Nov–Dez
 bzw. „… bis Mittwoch, 2. Dezember“; die Kachel ist ein `<time dateTime>`. Größen `sm` 44, `md` 52 (Vorgabe), `lg` 64 px;
 `grow` wächst ab 1024 px auf 64 px (Kalender „Als Nächstes“). Die Teile rechnet `dateTileParts` in `lib/datetime.js`
 (Wiener Tage), Maße und Fälle stehen in `frontend/src/lib/dateTile.cases.json` – die App nimmt dieselbe Datei.
-Neben der Kachel steht nur noch die Uhrzeit, nicht noch einmal das Datum.
+Neben der Kachel steht nur noch die Uhrzeit, nicht noch einmal das Datum; mehrtägige Events auf der Startseite sagen
+„3 Tage“ und, wenn sie laufen, den Stand. Ausnahme: Ligen behalten den Zeitraum der Season (`periodLine`), weil die
+Kachel das Jahr nicht zeigt. Zusammengefasste Event-Tage im Kalender sind ein
+Zeitraum, auch unter 24 Stunden (`tileSpan` gibt `multi` an die Kachel).
 
 Im Einsatz: Startseite („Nächste Termine“), Kalender (Liste, „Mein Kalender“, „Als Nächstes“), Dashboard („Nächste
 Termine“), Mitgliederbereich (nächste Versammlung, Helferdienste). Noch offen: Event-Liste und Turnierliste (dort heute

@@ -455,7 +455,7 @@ function NextUp({ items }) {
           const counts = league ? leagueSeatsLine(item) : liveCountLine(item);
           // Datums-Kachel (#1318): das Datum steht links als Kachel, rechts nur noch Uhrzeit bzw. der Stand mehrtägiger Events.
           const multi = league || Boolean(item.schedule?.multi_day);
-          const when = league ? periodLine(item) : item.start_date && (scheduleLine(item.schedule) || formatClock(item.start_date));
+          const when = league ? periodLine(item) : item.start_date && (multi ? multiDayLine(item.schedule) : formatClock(item.start_date));
           return (
             <Link
               key={key}
@@ -604,6 +604,16 @@ function normalizeTimelineItem(item, kind, source, sourcePriority) {
   const label = kind === "event" ? item.name : item.title;
   const url = kind === "event" ? `/events/${slug}` : kind === "tournament" ? `/tournaments/${slug}` : `/fastlap/${slug}`;
   return { ...item, kind, source, sourcePriority, url, label };
+}
+
+/**
+ * Neben der Datums-Kachel (#1318) ein mehrtägiges Event ohne zweites Datum: „3 Tage“, läuft es, dazu der Stand
+ * („3 Tage · Tag 2 läuft“). Ohne Zahl der Tage bleibt die ganze Zeile vom Server.
+ */
+function multiDayLine(schedule) {
+  if (!schedule?.count) return scheduleLine(schedule);
+  const now = ["running", "break"].includes(schedule.now?.state) ? schedule.now.text : "";
+  return [`${schedule.count} Tage`, now].filter(Boolean).join(" · ");
 }
 
 const MAX_LEAGUE_ROWS = 2;

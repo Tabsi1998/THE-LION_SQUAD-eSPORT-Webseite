@@ -14,7 +14,7 @@ const colors = JSON.parse(readFileSync(path.join(root, "../../docs/category-colo
 describe("dateTileParts", () => {
   for (const item of CASES.cases) {
     test(item.note, () => {
-      expect(dateTileParts(item.start, item.end, { now: new Date(item.now || CASES.now) })).toEqual(item.expected);
+      expect(dateTileParts(item.start, item.end, { now: new Date(item.now || CASES.now), multi: Boolean(item.multi) })).toEqual(item.expected);
     });
   }
 

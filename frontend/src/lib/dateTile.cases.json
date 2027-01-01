@@ -1,5 +1,5 @@
 {
-  "_info": "Datums-Kachel (#1318, Fabians Variante A - Kachel mit Farbkopf): Maße in px (Breite, Tag, Tag mehrtägig, Kopf, Monat) und Fälle für Website (lib/dateTile.test.js, components/tls/DateTile.test.jsx) und App. Die Farbe des Kopfs ist die dunkle Fassung der Art (docs/category-colors.json, kindsDark), die Schrift darauf weiß. Gerechnet in Wiener Zeit, mehrtägig erst ab 24 Stunden; `now` ist der Bezugszeitpunkt, ein Fall kann ihn überschreiben.",
+  "_info": "Datums-Kachel (#1318, Fabians Variante A - Kachel mit Farbkopf): Maße in px (Breite, Tag, Tag mehrtägig, Kopf, Monat) und Fälle für Website (lib/dateTile.test.js, components/tls/DateTile.test.jsx) und App. Die Farbe des Kopfs ist die dunkle Fassung der Art (docs/category-colors.json, kindsDark), die Schrift darauf weiß. Gerechnet in Wiener Zeit, mehrtägig erst ab 24 Stunden, außer ein Fall setzt `multi` (zusammengefasste Event-Tage); `now` ist der Bezugszeitpunkt, ein Fall kann ihn überschreiben.",
   "sizes": {
     "sm": { "width": 44, "day": 20, "dayMulti": 11, "head": 10, "month": 10 },
     "md": { "width": 52, "day": 24, "dayMulti": 13, "head": 11, "month": 11 },
@@ -20,6 +20,7 @@
     { "note": "über den Jahreswechsel, Jänner wie in Österreich; vorgelesen mit Jahr", "start": "2026-12-30T09:00:00Z", "end": "2027-01-02T09:00:00Z", "expected": { "head": "Mi", "day": "30.–2.", "month": "Dez–Jän", "label": "Mittwoch, 30. Dezember bis Samstag, 2. Jänner 2027", "start": "2026-12-30", "multi": true, "today": false } },
     { "note": "eine Nacht bis 1 Uhr ist kein Zeitraum (unter 24 Stunden)", "start": "2026-11-28T21:00:00Z", "end": "2026-11-29T00:00:00Z", "expected": { "head": "Sa", "day": "28", "month": "Nov", "label": "Samstag, 28. November", "start": "2026-11-28", "multi": false, "today": false } },
     { "note": "zwei reine Kalendertage sind ein Zeitraum", "start": "2026-11-28", "end": "2026-11-29", "expected": { "head": "Sa", "day": "28.–29.", "month": "Nov", "label": "Samstag, 28. November bis Sonntag, 29. November", "start": "2026-11-28", "multi": true, "today": false } },
+    { "note": "zusammengefasste Event-Tage unter 24 Stunden (multi vom Kalender) sind ein Zeitraum", "start": "2026-11-28T13:00:00Z", "end": "2026-11-29T11:00:00Z", "multi": true, "expected": { "head": "Sa", "day": "28.–29.", "month": "Nov", "label": "Samstag, 28. November bis Sonntag, 29. November", "start": "2026-11-28", "multi": true, "today": false } },
     { "note": "Ende vor dem Beginn zählt nicht", "start": "2026-11-30T09:00:00Z", "end": "2026-11-29T09:00:00Z", "expected": { "head": "Mo", "day": "30", "month": "Nov", "label": "Montag, 30. November", "start": "2026-11-30", "multi": false, "today": false } }
   ],
   "empty": ["", null, "2026-02-30", "kein Datum"]

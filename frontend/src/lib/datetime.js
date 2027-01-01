@@ -121,14 +121,16 @@ function spokenDay(day, thisYear) {
  * Die Teile der Datums-Kachel (#1318): Kopf (Wochentag kurz, „heute“, wenn der Termin heute ist oder gerade läuft),
  * groß der Tag („30“, mehrtägig „30.–2.“), darunter der Monat („Nov“, über die Monatsgrenze „Nov–Dez“). Dazu `label`
  * zum Vorlesen („Freitag, 30. November“, mehrtägig „… bis Sonntag, 2. Dezember“) und `start` für `<time dateTime>`.
- * Gezählt in Wiener Tagen; mehrtägig erst ab 24 Stunden Dauer. Ohne gültigen Beginn `null`. Fälle für Web und App: lib/dateTile.cases.json.
+ * Gezählt in Wiener Tagen; mehrtägig erst ab 24 Stunden Dauer. Mit `multi: true` legt der Aufrufer fest, dass es mehrtägig
+ * ist (die zusammengefassten Tage eines Events, lib/calendar.js `tileSpan`) - dann zählt jeder Wiener Tag bis zum Ende.
+ * Ohne gültigen Beginn `null`. Fälle für Web und App: lib/dateTile.cases.json.
  */
-export function dateTileParts(start, end, { now = new Date() } = {}) {
+export function dateTileParts(start, end, { now = new Date(), multi: forced = false } = {}) {
   const first = start == null || start === "" || noSuchDay(start) ? "" : viennaDay(start);
   if (!first) return null;
   const endDay = end == null || end === "" || noSuchDay(end) ? "" : viennaDay(end);
   // Mehrtägig erst ab 24 Stunden wie im Kalender (lib/calendar.js) - eine Nacht bis 1 Uhr bleibt ein Tag.
-  const long = endDay > first && asInstant(end).getTime() - asInstant(start).getTime() >= DAY_MS;
+  const long = endDay > first && (forced || asInstant(end).getTime() - asInstant(start).getTime() >= DAY_MS);
   const last = long ? endDay : first;
   const today = todayOf(now);
   const thisYear = today.slice(0, 4);

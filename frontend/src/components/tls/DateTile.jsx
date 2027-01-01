@@ -16,10 +16,10 @@ export function dateTileKind(kind) {
  * Mehrtägiges zeigt „30.–2.“ und beide Monate. Größen `sm` 44 px, `md` 52 px, `lg` 64 px (lib/dateTile.cases.json).
  * Mit `grow` wächst die Kachel ab 1024 px auf die große Fassung (Kalender „Als Nächstes“ am PC).
  * Vorlesehilfen hören das ganze Datum („Freitag, 30. November“); die Teile der Kachel stehen `aria-hidden`.
- * Ohne gültiges Datum kommt nichts.
+ * `multi` erzwingt den Zeitraum bis `end` auch unter 24 Stunden (zusammengefasste Event-Tage). Ohne gültiges Datum kommt nichts.
  */
-export function DateTile({ start, end, kind = "event", size = "md", grow = false, now, className = "", testId }) {
-  const parts = dateTileParts(start, end, { now });
+export function DateTile({ start, end, multi = false, kind = "event", size = "md", grow = false, now, className = "", testId }) {
+  const parts = dateTileParts(start, end, { now, multi });
   if (!parts) return null;
   const art = dateTileKind(kind);
   const sized = SIZES.includes(size) ? size : "md";

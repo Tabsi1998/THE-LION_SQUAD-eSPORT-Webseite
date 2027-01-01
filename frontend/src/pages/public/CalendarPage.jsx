@@ -402,7 +402,7 @@ function ItemRow({ item, withDate = false, grow = false }) {
   // Datums-Kachel (#1318): in Listen steht das Datum links als Kachel, daneben nur noch die Uhrzeit. Am gewählten Tag
   // des Monats steht der Tag schon darüber - dort bleibt es bei Punkt und Uhrzeit.
   const span = withDate ? tileSpan(item) : null;
-  const tile = span?.start ? <DateTile start={span.start} end={span.end} kind={item.kind} grow={grow} testId={`calendar-tile-${item.kind}-${item.id}`} /> : null;
+  const tile = span?.start ? <DateTile start={span.start} end={span.end} multi={span.multi} kind={item.kind} grow={grow} testId={`calendar-tile-${item.kind}-${item.id}`} /> : null;
   const when = tile ? clockLabel(item) : withDate ? spanLabel(item) : item.all_day ? "ganztägig" : timeLabel(item.start);
   // „Mein Kalender“ (#1788): der eigene Stand vom Server als Plakette; im Vereinskalender bleibt „Angemeldet“.
   const badge = ownBadge(item);

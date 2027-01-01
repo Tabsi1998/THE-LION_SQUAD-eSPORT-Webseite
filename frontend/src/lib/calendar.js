@@ -251,13 +251,15 @@ export function spanLabel(item, now = new Date()) {
 
 /**
  * Was die Datums-Kachel (#1318) einer Zeile zeigt: mehrtägig Beginn und Ende, ganztägig der Kalendertag, sonst der Beginn.
- * Daneben steht dann nur noch die Uhrzeit (`clockLabel`) - das Datum sagt die Kachel.
+ * Daneben steht dann nur noch die Uhrzeit (`clockLabel`) - das Datum sagt die Kachel. `multi` gibt die Regel von
+ * `isMultiDay` an die Kachel weiter: zwei Event-Tage sind ein Zeitraum, auch wenn sie zusammen keine 24 Stunden dauern.
  */
 export function tileSpan(item) {
   const start = parseIso(item?.start);
-  if (!start) return { start: null, end: null };
-  if (item.all_day && item.day) return { start: item.day, end: null };
-  return { start, end: isMultiDay(item) ? parseIso(item.end) || start : null };
+  if (!start) return { start: null, end: null, multi: false };
+  if (item.all_day && item.day) return { start: item.day, end: null, multi: false };
+  const multi = isMultiDay(item);
+  return { start, end: multi ? parseIso(item.end) || start : null, multi };
 }
 
 /** Die Uhrzeit neben der Kachel: „18:00“, ganztägig „ganztägig“, mehrtägig nichts (den Zeitraum zeigt die Kachel). */
