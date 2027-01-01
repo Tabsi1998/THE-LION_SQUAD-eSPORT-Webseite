@@ -47,6 +47,16 @@ async def flow(monkeypatch):
 
 
 @pytest.fixture
+def still_clock(monkeypatch):
+    """Die Uhr steht still. Tests, die „heute“ (Wien) selbst ausrechnen und dann zählen lassen, kippten sonst, wenn der
+    Lauf über Mitternacht geht - der Test rechnet mit dem alten Tag, der Server zählt schon den neuen (#3257)."""
+    moment = now_utc()
+    monkeypatch.setattr(triggers, "now_utc", lambda: moment)
+    monkeypatch.setattr(counters, "now_utc", lambda: moment)
+    return moment
+
+
+@pytest.fixture
 def mails(monkeypatch):
     sent = []
 
@@ -217,7 +227,7 @@ async def test_abgeholt_beim_abholen_auch_fuer_das_team(flow, mails):
 
 
 @pytest.mark.asyncio
-async def test_app_serie_zaehlt_tage_in_folge_beim_app_start(flow):
+async def test_app_serie_zaehlt_tage_in_folge_beim_app_start(flow, still_clock):
     me = await flow.add_user(name="Dauernutzer")
     today = datetime.fromisoformat(triggers._today())
     # Zwei Tage vor heute mit der App, dazwischen keine Lücke - heute macht die Serie voll.
@@ -403,7 +413,7 @@ async def test_rueckmelder_zwei_abgaben_zugleich_zaehlen_einmal(flow, monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_kalender_und_rueckblick_speichern_nur_den_tag(flow):
+async def test_kalender_und_rueckblick_speichern_nur_den_tag(flow, still_clock):
     """Review #2691, Punkt 6: Für Kalender-Abruf und Rückblick reicht der Tag - auch ``first_at`` und ``last_at`` ohne Uhrzeit."""
     me = await flow.add_user(name="Sparsam")
     assert await triggers.note_calendar_day(me["id"]) is True
@@ -603,7 +613,7 @@ async def test_zwei_einlaesse_zugleich_ergeben_nie_zwei_erste(flow, monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_kalender_stammgast_zaehlt_je_tag_einmal(flow):
+async def test_kalender_stammgast_zaehlt_je_tag_einmal(flow, still_clock):
     me = await flow.add_user(name="Planer")
     flow.act_as(me)
     path = (await flow.post("/api/calendar/personal")).json()["path"]

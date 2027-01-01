@@ -77,6 +77,22 @@ async def test_an_order_freezes_prices_markup_shipping_tax_profile_gamertag_desi
 
 
 @pytest.mark.asyncio
+async def test_the_tax_rules_set_shipping_profile_and_invoice_note_and_freeze_them(db):
+    """#1701: Steuerprofil für Versand und Pflichttext aus den Shop-Einstellungen - eingefroren, eine spätere Änderung
+    trifft nur neue Bestellungen."""
+    _product, variant = await catalog(db, tax_profile=None, personalization="none")
+    await db.settings.insert_one({"id": "shop", "shipping_tax_profile": "standard",
+                                  "invoice_tax_note": "Pflichthinweis laut Vereinsbuchhaltung"})
+    order, _ = await place(db, variant, gamertag=None)
+    assert order["frozen"]["tax_profile"] == "standard"
+    assert order["frozen"]["tax_note"] == "Pflichthinweis laut Vereinsbuchhaltung"
+    await db.settings.update_one({"id": "shop"}, {"$set": {"shipping_tax_profile": "none", "invoice_tax_note": ""}})
+    assert (await shop_orders.get_order(db, order["id"]))["frozen"]["tax_profile"] == "standard"
+    newer, _ = await place(db, variant, key="bestellung-0002", gamertag=None)
+    assert newer["frozen"]["tax_profile"] == "none" and "tax_note" not in newer["frozen"]
+
+
+@pytest.mark.asyncio
 async def test_later_catalog_changes_do_not_touch_a_placed_order(db):
     product, variant = await catalog(db)
     order, _ = await place(db, variant)
