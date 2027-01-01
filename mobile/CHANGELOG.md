@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Mobile: Event → Getränke-Strichliste: Unter „Geld eingeworfen? Hier eintragen“ trägst du selbst ein, was du in die Kassa geworfen hast – passend, 5, 10, 20 oder 50 € oder ein eigener Betrag. Mehr als offen wird Guthaben. Deine Zahlungen stehen unter deinen Strichen; was du am Handy eingetragen hast, nimmst du bei einem Vertipper gleich wieder zurück. Wie im Web. (#3317)
 - Mobile: Event → Getränke-Strichliste: Hast du an der Kasse mehr bezahlt, als offen war, steht dein Guthaben bei deiner Summe. Die nächsten Getränke zehren es auf. Wie im Web. (#3314)
 - Mobile: Neu „Meine Ligen“: Auf Home steht „Mein nächstes Spiel“ mit den offenen Aufgaben, „Meine Ligen“ zeigt je laufender Staffel der eigenen Co-Teams eine Karte mit Abzeichen, Platz und Zone, nächstem Spiel und – für Captain, Vertreter und Teamleitung – den Aufgaben: Terminvorschlag oder Verschiebung beantworten, Ergebnis melden oder bestätigen, Map-Veto, Ready-Check, Aufstellung. Antippen öffnet das Spiel. Mehrere Ligen und Co-Teams stehen untereinander, auf dem Tablet in zwei Spalten. Die Karten erscheinen gestaffelt, ein Platzwechsel gleitet; mit „Bewegung reduzieren“ steht alles sofort. (#1643)
 
