@@ -96,7 +96,7 @@ export function PersonalFeedCard({ onStatus, style, testID = "calendar-personal"
   return (
     <Card style={[styles.card, style]} testID={testID}>
       <View style={styles.eyebrow}>
-        <Ionicons name="calendar-outline" size={15} color={roles.honor} />
+        <Ionicons name="calendar-outline" size={15} color={roles.brand} />
         <Muted style={styles.eyebrowText}>AUTOMATISCH IN DEINEN KALENDER</Muted>
       </View>
       <Muted>
@@ -198,8 +198,9 @@ function CopyButton({ url, testID }: { url: string; testID: string }) {
 }
 
 const styles = StyleSheet.create({
+  // Ein Angebot an dich, keine Ehre (#1305): Cyan wie `border-brand/40` im Web (PersonalFeedCard.jsx).
   card: {
-    borderColor: "rgba(255,215,0,0.4)",
+    borderColor: "rgba(35,170,225,0.4)",
     gap: 10,
   },
   eyebrow: {
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   eyebrowText: {
-    color: roles.honor,
+    color: roles.brand,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -236,10 +237,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   once: {
-    color: roles.warn,
+    color: roles.muted,
   },
   problem: {
-    color: colors.live,
+    color: roles.warn,
   },
   guideToggle: {
     alignItems: "center",

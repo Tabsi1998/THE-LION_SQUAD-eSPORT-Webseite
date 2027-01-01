@@ -182,8 +182,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     position: "absolute",
   },
+  // Eigene Anmeldung auf dem Balken: weißer Rand wie im Web (CalendarPage, inset 1.5px) - Gold heißt Ehre (#1305), Cyan
+  // verschwände auf dem Turnier-Balken.
   barMine: {
-    borderColor: colors.gold,
+    borderColor: colors.white,
     borderWidth: 1.5,
   },
   barOpenStart: {

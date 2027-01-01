@@ -15,10 +15,10 @@ import { Body, Heading, Muted, Title } from "../../components/Text";
 import { api, errorMessage } from "../../lib/api";
 import { formatDate, formatNewsCategory } from "../../lib/format";
 import { applyScope, internalLabel, type ScopeFilter } from "../../lib/memberArea";
-import { withoutRepeatedBanners } from "../../lib/newsCards";
+import { newsCategoryColor, withoutRepeatedBanners } from "../../lib/newsCards";
 import { newsCategoryCounts, newsCategoryKey } from "../../lib/newsFilter";
 import type { MoreStackParamList } from "../../navigation/types";
-import { colors, radius, typeScale } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 import type { NewsPost } from "../../types";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "NewsList">;
@@ -187,16 +187,16 @@ function FeaturedNewsCard({ post, onPress }: { post: NewsPost; onPress: () => vo
           <MediaImage
             uri={post.banner_url}
             style={styles.featuredImage}
-            fallback={<Ionicons name="newspaper-outline" color={colors.gold} size={30} />}
+            fallback={<Ionicons name="newspaper-outline" color={roles.quiet} size={30} />}
           />
         ) : (
           <NewsTextCard news={post} style={styles.featuredImage} testID={`news-text-card-${post.id}`} />
         )}
         <View style={styles.featuredBody}>
           <View style={styles.top}>
-            {post.pinned ? <Muted style={styles.badgePinned}>TOP</Muted> : null}
-            {internalLabel(post) ? <Muted style={styles.badgePinned} testID="news-internal">{internalLabel(post)}</Muted> : null}
-            {post.category ? <Muted style={styles.badgeCategory}>{formatNewsCategory(post.category)}</Muted> : null}
+            {post.pinned ? <Muted style={styles.badgePinned} testID="news-pinned">TOP</Muted> : null}
+            {internalLabel(post) ? <Muted style={styles.badgeInternal} testID="news-internal">{internalLabel(post)}</Muted> : null}
+            {post.category ? <Muted style={[styles.badgeCategory, { color: newsCategoryColor(newsCategoryKey(post.category)) }]} testID={`news-category-${post.id}`}>{formatNewsCategory(post.category)}</Muted> : null}
           </View>
           <Heading>{post.title}</Heading>
           <Muted>{formatDate(post.published_at || post.created_at)}</Muted>
@@ -219,7 +219,7 @@ function NewsCard({ post, onPress }: { post: NewsPost; onPress: () => void }) {
           <MediaImage
             uri={post.banner_url}
             style={styles.image}
-            fallback={<Ionicons name="newspaper-outline" color={colors.gold} size={24} />}
+            fallback={<Ionicons name="newspaper-outline" color={roles.quiet} size={24} />}
           />
         ) : (
           <NewsTextCard news={post} size="thumb" style={styles.image} testID={`news-text-card-${post.id}`} />
@@ -227,8 +227,8 @@ function NewsCard({ post, onPress }: { post: NewsPost; onPress: () => void }) {
         <View style={styles.text}>
           <View style={styles.top}>
             <Body style={styles.title}>{post.title}</Body>
-            {internalLabel(post) ? <Muted style={styles.badgePinned} testID="news-internal">{internalLabel(post)}</Muted> : null}
-            {post.category ? <Muted style={styles.badgeCategory}>{formatNewsCategory(post.category)}</Muted> : null}
+            {internalLabel(post) ? <Muted style={styles.badgeInternal} testID="news-internal">{internalLabel(post)}</Muted> : null}
+            {post.category ? <Muted style={[styles.badgeCategory, { color: newsCategoryColor(newsCategoryKey(post.category)) }]} testID={`news-category-${post.id}`}>{formatNewsCategory(post.category)}</Muted> : null}
           </View>
           <Muted>{formatDate(post.published_at || post.created_at)}</Muted>
           {post.excerpt || post.summary ? <Muted numberOfLines={2}>{post.excerpt || post.summary}</Muted> : null}
@@ -290,12 +290,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
   },
+  // „Verein“ ist Ehre (#1305) - Gold bleibt.
   chipGold: {
     backgroundColor: "rgba(255, 215, 0, 0.14)",
     borderColor: "rgba(255, 215, 0, 0.4)",
   },
   chipTextGold: {
-    color: colors.gold,
+    color: roles.honor,
   },
   resultCount: {
     color: colors.muted,
@@ -341,23 +342,36 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     minWidth: "58%",
   },
+  // Angepinnt ist kein Zustand und keine Ehre (#1305): weiß wie die Stecknadel im Web (NewsPage.jsx).
   badgePinned: {
-    backgroundColor: "rgba(240, 180, 41, 0.14)",
-    borderColor: "rgba(240, 180, 41, 0.34)",
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    borderColor: "rgba(255, 255, 255, 0.24)",
     borderRadius: radius.lg,
     borderWidth: 1,
-    color: colors.gold,
+    color: colors.white,
     fontSize: typeScale.label,
     fontWeight: "900",
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  badgeCategory: {
-    backgroundColor: "rgba(35, 170, 225, 0.1)",
-    borderColor: "rgba(35, 170, 225, 0.28)",
+  // Nur für Mitglieder: Mitgliedschaft ist Ehre (#1305) - Gold wie die Krone im Web.
+  badgeInternal: {
+    backgroundColor: "rgba(240, 180, 41, 0.14)",
+    borderColor: "rgba(240, 180, 41, 0.34)",
     borderRadius: radius.lg,
     borderWidth: 1,
-    color: colors.cyan,
+    color: roles.honor,
+    fontSize: typeScale.label,
+    fontWeight: "900",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  // Kategorie in ihrer Farbe (#1305, newsCategoryColor) auf neutralem Grund - wie die Zeile über dem Titel im Web.
+  badgeCategory: {
+    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    borderColor: "rgba(255, 255, 255, 0.16)",
+    borderRadius: radius.lg,
+    borderWidth: 1,
     fontSize: typeScale.label,
     fontWeight: "900",
     paddingHorizontal: 7,
@@ -376,6 +390,6 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   error: {
-    color: colors.live,
+    color: roles.warn,
   },
 });

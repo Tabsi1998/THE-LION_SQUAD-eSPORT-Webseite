@@ -191,8 +191,9 @@ const styles = StyleSheet.create({
   bucket: {
     gap: 8,
   },
+  // Fehler beim Laden ist Achtung, nicht „läuft gerade“ (#1305) - Orange wie `text-warn` im Web.
   problem: {
-    color: colors.live,
+    color: roles.warn,
   },
   row: {
     backgroundColor: colors.card,

@@ -42,3 +42,12 @@ test("Kalender: Ecken nur an deinen Tagen, Legende mit dem Ecken-Zeichen", async
   expect(StyleSheet.flatten(screen.getByTestId("calendar-day-2026-12-12").props.style).borderColor).toBe("transparent");
   expect(screen.getByTestId("calendar-legend-you")).toBeTruthy();
 });
+
+// Farb-Rollen (#1305): Dein mehrtägiger Termin trägt einen weißen Rand wie im Web - Gold heißt Ehre, nicht „du“.
+test("Balken deiner Anmeldung mit weißem Rand, fremde ohne", async () => {
+  await render(
+    <MonthCalendar year={2026} month={11} items={[{ ...LAN, mine: true }, { ...LAN, id: "other", title: "Andere LAN", start: "2026-12-21T10:00:00+01:00", end: "2026-12-22T22:00:00+01:00" }]} selected={null} onSelect={jest.fn()} onShift={jest.fn()} today={new Date("2026-12-02T10:00:00Z")} />,
+  );
+  expect(StyleSheet.flatten(screen.getByTestId("calendar-bar-event-lan").props.style)).toMatchObject({ borderColor: "#FFFFFF", borderWidth: 1.5 });
+  expect(StyleSheet.flatten(screen.getByTestId("calendar-bar-event-other").props.style).borderColor).toBeUndefined();
+});
