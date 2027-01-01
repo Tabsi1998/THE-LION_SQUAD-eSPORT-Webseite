@@ -9,7 +9,7 @@ import {
 } from "./statusKinds";
 
 // Zustands-Schilder (#1306): eine Tabelle für jeden Zustand. Dieser Test hält drei Stellen gleich - lib/statusKinds.js,
-// docs/status-kinds.json (die App liest sie später, wie docs/category-colors.json) und das Aussehen in styles/system.css -
+// docs/status-kinds.json (die App hält ihre Kopie gleich, wie bei docs/category-colors.json) und das Aussehen in styles/system.css -
 // und wacht darüber, dass jeder bekannte Zustand eine Art und ein Wort hat.
 
 const root = process.cwd();

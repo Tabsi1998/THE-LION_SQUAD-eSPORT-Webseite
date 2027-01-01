@@ -4,7 +4,6 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
 import { companionNamesText } from "../lib/eventCompanions";
 import { seatsOf } from "../lib/eventParticipants";
 import { STAFF_SEARCH_FROM, checkInText, matchesSearch } from "../lib/eventSeats";
-import { formatStatus } from "../lib/format";
 import { colors } from "../theme";
 import type { EventRegistration } from "../types";
 import { Button } from "./Button";
@@ -79,7 +78,7 @@ const StaffRow = React.memo(function StaffRow({ entry, canCheckIn, busy, working
     <View style={styles.row} testID={`event-staff-row-${id}`}>
       <View style={styles.head}>
         <Body style={[styles.strong, styles.flex]}>{entry.display_name || "Teilnehmer"}</Body>
-        <StatusBadge label={formatStatus(entry.status)} status={entry.status} />
+        <StatusBadge status={entry.status} />
       </View>
       <Muted>
         {placesLabel(seatsOf(entry))}

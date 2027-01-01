@@ -167,8 +167,8 @@ YouTube-Rot, die Ampel im Betrieb (grün/gelb/rot, Fabians Entscheidung 27.11.20
 Weiße Schrift auf vollen Flächen braucht 4,5 : 1 – auf Cyan, Orange, Gold und Grün steht deshalb dunkle Schrift.
 
 **App (#1305):** dieselben Rollen stehen in `mobile/src/theme.ts` (`roles.brand`, `roles.warn`, `roles.ok`, `roles.honor` …).
-Das Zustands-Schild (`StatusBadge`) färbt nach Rolle: Klärung, Prüfung, defekt und Fehler Orange (`warn`), Läuft und
-Belegt Rot, offen und frei Grün, wartet, abgesagt und abgelehnt Grau; Gold steht an keinem Zustand. Der Wächter
+Das Zustands-Schild (`StatusBadge`) nimmt die zehn Arten aus „Zustands-Schilder“ (#1306); Warnleiste, offener Beitrag,
+zurückgewiesene Chat-Nachricht und die Fälle der Turnierleitung stehen in Orange (`roles.warn`). Der Wächter
 `mobile/src/lib/colors.test.ts` zählt dieselben Rohwert-Familien wie im Web je Datei, erlaubt ist nur, was in
 `mobile/src/lib/colors.baseline.json` mit Grund steht. Einträge mit „Noch nicht nach Rolle geprüft“ sind der offene Rest.
 
@@ -278,6 +278,14 @@ Ein Baustein für jeden Zustand: `components/tls/StatusChip.jsx`. `StatusBadge` 
 - **Countdown** nie im Schild: `meta` setzt ihn als `tls-type-small` daneben (`.tls-status`, bricht am Handy darunter
   um). `PhaseBadge` macht das selbst, mit `lib/countdownRule.js` (#1264) und der Tagesangabe mehrtägiger Events;
   `phaseDayInfo(phase)` gibt „Tag 2/3“ auch Stellen ohne Countdown (Kalender).
+- **App** (#1306): `mobile/src/components/StatusBadge.tsx` zeigt dieselben zehn Arten mit Symbol (Ionicons, „Frei“
+  als Blitz, weil Ionicons keinen Stecker hat), Wort in 12 pt und Strichstärke 600, normal geschrieben. Art und Wort
+  kommen aus `mobile/src/lib/statusKinds.ts`, einer Kopie von `docs/status-kinds.json` – `statusKinds.test.ts` hält
+  beide gleich. Ein neuer Zustand kommt deshalb auch dort dazu. Die Regeln sind dieselben wie bei `StatusChip`: `kind`
+  von Hand geht vor, sonst bestimmt die Phase und dann der Status, `own` nimmt die Du-Form, `variant="quiet"` die ruhige
+  Spielart. Wie bei `PhaseBadge` zeigt ein bekannter Zustand das Wort der Tabelle, das Wort der Phase vom Server nur
+  bei Unbekanntem; „Tag 2/3“ mehrtägiger Events steht daneben. Der Countdown steht als kleiner Text daneben (`meta`)
+  und rutscht darunter, wenn kein Platz ist.
 - **Keine zweite Zustandszeile:** Was das Schild sagt, steht nicht noch einmal darunter. Die Turnierkarte zeigt zur
   Anmeldung nur ruhigen Text mit Zusatz (Frist, „öffnet am …“), siehe `registrationLine` in TournamentCard.jsx.
 - **Teilnehmerliste der Turnierseite** (#1330, `tournament/ParticipantGrid.jsx`): Der Normalfall trägt kein Schild –

@@ -165,12 +165,6 @@
         "gold": 1
       }
     },
-    "components/StatusBadge.tsx": {
-      "grund": "Rot der Rolle live als Fläche und Rahmen des Schilds „Läuft“ - die Farbe stimmt.",
-      "zahlen": {
-        "red": 2
-      }
-    },
     "components/YearReviewCard.tsx": {
       "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
       "zahlen": {

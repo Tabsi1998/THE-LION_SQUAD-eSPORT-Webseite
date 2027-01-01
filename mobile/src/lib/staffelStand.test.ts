@@ -56,6 +56,19 @@ describe("Abzeichen im Kopf der Turnierseite", () => {
       .toEqual({ state: "live", label: "Spielbetrieb" });
   });
 
+  test("pausiert wartet, eine beendete Staffel im Spielbetrieb ist ruhig grau - rot nur, wenn gerade gespielt wird", () => {
+    const later = new Date("2026-11-12T10:00:00Z");
+    const active = { ...OPEN, status: "active" };
+    expect(staffelBadgePhase({ ...STAFFEL, status: "paused", league_season: active }, { now: later }))
+      .toEqual({ state: "paused", label: "Spielbetrieb · pausiert" });
+    expect(staffelBadgePhase({ ...STAFFEL, status: "completed", league_season: active }, { now: later })?.state).toBe("completed");
+  });
+
+  test("offen, aber verborgen: Warnung statt ruhigem Schild", () => {
+    expect(staffelBadgePhase({ ...STAFFEL, league_season: { ...OPEN, visibility: "off" } }, { now }))
+      .toEqual({ state: "registration_open", label: "Anmeldung offen bis 06.11., 23:59 · Season verborgen", kind: "problem" });
+  });
+
   test("ohne Liga-Recht (keine Season-Angaben) vor dem Start neutral", () => {
     expect(staffelBadgePhase(STAFFEL, { now })).toEqual({ state: "draft", label: STAFFEL_BEFORE_START });
     // Nur über league_links erkannt (ältere Antwort ohne league_context).

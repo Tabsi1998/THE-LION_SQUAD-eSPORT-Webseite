@@ -3,13 +3,15 @@
  * (in der App heißt der erste noch „Home“, #2122; „Mein Bereich“ hieß bis #2580 „Profil“). Für alle gleich, damit Hilfe am Telefon funktioniert („tipp unten auf
  * Verein“). Angemeldet führt Start zum Dashboard
  * und Mein Bereich nach /einstellungen (#2059); Gäste kommen darüber zur Anmeldung. Die Zahl an Community zählt ungelesene Chats.
- * Ein Tipp auf den aktiven Eintrag (#1144) bringt zur Übersicht - steht man schon dort, ganz nach oben.
+ * Ein Tipp auf den aktiven Eintrag (#1144) bringt zur Übersicht - steht man schon dort, ganz nach oben. „Community“ öffnet
+ * seit #1270 den ersten Reiter der Community-Reiterleiste (angemeldet Chats, als Gast Teams).
  */
 import { Link, useLocation } from "react-router-dom";
 import { Calendar, Home, LayoutDashboard, MessageSquare, Shield, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useUnreadChats } from "@/hooks/useChats";
 import { badgeText } from "@/lib/chats";
+import { communityStart } from "@/lib/communityTabs";
 
 /** Welche Adressen zu welchem Eintrag gehören - der Eintrag leuchtet auf allen seinen Seiten. */
 export const BOTTOM_SECTIONS = {
@@ -65,8 +67,10 @@ export function BottomNav() {
 
   const onPress = (event, item) => {
     if (current !== item.key) return;
-    // Schon auf der Übersicht: nicht neu laden, sondern ganz nach oben (#1144).
-    const onOverview = location.pathname === item.to;
+    // Schon auf der Übersicht: nicht neu laden, sondern ganz nach oben (#1144). Bei Community ist das der erste Reiter,
+    // auf den /community weiterleitet (#1270).
+    const overview = item.key === "community" ? communityStart(Boolean(user)) : item.to;
+    const onOverview = location.pathname === overview;
     if (onOverview) {
       event.preventDefault();
       window.scrollTo({ top: 0, behavior: "smooth" });

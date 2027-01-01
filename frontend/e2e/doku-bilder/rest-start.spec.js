@@ -13,7 +13,7 @@ const NAV = [
   { key: "calendar", to: "/kalender", label: "Kalender", order: 3 },
   { key: "club", to: "/about", label: "Verein", order: 4, children: kids([["/about", "Über uns"], ["/board", "Vorstand"], ["/members", "Vereinsmitglieder"], ["/membership/join", "Mitglied werden"]]) },
   { key: "esports", to: "/esports", label: "eSports", order: 5, children: kids([["/esports", "Übersicht"], ["/tournaments", "Turniere"], ["/fastlap", "Fast Lap"]]) },
-  { key: "community", label: "Community", order: 6, children: kids([["/community", "Übersicht"], ["/messages", "Chats", true], ["/players", "Community-Spieler"], ["/teams", "Teams"]]) },
+  { key: "community", label: "Community", order: 6, children: kids([["/messages", "Chats", true], ["/players", "Community-Spieler"], ["/teams", "Teams"]]) },
   { key: "contact", to: "/contact", label: "Kontakt", order: 7 },
   { key: "faq", to: "/faq", label: "FAQ", order: 8 },
 ];

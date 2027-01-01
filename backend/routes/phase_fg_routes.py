@@ -754,9 +754,9 @@ DEFAULT_NAV = {
             {"key": "fastlap", "to": "/fastlap", "label": "Fast Lap", "visible": True},
         ]},
         # Community (#1143): dieselbe Gruppe wie der Tab in der App - Chats (nur mit Konto), Teams, Spieler und die
-        # Bestenlisten Jahreswertung und Erfolge. Ein Name: „Erfolge“.
+        # Bestenlisten Jahreswertung und Erfolge. Ein Name: „Erfolge“. Ohne „Übersicht“ (#1270): /community öffnet den
+        # ersten Reiter der gemeinsamen Reiterleiste.
         {"key": "community", "label": "Community", "visible": True, "order": 5, "children": [
-            {"key": "community_overview", "to": "/community", "label": "Übersicht", "visible": True},
             {"key": "chats", "to": "/messages", "label": "Chats", "visible": True, "auth_only": True},
             {"key": "servers", "to": "/servers", "label": "Server", "visible": True},
             {"key": "players", "to": "/players", "label": "Community-Spieler", "visible": True},
@@ -779,8 +779,9 @@ RETIRED_NAV_CHILD_KEYS = {
     "esports": {"teams", "references", "achievements", "season"},
     # „Werte & Ziele“ ist seit #1253 ein Abschnitt von „Über uns“ (/values leitet auf /about#werte weiter).
     "club": {"values"},
-    # „Hilfe“ (#2295) steht seit #2448 als „FAQ“ in der Hauptleiste.
-    "community": {"members", "join", "help"},
+    # „Hilfe“ (#2295) steht seit #2448 als „FAQ“ in der Hauptleiste. Die Verteilerseite „Übersicht“ gibt es seit #1270
+    # nicht mehr - die Community-Seiten tragen eine Reiterleiste.
+    "community": {"members", "join", "help", "community_overview"},
 }
 
 # Alte Beschriftungen, die es nicht mehr gibt: ein Name für die Erfolge (#1143).
