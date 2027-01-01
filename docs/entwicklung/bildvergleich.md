@@ -62,6 +62,11 @@ Ohne `BILDVERGLEICH=1` überspringt sich die Aufnahme. In den normalen E2E-Läuf
 Außer den Hauptseiten nimmt `vereinsseiten.spec.js` „Über uns“ und Vorstand bei 390, 768, 1440 und 2560 px auf
 (#1309, nur im Projekt „pc“, die Breite setzt der Test selbst).
 
+`kartenarten.spec.js` nimmt die sechs Seiten aus „Kein Kasten im Kasten“ (#1310) auf: Dashboard, Mitgliederbereich
+und Event bei 390, 768, 1440 und 2560 px, dazu Start, Turnier und Profil bei 768 und 2560 px – PC und Handy hat für
+diese schon `hauptseiten.spec.js`. Auch hier nur im Projekt „pc“. Die Datei steht für sich, denn der Workflow
+kopiert nur `e2e/bildvergleich/` auf main.
+
 In `hauptseiten.spec.js` einen Eintrag in `PAGES` anlegen und die Abrufe der Seite in `mockApi` nachstellen. Termine
 in den Testdaten fest zur Uhr oben setzen, nicht relativ zu heute. Lokal zweimal hintereinander vergleichen: Beide
 Läufe müssen ohne Abweichung durchgehen, sonst flackert etwas (Zufall, Uhr, ein Abruf ohne Antwort).
