@@ -380,7 +380,7 @@ export function TournamentsScreen({ navigation, route }: Props) {
                 <Muted testID="calendar-day-empty">An diesem Tag ist nichts geplant.</Muted>
               )
             ) : (
-              <Muted>Tag antippen, um die Termine zu sehen. Punkte zeigen, was an einem Tag ist, Balken, was mehrere Tage dauert; ein goldener Rahmen heißt: du bist angemeldet.</Muted>
+              <Muted>Tag antippen, um die Termine zu sehen. Punkte zeigen, was an einem Tag ist, Balken, was mehrere Tage dauert; Ecken am Tag oder ein weißer Rand am Balken heißen: du bist angemeldet.</Muted>
             )}
             {/* Abonnieren (#1189): der öffentliche Vereinskalender bleibt im Handy-Kalender aktuell. */}
             <Card style={styles.subscribe} testID="calendar-subscribe">

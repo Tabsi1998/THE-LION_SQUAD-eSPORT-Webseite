@@ -1,5 +1,5 @@
 import { formatDateTime } from "./format";
-import { kindColorsDark, roles } from "../theme";
+import { kindColors, kindColorsDark, roles } from "../theme";
 
 // News-Karten der App (#1912, App-Teil von #1343 und #1266) - dieselben Regeln wie im Web:
 // frontend/src/lib/newsCards.js (Satz der Text-Karte), components/tls/NewsTextCard.jsx (Fläche, Sieger),
@@ -62,6 +62,21 @@ export function withoutRepeatedBanners<T extends { banner_url?: string | null }>
     seen.add(url);
     return item;
   });
+}
+
+/**
+ * Schrift-Farbe je News-Kategorie (#1305) - wie newsCategoryColor im Web (frontend/src/lib/categoryColors.js): Turniere
+ * Cyan, Events Violett, Verein und Mitglieder Gold, alle anderen Grau. Rot fällt weg.
+ */
+const CATEGORY_COLOR: Record<string, string> = {
+  tournaments: kindColors.tournament,
+  events: kindColors.event,
+  club: kindColors.club,
+  members: roles.honor,
+};
+
+export function newsCategoryColor(category?: string | null): string {
+  return (category && CATEGORY_COLOR[category]) || roles.quiet;
 }
 
 /** Dunkle Fläche je News-Kategorie (weiße Schrift darauf), Grau ohne eigene Farbe - wie NEWS_CATEGORY_COLORS_DARK. */

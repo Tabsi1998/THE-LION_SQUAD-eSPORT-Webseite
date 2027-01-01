@@ -38,7 +38,7 @@ export function CalendarHintHost() {
             <Ionicons name="close" size={18} color={colors.muted} />
           </Pressable>
           <View style={styles.row}>
-            <Ionicons name="calendar-outline" size={20} color={roles.honor} />
+            <Ionicons name="calendar-outline" size={20} color={roles.brand} />
             <View style={styles.text}>
               <Body style={styles.title}>Deine Termine automatisch im Kalender?</Body>
               <Muted>Einmal abonnieren – danach erscheint jede Anmeldung von selbst in Google, Apple oder Outlook.</Muted>
@@ -66,7 +66,8 @@ const styles = StyleSheet.create({
   },
   box: {
     backgroundColor: "rgba(18,18,18,0.97)",
-    borderColor: "rgba(255,215,0,0.4)",
+    // Cyan wie `border-brand/40` im Web (CalendarHintCard.jsx) - ein Hinweis an dich, keine Ehre (#1305).
+    borderColor: "rgba(35,170,225,0.4)",
     borderRadius: radius.lg,
     borderWidth: 1,
     elevation: 8,

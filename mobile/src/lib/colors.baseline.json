@@ -171,20 +171,8 @@
         "gold": 2
       }
     },
-    "components/calendar/CalendarHintHost.tsx": {
-      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
-      "zahlen": {
-        "gold": 1
-      }
-    },
     "components/calendar/MyCalendarView.tsx": {
-      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
-      "zahlen": {
-        "gold": 1
-      }
-    },
-    "components/calendar/PersonalFeedCard.tsx": {
-      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "grund": "Gold für die Art „Verein“ (Versammlung, Helferschicht) - Ehre, die Farbe stimmt.",
       "zahlen": {
         "gold": 1
       }
@@ -510,7 +498,7 @@
       }
     },
     "screens/main/NewsScreen.tsx": {
-      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "grund": "Gold nur am gewählten Filter „Verein“ und am Schild „Intern“ - Ehre, die Farbe stimmt.",
       "zahlen": {
         "gold": 2
       }

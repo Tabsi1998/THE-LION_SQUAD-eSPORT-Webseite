@@ -1,4 +1,6 @@
-import { newsCategoryColorDark, newsResult, seatsLine, signupItems, splitAfterFirstParagraph, stateLine, textCardSentence, withoutRepeatedBanners } from "./newsCards";
+import { readFileSync } from "fs";
+import path from "path";
+import { newsCategoryColor, newsCategoryColorDark, newsResult, seatsLine, signupItems, splitAfterFirstParagraph, stateLine, textCardSentence, withoutRepeatedBanners } from "./newsCards";
 
 // News-Karten der App (#1912) - dieselben Regeln wie im Web (frontend/src/lib/newsCards.js, NewsTextCard.jsx,
 // NewsSignupCard.jsx und splitAfterFirstParagraph in NewsDetailPage.jsx).
@@ -22,6 +24,15 @@ test("Fläche je Kategorie: dunkle Fassung, sonst Grau", () => {
   expect(newsCategoryColorDark("members")).toBe("#85690A");
   expect(newsCategoryColorDark("sonstiges")).toBe("#3A3A44");
   expect(newsCategoryColorDark(undefined)).toBe("#3A3A44");
+});
+
+test("Schrift je Kategorie wie im Web: dieselben Werte wie docs/category-colors.json, sonst Grau", () => {
+  const shared = JSON.parse(readFileSync(path.join(__dirname, "../../../docs/category-colors.json"), "utf8"));
+  for (const [key, color] of Object.entries(shared.newsCategories as Record<string, string>)) {
+    expect({ key, color: newsCategoryColor(key === "other" ? "sonstiges" : key) }).toEqual({ key, color });
+  }
+  expect(newsCategoryColor("announcement")).toBe(shared.roles.quiet);
+  expect(newsCategoryColor(undefined)).toBe(shared.roles.quiet);
 });
 
 test("Sieger nur, wenn der Server ihn mitliefert", () => {
