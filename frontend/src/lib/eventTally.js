@@ -63,6 +63,8 @@ export function euro(cents) {
 /** Schild für den Stand je Person: Guthaben oder bezahlt (Haken, ruhig), offen (wartet), keine Striche. */
 export function payChip(guest) {
   if (Number(guest?.overpaid_cents) > 0) return { kind: "joined", variant: "quiet", label: "Guthaben" };
+  if (guest?.pay_status === "paid" && Number(guest.invoiced_cents) > 0 && !guest.invoice?.paid) return { kind: "waiting", label: "Auf Rechnung" };
+  if (guest?.pay_status === "paid" && Number(guest.moved_cents) > 0) return { kind: "joined", variant: "quiet", label: "Übertragen" };
   if (guest?.pay_status === "paid") return { kind: "joined", variant: "quiet", label: "Bezahlt" };
   if (guest?.pay_status === "open") return { kind: "waiting", label: "Offen" };
   return { kind: "soon", label: "Keine Striche" };
@@ -73,13 +75,42 @@ export function listChip(status) {
   return status === "closed" ? { kind: "done", label: "Abgeschlossen" } : { kind: "free", label: "Offen" };
 }
 
+/** Was auf dieser Liste wirklich bezahlt wurde: ohne Stand vom letzten Mal, Rechnung und Übertrag (#3328). */
+export function cashOf(guest) {
+  const of = (key) => Number(guest?.[key]) || 0;
+  return of("paid_cents") - of("carry_cents") - of("invoiced_cents") - of("moved_cents");
+}
+
+/** Vom letzten Mal, auf Rechnung, auf die nächste Liste (#3328) - je ein Satzteil, nur was es gibt. */
+export function accountParts(guest) {
+  const carry = Number(guest?.carry_cents) || 0;
+  const moved = Number(guest?.moved_cents) || 0;
+  return [
+    carry ? `vom letzten Mal ${euro(Math.abs(carry))} ${carry > 0 ? "Guthaben" : "offen"}` : "",
+    Number(guest?.invoiced_cents) > 0 ? `auf Rechnung ${euro(guest.invoiced_cents)}` : "",
+    moved ? `auf die nächste Liste ${euro(Math.abs(moved))} ${moved < 0 ? "Guthaben" : "offen"}` : "",
+  ].filter(Boolean);
+}
+
+/** Eine Zeile der Zahlungen: bar, ausgezahlt, vom letzten Mal, auf Rechnung oder auf die nächste Liste. */
+export function paymentLine(payment) {
+  const amount = euro(Math.abs(payment.cents));
+  if (payment.kind === "invoice") return `${amount} auf Rechnung`;
+  if (payment.kind === "carry_in") return `${amount} ${payment.cents > 0 ? "Guthaben" : "offen"} vom letzten Mal`;
+  if (payment.kind === "carry_out") return `${amount} ${payment.cents < 0 ? "Guthaben" : "offen"} auf die nächste Liste`;
+  return `${amount} ${payment.payout ? "Guthaben ausgezahlt" : "bezahlt"}`;
+}
+
 /** Ein Satz zur eigenen Summe: „2 Striche · 5,50 €“, mit Bezahltem und Rest, wenn schon abgehakt wurde. */
 export function sumLine(guest) {
   if (!guest) return "";
   const count = Number(guest.count) || 0;
   const parts = [`${count} ${count === 1 ? "Strich" : "Striche"}`, euro(guest.total_cents)];
-  if (Number(guest.paid_cents) > 0) {
-    parts.push(`bezahlt ${euro(guest.paid_cents)}`);
+  const cash = cashOf(guest);
+  const more = accountParts(guest);
+  if (cash > 0) parts.push(`bezahlt ${euro(cash)}`);
+  parts.push(...more);
+  if (cash > 0 || more.length) {
     if (Number(guest.balance_cents) > 0) parts.push(`offen ${euro(guest.balance_cents)}`);
     if (Number(guest.overpaid_cents) > 0) parts.push(`Guthaben ${euro(guest.overpaid_cents)}`);
   }
@@ -123,7 +154,7 @@ export function stockHint(drink) {
 const NO_STOCK = { active: false, warehouse_id: null, warehouse_label: "", reason: "no_warehouse", reason_text: "", read_at: null,
   pending: 0, failed: 0, low_stock: 5, moves: [] };
 
-const NO_TOTALS = { total_cents: 0, paid_cents: 0, open_cents: 0, credit_cents: 0, credit_guests: 0, cash_cents: 0, marks: 0, guests: 0, open_guests: 0 };
+const NO_TOTALS = { total_cents: 0, paid_cents: 0, open_cents: 0, credit_cents: 0, credit_guests: 0, cash_cents: 0, invoiced_cents: 0, moved_debt_cents: 0, moved_credit_cents: 0, marks: 0, guests: 0, open_guests: 0 };
 
 /** Die Antwort der Verwaltung in fester Form - fehlt etwas, ist es leer statt kaputt. */
 export function normalizeAdminTally(data) {
@@ -178,7 +209,7 @@ export function refusedByServer(err) {
 
 /** Was nach dieser Zahlung gilt: „bleiben 3,50 € offen“, „genau bezahlt“ oder „13,00 € Guthaben“. */
 export function afterPayment(guest, cents) {
-  const rest = (Number(guest?.paid_cents) || 0) + cents - (Number(guest?.total_cents) || 0);
+  const rest = (Number(guest?.paid_cents) || 0) + (Number(guest?.account_cents) || 0) + cents - (Number(guest?.total_cents) || 0);
   if (rest < 0) return `Danach sind noch ${euro(-rest)} offen.`;
   return rest === 0 ? "Danach ist alles bezahlt." : `Danach: ${euro(rest)} Guthaben.`;
 }
