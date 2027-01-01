@@ -47,3 +47,31 @@ test("Fehler beim Laden in Orange, nicht in Rot", async () => {
   const message = await screen.findByText("News konnten nicht geladen werden.");
   expect(StyleSheet.flatten(message.props.style).color).toBe("#FF9F43");
 });
+
+const flat = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
+
+test("Gewählt „Alle“ ist Cyan, nur „Verein“ und „Intern“ sind Gold", async () => {
+  mockGet.mockResolvedValue({
+    data: [
+      { id: "m", title: "Nur für uns", category: "club", visibility: "members", banner_url: "/m.jpg" },
+      { id: "o", title: "Für alle", category: "tournaments", banner_url: "/o.jpg" },
+    ],
+  });
+  await render(<NewsScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("news-scope-all")).toBeTruthy());
+  const all = flat("news-scope-all");
+  expect(all.borderColor).toBe("rgba(35, 170, 225, 0.4)");
+  expect(all.backgroundColor).not.toMatch(/255, 215, 0/);
+  expect(flat("news-scope-all-text").color).toBe("#23AAE1");
+  expect(flat("news-internal").color).toBe("#FFD700");
+  expect(flat("news-internal").borderColor).toBe("rgba(255, 215, 0, 0.4)");
+});
+
+test("Gewählt „Verein“ ist Gold", async () => {
+  mockGet.mockResolvedValue({ data: [{ id: "m", title: "Nur für uns", category: "club", visibility: "members", banner_url: "/m.jpg" }] });
+  await render(<NewsScreen navigation={navigation} route={{ key: "news", name: "NewsList", params: { scope: "club" } } as never} />);
+  await waitFor(() => expect(screen.getByTestId("news-scope-club")).toBeTruthy());
+  expect(flat("news-scope-club").borderColor).toBe("rgba(255, 215, 0, 0.4)");
+  expect(flat("news-scope-club-text").color).toBe("#FFD700");
+  expect(flat("news-scope-all").borderColor).not.toMatch(/35, 170, 225/);
+});

@@ -119,8 +119,8 @@ export function NewsScreen({ navigation, route }: Props) {
             {hasInternal ? (
               <View style={styles.scopeRow} testID="news-scope">
                 {(["all", "club"] as ScopeFilter[]).map((key) => (
-                  <Pressable key={key} onPress={() => setScope(key)} accessibilityRole="button" accessibilityState={{ selected: scope === key }} style={[styles.chip, scope === key && styles.chipGold]}>
-                    <Muted style={[styles.chipText, scope === key && styles.chipTextGold]}>{key === "all" ? "Alle" : "Verein"}</Muted>
+                  <Pressable key={key} onPress={() => setScope(key)} accessibilityRole="button" accessibilityState={{ selected: scope === key }} style={[styles.chip, scope === key && (key === "club" ? styles.chipGold : styles.chipBrand)]} testID={`news-scope-${key}`}>
+                    <Muted style={[styles.chipText, scope === key && (key === "club" ? styles.chipTextGold : styles.chipTextBrand)]} testID={`news-scope-${key}-text`}>{key === "all" ? "Alle" : "Verein"}</Muted>
                   </Pressable>
                 ))}
               </View>
@@ -242,6 +242,10 @@ function NewsCard({ post, onPress }: { post: NewsPost; onPress: () => void }) {
   );
 }
 
+// Ein Goldton (#1305): Fläche und Rand von „Verein“ und „Intern“ im Ton von roles.honor, kein zweites Bernstein.
+const HONOR_TINT = "rgba(255, 215, 0, 0.14)";
+const HONOR_LINE = "rgba(255, 215, 0, 0.4)";
+
 const styles = StyleSheet.create({
   list: {
     gap: 12,
@@ -290,10 +294,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
   },
-  // „Verein“ ist Ehre (#1305) - Gold bleibt.
+  // Gewählt „Alle“ ist ein gewöhnlicher Filter (#1305): Cyan wie die Marke, kein Gold.
+  chipBrand: {
+    backgroundColor: "rgba(35, 170, 225, 0.14)",
+    borderColor: "rgba(35, 170, 225, 0.4)",
+  },
+  chipTextBrand: {
+    color: roles.brand,
+  },
+  // Nur gewählt „Verein“ ist Ehre (#1305) - Gold.
   chipGold: {
-    backgroundColor: "rgba(255, 215, 0, 0.14)",
-    borderColor: "rgba(255, 215, 0, 0.4)",
+    backgroundColor: HONOR_TINT,
+    borderColor: HONOR_LINE,
   },
   chipTextGold: {
     color: roles.honor,
@@ -356,8 +368,8 @@ const styles = StyleSheet.create({
   },
   // Nur für Mitglieder: Mitgliedschaft ist Ehre (#1305) - Gold wie die Krone im Web.
   badgeInternal: {
-    backgroundColor: "rgba(240, 180, 41, 0.14)",
-    borderColor: "rgba(240, 180, 41, 0.34)",
+    backgroundColor: HONOR_TINT,
+    borderColor: HONOR_LINE,
     borderRadius: radius.lg,
     borderWidth: 1,
     color: roles.honor,

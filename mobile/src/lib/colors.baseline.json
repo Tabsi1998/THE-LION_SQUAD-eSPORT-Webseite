@@ -498,7 +498,7 @@
       }
     },
     "screens/main/NewsScreen.tsx": {
-      "grund": "Gold am gewählten Filter „Verein“ - Ehre, die Farbe stimmt.",
+      "grund": "Gold nur am gewählten Filter „Verein“ und am Schild „Intern“ - Ehre, die Farbe stimmt.",
       "zahlen": {
         "gold": 2
       }
