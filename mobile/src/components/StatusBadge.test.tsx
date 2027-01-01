@@ -96,6 +96,31 @@ test("eine Phase bestimmt Wort und Art, der Rohstatus färbt nicht mit", async (
   expect(screen.queryByTestId("status-live-dot")).toBeNull();
 });
 
+// Wie PhaseBadge im Web: der Server hat eigene Wörter (public_phase, event_days) - ein bekannter Zustand zeigt trotzdem das
+// Wort der Tabelle, das Server-Wort bleibt nur für Unbekanntes. Die Tagesangabe mehrtägiger Events steht daneben.
+test("bekannter Zustand: das Wort der Tabelle statt des Server-Worts", () => {
+  expect(statusText({ phase: { state: "results_published", label: "Ergebnisse veröffentlicht" } })).toBe("Ergebnisse da");
+  expect(statusText({ phase: { state: "day_break", label: "Pause bis zum nächsten Tag" } })).toBe("Pause");
+  expect(statusText({ phase: { state: "live", label: "Tag 2/3 läuft" } })).toBe("Läuft");
+  expect(statusText({ phase: { state: "ganz_neu", label: "Sonderrunde" } })).toBe("Sonderrunde");
+  expect(statusText({ phase: { state: "ganz_neu" } })).toBe("Unbekannt");
+  // Ein eigenes Wort der Stelle (z. B. der Liga-Stand) geht weiter vor.
+  expect(statusText({ label: "Spielbetrieb · pausiert", phase: { state: "paused", label: "Spielbetrieb · pausiert" } })).toBe("Spielbetrieb · pausiert");
+});
+
+test("mehrtägig: „Tag 2/3“ steht neben dem Schild, nicht darin", async () => {
+  const live = await render(<StatusBadge phase={{ state: "live", label: "Tag 2/3 läuft" }} />);
+  expect(screen.getByTestId("status-badge-text")).toHaveTextContent("Läuft");
+  expect(screen.getByTestId("status-badge-meta")).toHaveTextContent("Tag 2/3");
+  await live.unmount();
+  const pause = await render(<StatusBadge phase={{ state: "day_break", label: "Tag 2/3" }} />);
+  expect(screen.getByTestId("status-badge-text")).toHaveTextContent("Pause");
+  expect(screen.getByTestId("status-badge-meta")).toHaveTextContent("Tag 2/3");
+  await pause.unmount();
+  await render(<StatusBadge phase={{ state: "live", label: "Läuft" }} />);
+  expect(screen.queryByTestId("status-badge-meta")).toBeNull();
+});
+
 test("ohne Phase bestimmt der Status, ohne Wort der Stelle das Wort der Tabelle", async () => {
   await render(<StatusBadge status="in_progress" />);
   expect(screen.getByTestId("status-badge-text")).toHaveTextContent("Läuft");

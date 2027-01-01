@@ -105,22 +105,32 @@ export function staffelStand(staffel: StaffelLike | null | undefined, { now = ne
 }
 
 // Die Art des Schilds über die Zustands-Tabelle (lib/statusKinds, #1306): Vorbereitung wartet, Anmeldung offen ist gefüllt,
-// Einteilung kommt bald, im Spielbetrieb läuft die Season (roter Punkt, still - eine Saison läuft Monate; er pulsiert nur,
-// wenn die Staffel gerade spielt), der Abschluss ist vorbei.
+// Einteilung kommt bald, der Abschluss ist vorbei. Im Spielbetrieb ist das Schild nur rot, wenn die Staffel gerade spielt
+// (`live`); pausiert wartet sie, sonst (Staffel schon beendet) ist es ruhig grau wie im Web (StaffelStandBadge).
 const STAND_TONE_STATE: Record<StaffelStandKey, string> = {
-  vorbereitung: "draft", anmeldung: "registration_open", einteilung: "announced", spielbetrieb: "active", abschluss: "completed",
+  vorbereitung: "draft", anmeldung: "registration_open", einteilung: "announced", spielbetrieb: "completed", abschluss: "completed",
 };
+
+function standState(stand: StaffelStand, status: string): string {
+  if (stand.live) return "live";
+  if (stand.key === "spielbetrieb" && status === "paused") return "paused";
+  return STAND_TONE_STATE[stand.key];
+}
 
 /**
  * Was das Abzeichen im Kopf der Turnierseite zeigt: bei Liga-Staffeln den Liga-Stand (mit Liga-Recht) oder vor dem Start neutral
- * „Vor dem Start“; sonst `null` - dann bleibt die öffentliche Phase vom Server.
+ * „Vor dem Start“; sonst `null` - dann bleibt die öffentliche Phase vom Server. Offen, aber verborgen ist eine Warnung
+ * (`kind: "problem"`, im Web orange): Teams können sich so nicht anmelden.
  */
-export function staffelBadgePhase(staffel: StaffelLike | null | undefined, { now = new Date() }: { now?: Date } = {}): { state: string; label: string } | null {
+export function staffelBadgePhase(
+  staffel: StaffelLike | null | undefined,
+  { now = new Date() }: { now?: Date } = {},
+): { state: string; label: string; kind?: "problem" } | null {
   if (!isLeagueStaffel(staffel)) return null;
   const stand = staffelStand(staffel, { now });
   if (stand) {
-    const state = stand.live ? "live" : stand.hidden ? "paused" : STAND_TONE_STATE[stand.key];
-    return { state, label: stand.label };
+    const state = standState(stand, String(staffel?.status || "draft"));
+    return stand.hidden ? { state, label: stand.label, kind: "problem" } : { state, label: stand.label };
   }
   if (String(staffel?.status || "draft") === "draft") return { state: "draft", label: STAFFEL_BEFORE_START };
   return null;

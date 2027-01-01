@@ -84,7 +84,7 @@ export function StatusBadge({
   const remaining = targetMs && targetMs > now ? formatRemaining(targetMs, now, phaseCountdownKind(phase), countdownDays) : "";
   const chip = statusChip({ kind: kindProp, label, own, phase, status, variant: variantProp });
   const look = statusLook(chip.kind, chip.variant);
-  const side = [meta, remaining].filter(Boolean).join(" · ");
+  const side = [meta, phaseDayInfo(phase), remaining].filter(Boolean).join(" · ");
   const spoken = [chip.word, side].filter(Boolean).join(", ");
   const icon = STATUS_KINDS[chip.kind].icon;
   return (
@@ -137,7 +137,9 @@ export function statusChip({ kind, label, own = false, phase, status, variant }:
   const chosen = isStatusKind(kind) ? kind : resolved.kind;
   return {
     kind: chosen,
-    word: label || phaseLabel(phase) || (isStatusKind(kind) && !state ? STATUS_KINDS[chosen].label : resolved.word),
+    // Wie PhaseBadge im Web: ein bekannter Zustand nimmt das Wort der Tabelle („Ergebnisse da“, nicht „Ergebnisse
+    // veröffentlicht“ vom Server); das Server-Wort bleibt nur für Zustände, die die Tabelle nicht kennt - nie der Rohwert.
+    word: label || (state && resolved.known ? resolved.word : phaseLabel(phase)) || (isStatusKind(kind) && !state ? STATUS_KINDS[chosen].label : resolved.word),
     variant: variant ?? (chosen === resolved.kind ? resolved.variant : null),
     pulse: state && resolved.known ? resolved.pulse : true,
   };
@@ -174,6 +176,15 @@ function LiveDot({ color, still }: { color: string; still: boolean }) {
 /** Der Zustand in Worten, wie ihn das Schild zeigt (ohne Countdown) - auch für den Satz einer Karte (#1155). */
 export function statusText({ kind, label, own, phase, status }: { kind?: StatusKindName | null; label?: string | null; own?: boolean; phase?: PhaseLike | string | null; status?: string | null }): string {
   return statusChip({ kind, label, own, phase, status }).word;
+}
+
+// Mehrtägig (#884): „Tag 2/3 läuft“ bzw. „Tag 2/3“ vom Server - die Tagesangabe steht wie im Web (phaseDayInfo) neben dem Schild.
+const DAY_INFO = /^Tag \d+\/\d+/;
+
+/** „Tag 2/3“ aus der Phase eines mehrtägigen Events (läuft oder Pause zwischen zwei Tagen), sonst null. */
+export function phaseDayInfo(phase?: PhaseLike | string | null): string | null {
+  if (!phase || typeof phase === "string") return null;
+  return phase.state === "live" || phase.state === "day_break" ? DAY_INFO.exec(phase.label || "")?.[0] || null : null;
 }
 
 function phaseLabel(phase?: PhaseLike | string | null) {
