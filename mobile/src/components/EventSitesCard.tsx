@@ -10,6 +10,7 @@ import { PollItem, useEventPolls } from "./EventPollsCard";
 import { Glow, StaggerIn, staggerInDelay, useReduceMotion } from "./motion";
 import { StatusBadge } from "./StatusBadge";
 import { Body, Heading, Muted } from "./Text";
+import type { StatusKindName } from "../lib/statusKinds";
 
 // Der Ablauf eines Events mit Standorten und Plänen (#2636) in der App - wie im Web (components/tls/EventSites.jsx): je
 // Standort Zeit, Ort und der Plan, der gilt - oder „noch offen“ mit der Abstimmung gleich darunter. Ein abgesagter Standort
@@ -21,8 +22,8 @@ import { Body, Heading, Muted } from "./Text";
 const EASE_OUT = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
 const EVENT_VIOLET = kindColors.event;
 
-// Das Schild wie im Web (StatusChip): fällt aus grau, festgelegt Cyan, noch offen ruhig weiß.
-const CHIP_TONES: Record<SiteChip["kind"], "default" | "cyan" | "neutral"> = { cancelled: "default", decided: "cyan", open: "neutral" };
+// Das Schild wie im Web (StatusChip, #1306): fällt aus ist abgesagt, festgelegt heißt „du bist dabei“, noch offen wartet.
+const CHIP_KINDS: Record<SiteChip["kind"], StatusKindName> = { cancelled: "cancelled", decided: "joined", open: "waiting" };
 
 type Props = {
   eventId: string;
@@ -78,7 +79,7 @@ export function EventSitesCard({ eventId, sites: raw, polls: rawPolls, skipped, 
                 </View>
                 {chip ? (
                   <View style={styles.chip} testID={`${id}-state`}>
-                    <StatusBadge label={chip.label} tone={CHIP_TONES[chip.kind]} />
+                    <StatusBadge label={chip.label} kind={CHIP_KINDS[chip.kind]} />
                   </View>
                 ) : null}
                 {site.cancelled ? <Body style={styles.reason} testID={`${id}-reason`}>{siteCancelText(site)}</Body> : null}

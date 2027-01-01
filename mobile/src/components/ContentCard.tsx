@@ -13,12 +13,14 @@ import { spokenGame, type PlaqueGame } from "../lib/gamePlaque";
 import { StatusBadge, statusText } from "./StatusBadge";
 import { SeasonPerch } from "../seasons/anchors";
 import { cardLiftTouch } from "../seasons/cardLift";
+import type { StatusKindName, StatusVariant } from "../lib/statusKinds";
 
 export type ContentCardKind = "event" | "fastlap" | "news" | "team" | "tournament";
 
 // Die ganze Karte ist tippbar; einen zweiten Knopf "Details" darunter gibt
 // es nicht mehr (#248). `secondaryLabel` ist ein zweiter Status, etwa die
-// eigene Anmeldung. `visibility` members/internal zeigt „Intern“ bzw.
+// eigene Anmeldung; `secondaryKind` ist seine Art (#1306, sonst „Du bist dabei“),
+// `labelKind`/`labelVariant` die Art des ersten Schilds, wenn kein Zustand dasteht. `visibility` members/internal zeigt „Intern“ bzw.
 // „Vorstand“ in Gold - so erkennt man Vereinsinhalte in der Liste (#342).
 export function ContentCard({
   compact = false,
@@ -29,9 +31,12 @@ export function ContentCard({
   image,
   kind,
   label,
+  labelKind,
+  labelVariant,
   onPress,
   perch,
   phase,
+  secondaryKind = "joined",
   secondaryLabel,
   status,
   title,
@@ -46,6 +51,8 @@ export function ContentCard({
   image?: string | null;
   kind: ContentCardKind;
   label?: string | null;
+  labelKind?: StatusKindName;
+  labelVariant?: StatusVariant;
   onPress?: () => void;
   /**
    * Ein Platz für die Jahreszeiten (Ostereier, #647) - die Karte schneidet ab, Eier liegen innen in der Ecke. Ein Tippen
@@ -53,6 +60,7 @@ export function ContentCard({
    */
   perch?: string;
   phase?: { label?: string | null; state?: string | null } | string | null;
+  secondaryKind?: StatusKindName;
   secondaryLabel?: string | null;
   status?: string | null;
   title?: string | null;
@@ -82,8 +90,8 @@ export function ContentCard({
         <Body numberOfLines={compact ? 2 : 3} style={styles.title}>{title || labelForKind(kind)}</Body>
         <View style={styles.metaRow}>
           {date ? <Muted>{formatDate(date)}</Muted> : null}
-          {label || phase || status ? <StatusBadge label={label} phase={phase} status={status} /> : null}
-          {secondaryLabel ? <StatusBadge label={secondaryLabel} /> : null}
+          {label || phase || status ? <StatusBadge kind={labelKind} variant={labelVariant} label={label} phase={phase} status={status} /> : null}
+          {secondaryLabel ? <StatusBadge kind={secondaryKind} label={secondaryLabel} testID="content-own-status" /> : null}
         </View>
         {body ? <Muted numberOfLines={2}>{body}</Muted> : null}
       </View>

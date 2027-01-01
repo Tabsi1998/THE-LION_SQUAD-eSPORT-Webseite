@@ -29,11 +29,12 @@ test("Doppeltipp: dieselbe Kennung, solange keine Antwort da ist - danach oder n
 test("Beträge, Schilder und Summensatz wie im Web", () => {
   expect(euro(350)).toBe("3,50 €");
   expect(euro(null)).toBe("0,00 €");
-  expect(payChip({ pay_status: "paid" })).toEqual({ label: "Bezahlt", tone: "success" });
-  expect(payChip({ pay_status: "open" })).toEqual({ label: "Offen", tone: "gold" });
-  expect(payChip({ pay_status: "none" })).toEqual({ label: "Keine Striche", tone: "neutral" });
-  expect(listChip("closed").label).toBe("Abgeschlossen");
-  expect(listChip("open").label).toBe("Offen");
+  expect(payChip({ pay_status: "paid" })).toEqual({ kind: "joined", variant: "quiet", label: "Bezahlt" });
+  expect(payChip({ pay_status: "open", overpaid_cents: 0 })).toEqual({ kind: "waiting", label: "Offen" });
+  expect(payChip({ pay_status: "paid", overpaid_cents: 200 })).toEqual({ kind: "joined", variant: "quiet", label: "Guthaben" });
+  expect(payChip({ pay_status: "none" })).toEqual({ kind: "soon", label: "Keine Striche" });
+  expect(listChip("closed")).toEqual({ kind: "done", label: "Abgeschlossen" });
+  expect(listChip("open")).toEqual({ kind: "free", label: "Offen" });
   expect(sumLine({ count: 1, total_cents: 350, paid_cents: 0, balance_cents: 350 })).toBe("1 Strich · 3,50 €");
   expect(sumLine({ count: 3, total_cents: 900, paid_cents: 550, balance_cents: 350 })).toBe("3 Striche · 9,00 € · bezahlt 5,50 € · offen 3,50 €");
   expect(sumLine({ count: 2, total_cents: 700, paid_cents: 700, balance_cents: 0 })).toBe("2 Striche · 7,00 € · bezahlt 7,00 €");

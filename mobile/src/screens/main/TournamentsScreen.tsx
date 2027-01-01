@@ -22,6 +22,8 @@ import {
   LIST_MODE_KEY, buildCards, childSummary, listMode, mineState, ownLabel, playLabel,
   type GroupCard, type GroupFilter, type GroupKind, type GroupRow, type ListMode, type MineMap,
 } from "../../lib/eventGroups";
+import type { OwnState } from "../../lib/eventGroups";
+import { ownBadgeKind, type StatusKindName } from "../../lib/statusKinds";
 import { formatEventType, formatTournamentDisplay, formatWhen, placeParts } from "../../lib/format";
 import { isInternal } from "../../lib/memberArea";
 import { WEB_BASE_URL } from "../../lib/siteUrls";
@@ -45,7 +47,7 @@ type Scope = "all" | "club";
 type CalendarScope = "all" | "mine";
 // Ein Vereinstermin aus /calendar (#1190): Versammlung oder eigene Helferschicht - nur für Mitglieder, der Server entscheidet.
 type ClubCalendarItem = { id: string; kind: string; club_kind?: string; title: string; start: string; end?: string | null; mine?: boolean; path?: string | null; all_day?: boolean; day?: string | null; location?: string | null };
-type HubBase = { id: string; title: string; date?: string | null; endDate?: string | null; status?: string; phase?: string; image?: string | null; game?: PlaqueGame; detail?: string; visibility?: string | null; own?: string | null };
+type HubBase = { id: string; title: string; date?: string | null; endDate?: string | null; status?: string; phase?: string; image?: string | null; game?: PlaqueGame; detail?: string; visibility?: string | null; own?: string | null; ownKind?: StatusKindName; phaseState?: string | null };
 type HubItem =
   | (HubBase & { kind: "event"; raw: ClubEvent })
   | (HubBase & { kind: "tournament"; raw: Tournament })
@@ -72,12 +74,15 @@ const scopes: Array<{ key: Scope; label: string }> = [
   { key: "club", label: "Verein" },
 ];
 
-function toHub(kind: GroupKind, raw: AnyDoc, own: string | null = null): HubItem {
+function toHub(kind: GroupKind, raw: AnyDoc, mine: OwnState | null = null): HubItem {
+  // Der eigene Stand (#1306): das Wort vom Server, die Art wie im Web (ownBadgeKind) - Warteliste wartet, sonst „du bist dabei“.
+  const own = ownLabel(mine);
+  const ownKind = mine ? ownBadgeKind(mine.state) : undefined;
   if (kind === "event") {
     const event = raw as ClubEvent;
     return {
       kind: "event", id: event.slug || event.id, title: event.title || event.name || "Event", date: event.start_date || event.date, endDate: event.end_date,
-      status: event.status, phase: event.public_phase?.label, image: event.banner_url, visibility: event.visibility, own, raw: event,
+      status: event.status, phase: event.public_phase?.label, phaseState: event.public_phase?.state, image: event.banner_url, visibility: event.visibility, own, ownKind, raw: event,
       detail: [formatEventType(event.event_type || event.type), ...placeParts(event.location, event.city)].filter(Boolean).join(" · "),
     };
   }
@@ -85,7 +90,7 @@ function toHub(kind: GroupKind, raw: AnyDoc, own: string | null = null): HubItem
     const tournament = raw as Tournament;
     return {
       kind: "tournament", id: tournament.slug || tournament.id, title: tournament.title, date: tournament.start_date, endDate: tournament.end_date,
-      status: tournament.status, phase: tournament.public_phase?.label, image: tournament.banner_url, own, raw: tournament,
+      status: tournament.status, phase: tournament.public_phase?.label, phaseState: tournament.public_phase?.state, image: tournament.banner_url, own, ownKind, raw: tournament,
       // Spiel-Plakette (#1317): das Spiel als Kürzel auf seiner Farbe statt einer Kopie des Covers.
       game: tournament.game ? { ...tournament.game, display_name: gameLabel(tournament.game, tournament.game_name) } : null,
       detail: [tournament.game?.display_name || tournament.game?.name || tournament.game_name, formatTournamentDisplay(tournament)].filter(Boolean).join(" · "),
@@ -94,7 +99,7 @@ function toHub(kind: GroupKind, raw: AnyDoc, own: string | null = null): HubItem
   const challenge = raw as F1Challenge;
   return {
     kind: "fastlap", id: challenge.slug || challenge.id, title: challenge.title, date: challenge.start_date, endDate: challenge.end_date,
-    status: challenge.status, phase: challenge.public_phase?.label, image: challenge.banner_url, own, raw: challenge,
+    status: challenge.status, phase: challenge.public_phase?.label, phaseState: challenge.public_phase?.state, image: challenge.banner_url, own, ownKind, raw: challenge,
     detail: [`${challenge.track_count || 0} Strecken`, `${challenge.participant_count || 0} Fahrer`, challenge.vehicle].filter(Boolean).join(" · "),
   };
 }
@@ -223,9 +228,9 @@ export function TournamentsScreen({ navigation, route }: Props) {
     return cards
       .filter((card) => scope !== "club" || isInternal(card.item as { visibility?: string | null }))
       .map((card) => ({
-        ...toHub(card.kind, card.item, ownLabel(card.mine)),
+        ...toHub(card.kind, card.item, card.mine),
         card,
-        children: card.children.map((row: GroupRow<AnyDoc>) => toHub(row.kind, row.item, ownLabel(row.mine))),
+        children: card.children.map((row: GroupRow<AnyDoc>) => toHub(row.kind, row.item, row.mine)),
       }));
   }, [events, fastlaps, filter, mine, mineOnly, mode, scope, tournaments]);
   const hasInternal = useMemo(() => events.some((event) => isInternal(event)), [events]);
@@ -539,10 +544,11 @@ function HubContentCard({ item, onPress, hint = null }: { item: HubItem; onPress
       image={item.image}
       game={item.game}
       date={item.date}
-      label={item.phase}
+      phase={item.phaseState || item.phase ? { state: item.phaseState, label: item.phase } : null}
       status={item.status}
       detail={[item.detail, hint].filter(Boolean).join(" · ")}
       secondaryLabel={item.own}
+      secondaryKind={item.ownKind}
       visibility={item.visibility}
       onPress={onPress}
       perch={`hub-${item.kind}-${item.id}`}

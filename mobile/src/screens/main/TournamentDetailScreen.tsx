@@ -450,6 +450,8 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
     ...(tournament.prize_places || []).map(formatPrizePlace),
     tournament.prize_pool ? `Preispool: ${tournament.prize_pool}` : "",
   ].filter(Boolean);
+  // Liga-Staffel: das Wort des Liga-Stands („Anmeldung offen bis …“) gilt als eigenes Wort, nicht als Server-Wort der Phase.
+  const staffelBadge = staffelBadgePhase(tournament);
 
   return (
     <MatchFinderContext.Provider value={matchFinder}>
@@ -463,7 +465,12 @@ export function TournamentDetailScreen({ navigation, route }: Props) {
           {tournament.description ? <Muted>{tournament.description.replace(/[#*_`]/g, "").slice(0, 300)}</Muted> : null}
           <View style={styles.pillRow}>
             {/* Liga-Staffel (Folge #2453): der Stand der Season statt „Entwurf“ - ohne Liga-Recht vor dem Start neutral. */}
-            <StatusBadge phase={staffelBadgePhase(tournament) || tournament.public_phase} status={tournament.status} />
+            <StatusBadge
+              phase={staffelBadge || tournament.public_phase}
+              label={staffelBadge?.label}
+              kind={staffelBadge?.kind}
+              status={tournament.status}
+            />
             <Pill label={formatDate(tournament.start_date)} />
             <Pill label={formatTournamentDisplay(tournament) || "Format offen"} />
             <Pill label={`${tournament.participant_count ?? tournament.participants?.length ?? registrations.length ?? 0}${tournament.max_participants ? `/${tournament.max_participants}` : ""} Teilnehmer`} />

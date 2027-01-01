@@ -204,7 +204,7 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
       <View style={styles.titleRow}>
         <Ionicons name="beer-outline" size={18} color={roles.event} />
         <Heading style={styles.flex}>Getränke-Strichliste</Heading>
-        <View testID="event-tally-status"><StatusBadge label={chip.label} tone={chip.tone} /></View>
+        <View testID="event-tally-status"><StatusBadge kind={chip.kind} label={chip.label} /></View>
       </View>
       <Muted>Bezahlt wird vor Ort in die Kassa. Deine Striche und deine Summe siehst nur du – am Terminal im Vereinsheim geht es auch.</Muted>
 
@@ -216,7 +216,7 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
             <Total value={euro(own.total_cents)} bump={bump} />
             <Muted testID="event-tally-sumline">{sumLine(own)}</Muted>
           </View>
-          <View testID="event-tally-pay"><StatusBadge label={pay.label} tone={pay.tone} /></View>
+          <View testID="event-tally-pay"><StatusBadge kind={pay.kind} variant={pay.variant} label={pay.label} /></View>
         </View>
       ) : null}
 
