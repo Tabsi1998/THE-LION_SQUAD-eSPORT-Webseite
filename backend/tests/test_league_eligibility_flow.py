@@ -65,21 +65,23 @@ async def test_without_rules_only_the_id_decides(flow):
 # ---------------------------------------------------------------- Mindestalter
 
 
+# Geburtstage als (Jahre, Tage) vor heute, ausgerechnet erst im Test: Ein Datum in den Parametern steckt in der Test-ID.
+# Sammeln die CI-Teile vor und nach Mitternacht, sahen sie verschiedene IDs, und die Teilprüfung schlug fehl (#3298).
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("birth", "min_age", "state", "age", "allowed"), [
-    (years_ago(18), 18, "pending", "met", True),
-    (years_ago(30), 18, "pending", "met", True),
-    (years_ago(17, days=-1), 18, "age_not_met", None, False),
+    ((18, 0), 18, "pending", "met", True),
+    ((30, 0), 18, "pending", "met", True),
+    ((17, -1), 18, "age_not_met", None, False),
     (None, 18, "age_missing", "missing", False),
     ("kein-datum", 18, "age_missing", "missing", False),
-    (years_ago(16), 16, "pending", "met", True),
-    (years_ago(10), 0, "pending", None, True),
+    ((16, 0), 16, "pending", "met", True),
+    ((10, 0), 0, "pending", None, True),
     (None, 0, "pending", None, True),
 ])
 async def test_minimum_age_per_season(flow, birth, min_age, state, age, allowed):
     w = await id_world(flow)
     await rules(flow, w, min_age=min_age)
-    await born(flow, w, "Mila", birth)
+    await born(flow, w, "Mila", years_ago(*birth) if isinstance(birth, tuple) else birth)
 
     row = await state_of(flow, w, "Mila")
 
