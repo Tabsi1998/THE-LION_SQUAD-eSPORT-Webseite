@@ -397,7 +397,7 @@ export function TournamentLeadScreen({ route }: Props) {
                   {item.kind === "dispute" && item.match_id && byId[item.match_id]?.dispute ? (
                     <DisputeCard item={byId[item.match_id]} busy={deciding} highlighted={fall === item.id} onKeep={(note) => { void keepResult(byId[item.match_id as string], note); }} onChange={() => setOpenId(item.match_id as string)} />
                   ) : (
-                    <Card style={[styles.caseCard, fall === item.id && styles.highlighted, item.kind === "station_broken" && styles.broken]} testID={`lead-case-${item.id}`}>
+                    <Card style={[styles.caseCard, fall === item.id && styles.highlighted]} testID={`lead-case-${item.id}`}>
                       <View style={styles.row}>
                         <View style={[styles.station, styles.stationOn]}>
                           <Muted style={[styles.stationText, styles.cyan]} numberOfLines={2}>{item.station_text ? item.station_text.split(" · ")[0] : "ohne Station"}</Muted>
@@ -405,7 +405,7 @@ export function TournamentLeadScreen({ route }: Props) {
                         <View style={styles.flex}>
                           <Body style={styles.strong}>{item.title}</Body>
                           <Muted numberOfLines={1}>{item.label} · {item.names}</Muted>
-                          <Muted style={item.kind === "station_broken" ? styles.red : styles.gold}>{item.detail}</Muted>
+                          <Muted style={styles.warn}>{item.detail}</Muted>
                         </View>
                         {item.action === "move" ? (
                           <Button label="Umlegen" variant="secondary" onPress={() => setMovingId(movingId === item.id ? "" : item.id)} disabled={deciding} testID={`lead-case-move-${item.id}`} />
@@ -511,8 +511,8 @@ function LeadCard({ item, offset, onEnter }: { item: ResultEntry; offset: number
         ) : null}
         {!clocked || missing ? (
           <View style={styles.lineRow}>
-            <Ionicons name={item.timing?.running_minutes != null ? "radio-outline" : "time-outline"} size={13} color={missing ? colors.gold : colors.muted} />
-            <Muted style={missing ? styles.gold : undefined} testID={`lead-line-${item.id}`}>{leadLine(item, (value) => formatWhen(value))}</Muted>
+            <Ionicons name={item.timing?.running_minutes != null ? "radio-outline" : "time-outline"} size={13} color={missing ? roles.warn : colors.muted} />
+            <Muted style={missing ? styles.warn : undefined} testID={`lead-line-${item.id}`}>{leadLine(item, (value) => formatWhen(value))}</Muted>
           </View>
         ) : null}
       </View>
@@ -555,18 +555,17 @@ const styles = StyleSheet.create({
   content: { gap: 12, padding: 18, paddingBottom: 110 },
   cyan: { color: colors.cyan, fontWeight: "900" },
   drawCard: { borderColor: "rgba(35,170,225,0.45)" },
-  eyebrow: { color: colors.gold, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
+  eyebrow: { color: colors.cyan, fontWeight: "900", letterSpacing: 1.5, textTransform: "uppercase" },
   flex: { flex: 1, minWidth: 0 },
-  gold: { color: colors.gold, fontWeight: "800" },
+  // Was die Leitung klären muss - defekte Station, fehlende Zeit - ist Orange („Achtung“, #1305), nicht Gold oder Rot.
+  warn: { color: roles.warn, fontWeight: "800" },
   header: { gap: 4 },
   hint: { fontWeight: "900", letterSpacing: 1, textTransform: "uppercase" },
   lineRow: { alignItems: "center", flexDirection: "row", gap: 5 },
-  missing: { backgroundColor: "rgba(255,215,0,0.05)", borderColor: "rgba(255,215,0,0.45)" },
+  missing: { backgroundColor: "rgba(255,159,67,0.05)", borderColor: "rgba(255,159,67,0.45)" },
   notice: { color: colors.success, fontWeight: "800" },
-  red: { color: colors.live },
-  broken: { borderColor: "rgba(255,59,48,0.45)" },
-  caseCard: { borderColor: "rgba(255,215,0,0.45)", gap: 10 },
-  highlighted: { borderColor: colors.gold, borderWidth: 2 },
+  caseCard: { borderColor: "rgba(255,159,67,0.45)", gap: 10 },
+  highlighted: { borderColor: colors.cyan, borderWidth: 2 },
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
   rowClock: { marginTop: 4 },
   stack: { gap: 8 },

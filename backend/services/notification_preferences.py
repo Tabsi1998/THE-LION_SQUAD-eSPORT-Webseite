@@ -174,6 +174,7 @@ TEMPLATE_CATEGORY = {
     "birthday_greeting": "birthday_greetings",
     "achievement_recap": "achievement_recap",
     "invoice_ready": "billing_updates",
+    "tally_summary": "billing_updates",   # Getränke-Strichliste (#3328)
     # Vereinsshop (#1722): die Pflicht-Mail (Bestätigung, Storno, Erinnerung) und die abbestellbare (bezahlt, versendet).
     "shop_order_notice": "shop_orders",
     "shop_order_update": "shop_orders",
@@ -290,6 +291,7 @@ NOTIFICATION_KIND_CATEGORY = {
     "duty_reminder": "duty_roster",
     "membership_update": "membership_updates",
     "invoice_ready": "billing_updates",
+    "tally_summary": "billing_updates",   # Getränke-Strichliste (#3328)
     # Vereinsshop (#1722): Stand der eigenen Bestellung, Zahlungserinnerung, Fälle für Finanzen.
     "shop_order": "shop_orders",
     "shop_payment_reminder": "shop_orders",

@@ -37,6 +37,8 @@ export type TallyPayment = {
   id: string;
   cents: number;
   payout: boolean;
+  /** Bar, vom letzten Mal, auf die nächste Liste oder auf Rechnung (#3328); ein älterer Server schickt nichts. */
+  kind?: string;
   paid_at: string | null;
   via_label: string;
   can_revoke: boolean;
@@ -49,6 +51,11 @@ export type TallyGuest = {
   /** Guthaben: bezahlt, aber noch nicht vertrunken. */
   overpaid_cents?: number;
   balance_cents: number;
+  /** Getränkekonto und Rechnung (#3328): vom letzten Mal, auf die nächste Liste (+ offen, − Guthaben), auf Rechnung. */
+  carry_cents?: number;
+  moved_cents?: number;
+  invoiced_cents?: number;
+  invoice_paid?: boolean;
   pay_status: "none" | "open" | "paid";
   marks: TallyMark[];
   payments: TallyPayment[];
@@ -107,8 +114,10 @@ export function euro(cents: unknown): string {
 type TallyChip = { kind: StatusKindName; label: string; variant?: StatusVariant };
 
 /** Schild je Person wie im Web (#1306): bezahlt ruhig mit Haken, offen wartet, sonst keine Striche. */
-export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents"> | null | undefined): TallyChip {
+export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents" | "invoiced_cents" | "moved_cents" | "invoice_paid"> | null | undefined): TallyChip {
   if (Number(guest?.overpaid_cents) > 0) return { kind: "joined", variant: "quiet", label: "Guthaben" };
+  if (guest?.pay_status === "paid" && Number(guest.invoiced_cents) > 0 && !guest.invoice_paid) return { kind: "waiting", label: "Auf Rechnung" };
+  if (guest?.pay_status === "paid" && Number(guest.moved_cents) > 0) return { kind: "joined", variant: "quiet", label: "Übertragen" };
   if (guest?.pay_status === "paid") return { kind: "joined", variant: "quiet", label: "Bezahlt" };
   if (guest?.pay_status === "open") return { kind: "waiting", label: "Offen" };
   return { kind: "soon", label: "Keine Striche" };
@@ -120,12 +129,19 @@ export function listChip(status: string | null | undefined): TallyChip {
 }
 
 /** Ein Satz zur eigenen Summe: „2 Striche · 5,50 €“, mit Bezahltem und Rest, wenn schon abgehakt wurde. */
-export function sumLine(guest: Pick<TallyGuest, "count" | "total_cents" | "paid_cents" | "balance_cents" | "overpaid_cents"> | null | undefined): string {
+export function sumLine(guest: Pick<TallyGuest, "count" | "total_cents" | "paid_cents" | "balance_cents" | "overpaid_cents" | "carry_cents" | "moved_cents" | "invoiced_cents"> | null | undefined): string {
   if (!guest) return "";
   const count = Number(guest.count) || 0;
   const parts = [`${count} ${count === 1 ? "Strich" : "Striche"}`, euro(guest.total_cents)];
-  if (Number(guest.paid_cents) > 0) {
-    parts.push(`bezahlt ${euro(guest.paid_cents)}`);
+  const carry = Number(guest.carry_cents) || 0;
+  const moved = Number(guest.moved_cents) || 0;
+  const invoiced = Number(guest.invoiced_cents) || 0;
+  const cash = (Number(guest.paid_cents) || 0) - carry - moved - invoiced;
+  if (cash > 0) parts.push(`bezahlt ${euro(cash)}`);
+  if (carry) parts.push(`vom letzten Mal ${euro(Math.abs(carry))} ${carry > 0 ? "Guthaben" : "offen"}`);
+  if (invoiced > 0) parts.push(`auf Rechnung ${euro(invoiced)}`);
+  if (moved) parts.push(`auf die nächste Liste ${euro(Math.abs(moved))} ${moved < 0 ? "Guthaben" : "offen"}`);
+  if (cash > 0 || carry || invoiced > 0 || moved) {
     if (Number(guest.balance_cents) > 0) parts.push(`offen ${euro(guest.balance_cents)}`);
     if (Number(guest.overpaid_cents) > 0) parts.push(`Guthaben ${euro(guest.overpaid_cents)}`);
   }
@@ -194,6 +210,7 @@ function paymentOf(raw: unknown): TallyPayment | null {
     id: text(row.id),
     cents: cents(row.cents),
     payout: row.payout === true,
+    ...(text(row.kind) && row.kind !== "cash" ? { kind: text(row.kind) } : {}),
     paid_at: text(row.paid_at) || null,
     via_label: text(row.via_label),
     can_revoke: row.can_revoke === true,
@@ -216,6 +233,9 @@ export function normalizeTally(raw: unknown): EventTally | null {
     paid_cents: cents(self.paid_cents),
     balance_cents: cents(self.balance_cents),
     overpaid_cents: cents(self.overpaid_cents),
+    ...(cents(self.carry_cents) ? { carry_cents: cents(self.carry_cents) } : {}),
+    ...(cents(self.moved_cents) ? { moved_cents: cents(self.moved_cents) } : {}),
+    ...(cents(self.invoiced_cents) ? { invoiced_cents: cents(self.invoiced_cents), invoice_paid: (self.invoice as { paid?: unknown } | null)?.paid === true } : {}),
     pay_status: self.pay_status === "paid" ? "paid" : self.pay_status === "open" ? "open" : "none",
     marks: (Array.isArray(self.marks) ? self.marks : []).map(markOf).filter((mark): mark is TallyMark => Boolean(mark)),
     // Eigene Zahlungen (#3317) - ein älterer Server schickt keine, dann bleibt die Liste leer.
@@ -270,6 +290,10 @@ export function refusedByServer(err: unknown): boolean {
 }
 
 /** Eine Zeile der eigenen Zahlungen: „3,50 € bezahlt“ oder „5,00 € Guthaben ausgezahlt“. */
-export function paymentLine(payment: Pick<TallyPayment, "cents" | "payout">): string {
+export function paymentLine(payment: Pick<TallyPayment, "cents" | "payout" | "kind">): string {
+  const amount = euro(Math.abs(payment.cents));
+  if (payment.kind === "invoice") return `${amount} auf Rechnung`;
+  if (payment.kind === "carry_in") return `${amount} ${payment.cents > 0 ? "Guthaben" : "offen"} vom letzten Mal`;
+  if (payment.kind === "carry_out") return `${amount} ${payment.cents < 0 ? "Guthaben" : "offen"} auf die nächste Liste`;
   return `${euro(Math.abs(payment.cents))} ${payment.payout ? "Guthaben ausgezahlt" : "bezahlt"}`;
 }

@@ -481,7 +481,7 @@ function PaymentRow({ payment, first, now, busy, disabled, onRevoke }: {
       <Ionicons name="cash-outline" size={22} color={roles.quiet} />
       <View style={styles.flex}>
         <Body style={[styles.markText, styles.payText]}>{paymentLine(payment)}</Body>
-        <Muted style={styles.quiet}>{[when, payment.via_label].filter(Boolean).join(" · ")}</Muted>
+        <Muted style={styles.quiet}>{[when, payment.kind ? "" : payment.via_label].filter(Boolean).join(" · ")}</Muted>
       </View>
       {payment.can_revoke ? (
         <Button

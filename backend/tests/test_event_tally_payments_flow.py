@@ -154,7 +154,7 @@ async def test_overview_statistics_csv_export_and_cash_sale_read_the_payments(fl
     response = await flow.get(f"/api/admin/events/{event['id']}/tally/export", params={"view": "payments"})
     assert response.status_code == 200, response.text
     lines = response.text.lstrip("﻿").splitlines()
-    assert lines[0] == "Name;Betrag €;Bezahlt am;Abgehakt von;Storniert am;Storniert von;Grund"
+    assert lines[0] == "Name;Betrag €;Bezahlt am;Abgehakt von;Storniert am;Storniert von;Grund;Art"
     assert [line.split(";")[:2] + [line.split(";")[5]] for line in lines[1:]] == [["paula", "7,00", ""], ["paula", "2,00", "kassier"]]
     assert people["paula"]["id"] not in response.text and kassier["id"] not in response.text
 

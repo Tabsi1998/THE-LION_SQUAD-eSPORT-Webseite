@@ -7,6 +7,7 @@ import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
 import { euro, listChip, tallyError } from "@/lib/eventTally";
 import { EventTallyPanel } from "@/pages/admin/event/EventTallyPanel";
+import { TallyAccounts } from "@/pages/admin/event/TallyAccounts";
 import { TallyCompare, TallyStats } from "@/pages/admin/event/TallyStats";
 import { useAuth } from "@/context/AuthContext";
 import { canUseArea } from "@/lib/permissions";
@@ -61,6 +62,7 @@ function Overview() {
         );
       })}
     </ul>
+    {stats ? <TallyAccounts /> : null}
     {stats ? <TallyCompare /> : null}
     </>
   );

@@ -23,8 +23,8 @@ from services.discord_style import brand_wording
 logger = logging.getLogger("tls-arena.discord.dm")
 # Moderation bleibt in App und Web - nie als Direktnachricht in einem fremden Dienst.
 # Rechnungen (#841) nennen Beträge - die gehören nicht in einen fremden Dienst, auch nicht als Direktnachricht. Ebenso
-# Shop-Bestellungen (#1722): Einkäufe bleiben in App, Web und Mail.
-EXCLUDED_KINDS = {"moderation", "invoice_ready", "shop_order", "shop_payment_reminder", "shop_finance"}
+# Getränke (#3328) und Shop-Bestellungen (#1722): Einkäufe bleiben in App, Web und Mail.
+EXCLUDED_KINDS = {"moderation", "invoice_ready", "tally_summary", "shop_order", "shop_payment_reminder", "shop_finance"}
 # Nachrichten anderer Personen: nur der Hinweis, nie der Text.
 PRIVATE_BODY_CATEGORIES = {"community_messages"}
 PRIVATE_BODY_TEXT = "Öffne die Website oder die App, um sie zu lesen."

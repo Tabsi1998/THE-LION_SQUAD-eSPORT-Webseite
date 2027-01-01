@@ -1,4 +1,4 @@
-import { TAP_REUSE_MS, afterPayment, amountCents, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, priceInputError, readAgo, stockHint, sumLine, tallyError } from "./eventTally";
+import { TAP_REUSE_MS, afterPayment, amountCents, euro, filterGuests, forgetTaps, listChip, newTapId, normalizeAdminTally, tapFor, payChip, paymentLine, priceInputError, readAgo, stockHint, sumLine, tallyError } from "./eventTally";
 
 // Getränke-Strichliste (#2616): Beschriftung, Suche und Kennung je Tipp - gerechnet wird am Server.
 
@@ -100,4 +100,19 @@ test("Bestand gelesen (#2655): kurz danach in Sekunden, heute mit Uhrzeit, ohne 
   expect(readAgo("2026-12-30T14:13:00Z", now)).not.toMatch(/^heute/);
   expect(readAgo(null, now)).toBe("");
   expect(readAgo("kaputt", now)).toBe("");
+});
+
+test("Getränkekonto und Rechnung (#3328): bezahlt heißt nur, was wirklich kassiert ist", () => {
+  const invoiced = { count: 3, total_cents: 1050, paid_cents: 1050, balance_cents: 0, overpaid_cents: 0, invoiced_cents: 650, pay_status: "paid" };
+  expect(sumLine(invoiced)).toBe("3 Striche · 10,50 € · bezahlt 4,00 € · auf Rechnung 6,50 €");
+  expect(payChip(invoiced).label).toBe("Auf Rechnung");
+  expect(payChip({ ...invoiced, invoice: { paid: true } }).label).toBe("Bezahlt");
+  const debt = { count: 1, total_cents: 350, paid_cents: -350, balance_cents: 700, overpaid_cents: 0, carry_cents: -350, pay_status: "open" };
+  expect(sumLine(debt)).toBe("1 Strich · 3,50 € · vom letzten Mal 3,50 € offen · offen 7,00 €");
+  const credit = { count: 1, total_cents: 350, paid_cents: 350, balance_cents: 0, overpaid_cents: 0, moved_cents: -650, pay_status: "paid" };
+  expect(sumLine(credit)).toBe("1 Strich · 3,50 € · bezahlt 10,00 € · auf die nächste Liste 6,50 € Guthaben");
+  expect(payChip({ pay_status: "paid", moved_cents: 350 }).label).toBe("Übertragen");
+  expect(paymentLine({ kind: "carry_in", cents: -350, payout: false })).toBe("3,50 € offen vom letzten Mal");
+  expect(paymentLine({ kind: "carry_out", cents: -650, payout: false })).toBe("6,50 € Guthaben auf die nächste Liste");
+  expect(paymentLine({ kind: "invoice", cents: 650, payout: false })).toBe("6,50 € auf Rechnung");
 });

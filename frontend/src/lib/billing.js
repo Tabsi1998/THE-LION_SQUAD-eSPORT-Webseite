@@ -19,6 +19,7 @@ export function sourceName(row) {
 export function sourceLink(row) {
   const source = row?.source || {};
   if (source.kind === "shop") return row?.registration_id ? `/admin/shop/orders/${encodeURIComponent(row.registration_id)}` : null;
+  if (source.kind === "tally") return row?.source_id ? `/admin/strichlisten/${encodeURIComponent(row.source_id)}` : null;
   if (!source.slug) return null;
   return source.kind === "tournament" ? `/tournaments/${source.slug}` : `/events/${source.slug}`;
 }

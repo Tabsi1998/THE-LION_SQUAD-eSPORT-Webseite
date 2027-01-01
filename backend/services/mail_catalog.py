@@ -68,6 +68,7 @@ CATALOG: dict[str, dict[str, str]] = {
     "membership_exit_withdrawn_admin": {"name": "Austritt zurückgenommen (an den Vorstand)", "purpose": "Hinweis, dass ein Mitglied die Austrittserklärung zurückgenommen hat (#2125).", "recipient": "alle mit der Vereinsverwaltung", "category": "membership"},
     "jersey_number_request_admin": {"name": "Antrag auf eine andere Nummer (an den Vorstand)", "purpose": "Ein Mitglied möchte eine andere Wunschnummer (#2034) – ohne die Nummer selbst; der Antrag steht im Admin unter Mitglieder → Nummern.", "recipient": "Club-Admins und Superadmins", "category": "membership"},
     "invoice_ready": {"name": "Deine Rechnung ist da", "purpose": "Sobald eine Event- oder Turnierrechnung freigegeben ist (#841) – mit Betrag, Zahlungsziel und Link ins Konto, ohne Anhang.", "recipient": "die Person, die angemeldet hat", "category": "billing"},
+    "tally_summary": {"name": "Deine Getränke", "purpose": "Wenn die Kasse eine Getränke-Strichliste abrechnet (#3328) – was die Person genommen und bezahlt hat und was mit Guthaben oder Offenem passiert. Wer eine Rechnung bekommt, bekommt diese Mail nicht.", "recipient": "alle mit Strichen und Website-Konto", "category": "billing"},
     "shop_order_notice": {"name": "Shop: Bestellung (Pflicht)", "purpose": "Bestellung eingegangen, storniert oder abgelaufen und die Zahlungserinnerung nach 10 und 17 Tagen (#1722) – nur Bestellnummer und Link ins Konto, nicht abbestellbar.", "recipient": "die Person, die bestellt hat", "category": "billing"},
     "shop_order_update": {"name": "Shop: Stand der Bestellung", "purpose": "Zahlung eingegangen oder Bestellung versendet (#1722) – nur Bestellnummer und Link ins Konto, abbestellbar unter „Shop-Bestellungen“.", "recipient": "die Person, die bestellt hat", "category": "billing"},
     "birthday_greeting": {"name": "Geburtstagsgruß", "purpose": "Ein Gruß am Geburtstag, wenn das Datum im Profil steht.", "recipient": "das Konto", "category": "community"},
@@ -104,6 +105,7 @@ SAMPLES: dict[str, str] = {
     "unsubscribe_url": "{origin}/newsletter/abbestellen?token=beispiel",
     # Rechnung ist da (#841)
     "source": "Weihnachtsfeier", "amount": "40,00 €", "due_on": "17.10.2026", "paid": "",
+    "items": "3 × Bier 0,5 – 10,50 €", "amount_text": "Zusammen 10,50 €, bezahlt 10,50 €. Damit ist alles bezahlt, danke!",
     # Wochenrückblick (#622)
     "week": "29.09. – 05.10.2026", "xp_week": "240", "level": "12", "level_title": "Rudel", "unlocked": "Champion III (Gold)\nFrühaufsteher I (Bronze)",
     # Sammel-Mail (#1662)
