@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.174.0 (01.01.2027)
+
+### Neu
+
+* App-Farben nach Rolle – Warnstellen und Wächter für Rohfarben (#3324)
+* **app:** my leagues as home area with next match and open tasks (#3276)
+* Community mit Reiterleiste wie in der App statt Verteilerseite (#3323)
+* Discord-Matchräume je Liga- und Online-Spiel (#3281)
+* Flyer und Plakat im Aufbau der Schilder drucken (#3296)
+* Shop-Checks im Betrieb und Sperre nach einer Wiederherstellung bis zum Abgleich mit Printful (#3288)
+* Shop-Produkte aus Dolibarr zurücklesen, Referenz festhalten, Fehler protokollieren (#3255)
+* Steuerregeln und Umsatzwarnung im Shop, Shop-Handbuch ergänzt (#3259)
+* Strichliste – Aufstellung „Deine Getränke“ per E-Mail und im Postfach (#3328)
+* Strichliste – Guthaben und kleine offene Beträge gehen auf die nächste Liste (#3328)
+* Strichliste – Offenes nach dem Event mit einem Knopf als Rechnung verschicken (#3328)
+* Strichlisten – Übersicht der Getränkekonten mit einstellbarer Rechnungsgrenze (#3328)
+* Vorstands-Dashboard und ein Jahresbericht mit Geldbeträgen nur für den Vorstand (#3258)
+* Zustands-Schilder in der App wie auf der Website (#3325)
+
+### Fehlerbehebungen
+
+* Erfolgs-Tests mit Tageszählung kippen nicht mehr um Mitternacht (#3321)
+
 ## 1.173.0 (31.12.2026)
 
 ### Neu
