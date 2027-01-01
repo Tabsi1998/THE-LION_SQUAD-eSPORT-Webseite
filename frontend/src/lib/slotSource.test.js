@@ -80,7 +80,7 @@ test("Kürzel aus zwei Buchstaben - auch zusammengeschrieben", () => {
 test("Zeit und Dauer im Klartext, Station mit Wort", () => {
   const now = new Date("2026-10-10T08:00:00Z");
   expect(plannedText({ scheduled_at: "2026-10-10T14:20:00+02:00", duration_minutes: 30 }, now)).toBe("geplant ca. 14:20 · 30 Minuten");
-  expect(plannedText({ scheduled_at: "2026-10-11T14:20:00+02:00", duration_minutes: 30 }, now)).toBe("geplant ca. 11.10. 14:20 · 30 Minuten");
+  expect(plannedText({ scheduled_at: "2026-10-11T14:20:00+02:00", duration_minutes: 30 }, now)).toBe("geplant ca. morgen 14:20 · 30 Minuten");
   expect(plannedText({ settings: { duration_minutes: 20 } }, now)).toBe("20 Minuten");
   expect(plannedText({ status: "completed", scheduled_at: "2026-10-10T14:20:00+02:00", duration_minutes: 30 }, now)).toBe("");
   expect(stationLabel({ station_label: "1" })).toBe("Station 1");

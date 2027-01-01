@@ -28,7 +28,7 @@ from services.visibility import user_can_see
 from services.visibility import lead_can_see
 from services.app_releases import app_version_release, current_release, next_check_after, public_release, release_file, update_decision
 from services.rate_limit import enforce_rate_limit
-from services.date_text import as_utc
+from services.date_text import as_utc, format_when
 
 PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=at.lionsquad.app"
 
@@ -479,15 +479,9 @@ async def _my_event_registrations(user: dict) -> list[dict]:
 
 
 def _vienna_time(value) -> str:
-    """„18:30“ in Wiener Zeit - an einem anderen Tag mit Datum („Sa 14.11. 18:30“)."""
-    moment = _parse_dt(value)
-    if not moment:
-        return ""
-    local = moment.astimezone(LOCAL_TZ)
-    if local.date() == now_utc().astimezone(LOCAL_TZ).date():
-        return local.strftime("%H:%M")
-    weekday = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")[local.weekday()]
-    return f"{weekday} {local.strftime('%d.%m. %H:%M')}"
+    """Wann, in der einen Schreibweise (#1307): „heute 18:30“, „morgen 18:30“, sonst „Sa 14. November · 18:30“ - wie
+    Website und App (``date_text.format_when``). Die Aufgaben entstehen bei jedem Abruf neu, „heute“ stimmt also."""
+    return format_when(value)
 
 
 def _squad_task_action(task: dict) -> dict:

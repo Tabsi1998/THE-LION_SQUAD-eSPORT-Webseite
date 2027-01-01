@@ -58,7 +58,10 @@
   ],
   "plannedText": [
     { "name": "heute mit Dauer", "now": "2026-10-10T08:00:00Z", "match": { "scheduled_at": "2026-10-10T14:20:00+02:00", "duration_minutes": 30 }, "text": "geplant ca. 14:20 · 30 Minuten" },
-    { "name": "anderer Tag mit Datum", "now": "2026-10-10T08:00:00Z", "match": { "scheduled_at": "2026-10-11T14:20:00+02:00", "duration_minutes": 30 }, "text": "geplant ca. 11.10. 14:20 · 30 Minuten" },
+    { "name": "morgen", "now": "2026-10-10T08:00:00Z", "match": { "scheduled_at": "2026-10-11T14:20:00+02:00", "duration_minutes": 30 }, "text": "geplant ca. morgen 14:20 · 30 Minuten" },
+    { "name": "späterer Tag in der einen Schreibweise", "now": "2026-10-10T08:00:00Z", "match": { "scheduled_at": "2026-10-14T14:20:00+02:00", "duration_minutes": 30 }, "text": "geplant ca. Mi 14. Oktober · 14:20 · 30 Minuten" },
+    { "name": "nach Mitternacht in Wien schon morgen", "now": "2026-10-10T08:00:00Z", "match": { "scheduled_at": "2026-10-10T22:30:00Z", "duration_minutes": 20 }, "text": "geplant ca. morgen 00:30 · 20 Minuten" },
+    { "name": "anderes Jahr mit Jahr", "now": "2026-12-30T08:00:00Z", "match": { "scheduled_at": "2027-01-09T18:00:00+01:00", "duration_minutes": 20 }, "text": "geplant ca. Sa 9. Jänner 2027 · 18:00 · 20 Minuten" },
     { "name": "nur Dauer", "now": "2026-10-10T08:00:00Z", "match": { "settings": { "duration_minutes": 20 } }, "text": "20 Minuten" },
     { "name": "fertig: nichts", "now": "2026-10-10T08:00:00Z", "match": { "status": "completed", "scheduled_at": "2026-10-10T14:20:00+02:00", "duration_minutes": 30 }, "text": "" }
   ]

@@ -26,7 +26,6 @@ OFFICIAL = {
     "services/league_rule_vars.py": "Regelwerk-Platzhalter - wie das Regelwerk selbst",
     "services/reference_calendar.py": "Meldung zur eingefügten Terminliste - nennt das Datum, wie es getippt wurde",
     "services/year_review.py": "Zeitraum aus der Einstellung („15.12. bis 31.01.“) - so, wie er eingetragen wird",
-    "routes/mobile_routes.py": "Kurztext für die App („Sa 14.11. 18:30“) - zieht mit dem App-Teil von #1307 um",
 }
 
 # CSV-Ausfuhren mit amtlichem Datum über die Hilfe (kein eigenes Muster, darum nicht in OFFICIAL):
