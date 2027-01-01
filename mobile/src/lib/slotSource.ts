@@ -4,7 +4,8 @@
 // Setzplätze bleiben vor dem Start leer (Entscheidung des Betreibers vom 23.09.), „Freilos“ bleibt.
 // Gemischt (#1548) steht bis zur Auslosung „Platz aus Runde 1“ (`source.draw`), danach der Name.
 // „L“ zählt wie am Server ab den Weiterkommern: L:A:1 ist der Beste, der nicht weiterkommt (services/match_v2_results).
-import { viennaDate, viennaDay, viennaTime } from "./vienna";
+import { formatWhen } from "./format";
+import { viennaDay, viennaTime } from "./vienna";
 
 export type SlotSource = {
   type?: string;
@@ -144,9 +145,10 @@ export function plannedText(match: MatchLike | null | undefined, now: Date = new
   if (match.scheduled_at) {
     const time = viennaTime(match.scheduled_at, { hour: "2-digit", minute: "2-digit" });
     const sameDay = viennaDay(match.scheduled_at) === viennaDay(now);
-    const day = sameDay ? "" : `${viennaDate(match.scheduled_at, { day: "2-digit", month: "2-digit" })} `;
+    // Heute nur die Uhrzeit, sonst die eine Schreibweise wie im Web (#1307): „morgen 14:20“, „Mi 14. Oktober · 14:20“.
+    const when = sameDay ? time : formatWhen(match.scheduled_at, { now });
     const forecast = Boolean(match.schedule_forecast || match.is_preview);
-    if (time && time !== "Invalid Date") parts.push(`${forecast ? "voraussichtlich" : "geplant"} ca. ${day}${time}`);
+    if (time && time !== "Invalid Date") parts.push(`${forecast ? "voraussichtlich" : "geplant"} ca. ${when}`);
   }
   if (duration > 0) parts.push(`${duration} Minuten`);
   return parts.join(" · ");

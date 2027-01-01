@@ -16,7 +16,6 @@ const DIRECT_ALLOWED = {
   "lib/vienna.js": "Wiener Zeit, Grundlage der Hilfen",
   "components/tls/DisplayStatusBanner.jsx": "TV-Status mit Sekunden („Aktualisiert 18:00:05“) - eine Uhr, kein Datum",
   "components/tls/AppErrorBoundary.jsx": "technische Angaben für Admins mit Sekunden (Fehlerbericht zum Kopieren)",
-  "lib/slotSource.js": "„geplant ca. 11.10. 14:20“ - dieselben Fälle wie die App (slotSource.cases.json), zieht mit dem App-Teil um",
 };
 
 // Selbst gebaute Datumsformen, die bleiben dürfen - mit Grund.

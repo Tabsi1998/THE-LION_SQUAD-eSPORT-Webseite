@@ -119,11 +119,14 @@ function podiumClass(rank) {
   return rank === 1 ? "tv-row--p1" : rank === 2 ? "tv-row--p2" : rank === 3 ? "tv-row--p3" : "";
 }
 
-/** „geplant ca. 14:20“ - nur mit Uhrzeit; ohne Termin steht der Zustand da („Bereit“, „Ausstehend“). */
+/**
+ * „geplant ca. 14:20“ - nur mit Uhrzeit, ohne die Dauer; an einem anderen Tag mit Tag („geplant ca. morgen 14:20“,
+ * „geplant ca. Mi 14. Oktober · 14:20“, #1307). Ohne Termin steht der Zustand da („Bereit“, „Ausstehend“).
+ */
 function shortPlanned(match) {
   if (!match?.scheduled_at) return "";
   const text = plannedText(match);
-  return text.startsWith("geplant") ? text.split(" · ")[0] : "";
+  return text.startsWith("geplant") ? text.replace(/ · \d+ Minuten$/, "") : "";
 }
 
 /** Die Karte - `data-tv-slot` und `data-tv-reg` an jeder Zeile sagen den Fahrten, wo ein Platz liegt. */
