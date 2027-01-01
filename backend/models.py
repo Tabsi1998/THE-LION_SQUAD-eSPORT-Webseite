@@ -146,6 +146,8 @@ class UserUpdate(BaseModel):
     city: Optional[str] = None
     # Gaming meta
     favorite_games: Optional[List[str]] = None
+    # Neue Turniere (#3298): Spiele aus dem Katalog (``db.games``), für die „Anmeldung offen“ kommt - privat, nur für Meldungen.
+    followed_game_ids: Optional[List[str]] = Field(default=None, max_length=50)
     main_platform: Optional[str] = None  # PC / PS5 / Xbox / Switch / Mobile
     main_platforms: Optional[List[str]] = None  # multi-select
     preferred_role: Optional[str] = None

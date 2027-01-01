@@ -11,6 +11,8 @@ defineSeasonQa({
   title: "Halloween: Abnahme auf Hauptseiten und Breakpoints",
   seasonKey: "halloween",
   now: "2026-10-28T20:00:00+01:00",
+  // Die Anordnung würfelt mit dem Jahr der Uhr (YEAR_SALT): zusätzlich das kommende Saisonjahr prüfen.
+  upcomingYear: true,
   season: { key: "halloween", phase: "deko", intensity: "full", channels: ["web", "app"], texts: { greeting: "Happy Halloween" }, data: { night: true }, starts_at: "", ends_at: "" },
   pieces: "[data-testid='halloween-bat-hanging'], [data-testid='halloween-corner-web'], [data-testid='halloween-eyes']",
   layers: ".tls-hbats, .tls-cwebs, .tls-eyes, .tls-fog, .tls-edge",

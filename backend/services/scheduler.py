@@ -1563,6 +1563,10 @@ async def _safe_status_transitions():
                     changed += await _transition_tournament(db, doc, now, now_iso)
                 elif await _write_transition(db, collection_name, kind, doc, nxt, now_iso):
                     changed += 1
+                    if kind == "f1":
+                        # Neue Turniere (#3298): auch die Fast Lap meldet „Anmeldung offen“ für gewählte Spiele.
+                        from services.tournament_openings import notify_f1_status
+                        await notify_f1_status(db, doc["id"], doc.get("status"), nxt)
         if changed:
             logger.info(f"[scheduler] status_transitions changed={changed}")
     except Exception as exc:

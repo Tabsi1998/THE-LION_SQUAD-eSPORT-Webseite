@@ -335,6 +335,10 @@ test("Benachrichtigungen: Chats, Teams, Turniere, Gewinne und Freunde - sonst di
   expect(targetFromNotification(note("tournament_checkin", { tournament_id: "t-1", checkin_now: true }, "/tournaments/cup") as never))
     .toEqual(detail("TournamentDetail", { id: "t-1", checkinAt: expect.any(Number) }));
   expect(targetFromNotification(note("tournament_checkin", { tournament_id: "t-1" }, "/tournaments/cup") as never)).toEqual(detail("TournamentDetail", { id: "t-1" }));
+  // Neue Turniere (#3298): „Anmeldung offen“ öffnet die Turnierseite bzw. bei einer Fast Lap deren Seite - nie ein Turnier mit
+  // der Kennung der Fast Lap.
+  expect(targetFromNotification(note("tournament_opening", { tournament_id: "t-1", category: "tournament_openings" }, "/tournaments/fc-cup") as never)).toEqual(detail("TournamentDetail", { id: "fc-cup" }));
+  expect(targetFromNotification(note("tournament_opening", { challenge_id: "c-1", category: "tournament_openings" }, "/fastlap/monza") as never)).toEqual(detail("FastLapDetail", { id: "monza" }));
   // Erinnerung vor Fristende einer Event-Abstimmung (#2618): die Event-Seite mit den Abstimmungen.
   expect(targetFromNotification(note("event_poll_reminder", { event_id: "e-1", poll_id: "p-1", category: "tournament_updates" }, "/events/herbst-lan") as never)).toEqual(detail("EventDetail", { id: "herbst-lan" }));
   // Dienstplan (#2635 Stufe 3): „Dein Dienstplan“, „Dienst entfällt“, „gilt wieder“ öffnen „Mein Dienst“ - nicht mehr die Glocke,

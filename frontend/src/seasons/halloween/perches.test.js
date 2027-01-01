@@ -70,6 +70,15 @@ test("misst Plätze an Kanten und Ecken - nie an Buchstaben, nie in Ruhezonen", 
   expect(under.measure()).toBeNull();
 });
 
+test("sitzt die Katze auf dem Strich der Fußzeile, bietet er keine Plätze an - sie läuft fast über die ganze Breite", () => {
+  document.body.innerHTML = `<footer><span data-season-line id="line"></span><div class="tls-footer-scene"></div></footer>`;
+  box(document.getElementById("line"), { left: 0, right: 1200, top: 2400, bottom: 2401 });
+  const win = { scrollX: 0, scrollY: 0, innerWidth: 1920, innerHeight: 1080 };
+  expect(measurePerches(document, win).filter((p) => p.kind === "footer")).toHaveLength(2);
+  document.querySelector(".tls-footer-scene").innerHTML = `<div data-testid="halloween-cat"></div>`;
+  expect(measurePerches(document, win).filter((p) => p.kind === "footer")).toHaveLength(0);
+});
+
 test("kein Platz über Text oder Nachbarkarten: die Sonde und die Geometrie der anderen Karten entscheiden", () => {
   document.body.innerHTML = `
     <main>

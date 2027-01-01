@@ -29,6 +29,8 @@ import { colors } from "../../theme";
 import { useOptionalAppUpdate } from "../../update/AppUpdateProvider";
 import { quietHoursForm, readNotificationServer, type DigestRhythm, type NotificationServerInfo, type Prefs, type QuietHours } from "../../lib/notificationLevels";
 import { NotificationLevels } from "./profile/NotificationLevels";
+import { FollowedGamesCard } from "./profile/FollowedGamesCard";
+import type { GameChoice } from "../../lib/gameLabels";
 import { dmOptions, MatrixToggle, notificationLabels, notificationPreferenceKey, profileStyles, shownNotificationChannels, Toggle, type DiscordDmState } from "./profile/parts";
 import { PushOffHint } from "../../components/PushOffHint";
 import { selectFeedback } from "../../components/motion/Press";
@@ -110,6 +112,8 @@ function settingsForm(user: Record<string, any> | null | undefined) {
     quiet_hours: quietHoursForm(u.quiet_hours) as QuietHours,
     // Sammel-Mail (#1662): sofort, täglich oder wöchentlich - ohne eigene Wahl (null) gilt die Vorgabe des Vereins.
     mail_digest: (["instant", "daily", "weekly"].includes(u.mail_digest) ? u.mail_digest : null) as DigestRhythm | null,
+    // Neue Turniere (#3298): Spiele aus dem Katalog, für die „Anmeldung offen“ kommt - wie im Web unter Profil → Gaming.
+    followed_game_ids: (Array.isArray(u.followed_game_ids) ? u.followed_game_ids.map(String) : []) as string[],
   };
 }
 
@@ -183,6 +187,18 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
       current = false;
     };
   }, [account, notifications, queue, loadRound]);
+  // Neue Turniere (#3298): der Spielekatalog für die Auswahl - nur auf der Seite Benachrichtigungen.
+  const [games, setGames] = useState<GameChoice[] | null>(null);
+  useEffect(() => {
+    if (account == null || !notifications) return undefined;
+    let current = true;
+    api.get<GameChoice[]>("/games")
+      .then(({ data }) => { if (current) setGames(Array.isArray(data) ? data : []); })
+      .catch(() => { if (current) setGames([]); });
+    return () => {
+      current = false;
+    };
+  }, [account, notifications, loadRound]);
   useEffect(() => {
     setBrowserPush(false);
     if (account == null || !notifications) return undefined;
@@ -345,6 +361,7 @@ function AccountSettings({ gruppe, ziel }: { gruppe: SettingsGruppe; ziel?: stri
             )) : null}
           </Card>
           )}
+          <FollowedGamesCard games={games} value={form.followed_game_ids} onChange={(next) => change("followed_game_ids", next)} />
           {/* Aufruf-Ton (#1164): je Handy, nur unter Android (der Ton hängt am Kanal). */}
           <CallSoundSetting />
         </Group>

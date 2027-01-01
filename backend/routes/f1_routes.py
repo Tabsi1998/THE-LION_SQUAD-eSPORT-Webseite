@@ -803,6 +803,9 @@ async def create_challenge_doc(body: F1ChallengeCreate, me: dict) -> dict:
     doc["created_by"] = me["id"]
     await db.f1_challenges.insert_one(doc)
     doc.pop("_id", None)
+    # Neue Turniere (#3298): gleich mit „Anmeldung offen“ angelegt - wie ein Statuswechsel.
+    from services.tournament_openings import notify_f1_status
+    await notify_f1_status(db, doc["id"], None, doc.get("status"))
     apply_platform(doc)
     return doc
 
@@ -892,6 +895,10 @@ async def _update_challenge_locked(cid: str, body: F1ChallengeUpdate, me: dict):
         # Die Veröffentlichung zurücknehmen öffnet die Zeiten wieder - das steht im Protokoll (#1584).
         await db.audit_logs.insert_one({"id": new_id(), "action": "fastlap.challenge.unpublish", "actor_id": me.get("id"), "target_id": cid,
                                         "data": {"from": existing.get("status"), "to": c.get("status")}, "created_at": now_utc().isoformat()})
+    if existing.get("status") != c.get("status"):
+        # Neue Turniere (#3298): „Anmeldung offen“ an alle, die das Spiel gewählt haben.
+        from services.tournament_openings import notify_f1_status
+        await notify_f1_status(db, cid, existing.get("status"), c.get("status"))
     if existing.get("status") != c.get("status") and c.get("status") == "results_published":
         try:
             await _award_f1_season_points(c)

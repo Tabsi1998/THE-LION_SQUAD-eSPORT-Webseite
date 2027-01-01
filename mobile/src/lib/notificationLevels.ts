@@ -49,12 +49,14 @@ export const NOTIFICATION_TOPICS: NotificationTopic[] = [
   { k: "duty_roster", l: "Dienstplan", d: "Wenn du bei einem Event eingeteilt bist: dein Dienstplan und jede Änderung an deinen Diensten.", defaultOn: true },
   // Vereinsshop (#1722): Stand der eigenen Bestellung; Bestätigung, Storno und Erinnerung kommen immer per Mail.
   { k: "shop_orders", l: "Shop-Bestellungen", d: "Stand deiner Bestellungen im Vereinsshop: bezahlt, versendet, zugestellt. Bestätigung, Storno und Zahlungserinnerung kommen immer per Mail.", defaultOn: true },
+  // Neue Turniere (#3298): „Anmeldung offen“ für die gewählten Spiele - ohne gewähltes Spiel kommt nichts, kein Discord.
+  { k: "tournament_openings", l: "Neue Turniere", d: "Anmeldung offen für ein Turnier oder eine Fast Lap deiner Spiele. Ohne gewähltes Spiel kommt nichts.", defaultOn: true, channels: ["in_app", "push", "browser", "email"] },
 ];
 // Die Themen der Stufen-Liste in der Reihenfolge des Servers (LEVEL_TOPICS) - gilt, falls die Antwort keine nennt.
 export const LEVEL_TOPIC_KEYS = [
   "match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
   "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster",
-  "shop_orders",
+  "shop_orders", "tournament_openings",
 ];
 // Wie EXEMPTION_TEXTS in backend/services/quiet_hours_rules.py - falls die Antwort keine nennt.
 export const QUIET_EXCEPTIONS_FALLBACK = [

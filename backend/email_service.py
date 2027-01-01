@@ -612,6 +612,25 @@ def tpl_tournament_cancelled(display_name: str, tournament_title: str, reason: s
     return f"Turnier abgesagt: {tournament_title}", _wrap("Turnier abgesagt", body, "Zum Turnier" if url else None, url or None)
 
 
+# Neue Turniere (#3298): Anmeldung offen für ein Spiel, das die Person im Profil gewählt hat - nur mit Mail für „Neue Turniere“.
+@mail_template
+def tpl_tournament_opening(display_name: str, tournament_title: str, game_name: str = "", deadline: str = "", url: str = "",
+                           preferences_url: str = "") -> tuple[str, str]:
+    game = f" für <strong>{game_name}</strong>" if game_name else ""
+    body = (
+        f"<p>Hallo {display_name or 'Löwe'},</p>"
+        f"<p>die Anmeldung zu <strong>{tournament_title}</strong>{game} ist offen"
+        + (f" – bis <strong>{deadline}</strong>" if deadline else "") + ".</p>"
+    )
+    if preferences_url:
+        body += (
+            '<p style="font-size:12px;color:#6b7280">'
+            f'Du bekommst diese Mail, weil du das Spiel in deinem Profil gewählt hast. Abschalten kannst du sie in deinen <a href="{preferences_url}">'
+            "Benachrichtigungen</a>.</p>"
+        )
+    return f"Anmeldung offen: {tournament_title}", _wrap("Anmeldung offen", body, "Zum Turnier" if url else None, url or None)
+
+
 @mail_template
 def tpl_birthday_greeting(display_name: str, preferences_url: str = "") -> tuple[str, str]:
     body = (
@@ -906,6 +925,7 @@ async def render_named(template_key: str, **kwargs) -> Optional[tuple[str, str]]
         "event_day_before": tpl_event_day_before,
         "event_companion_invite": tpl_event_companion_invite,
         "tournament_cancelled": tpl_tournament_cancelled,
+        "tournament_opening": tpl_tournament_opening,
         "duty_roster_published": tpl_duty_roster_published,
         "duty_roster_changed": tpl_duty_roster_changed,
         "duty_shift_wishes": tpl_duty_shift_wishes,

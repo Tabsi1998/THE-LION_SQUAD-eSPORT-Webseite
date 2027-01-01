@@ -103,6 +103,7 @@ Alle anderen sind **Themen**, die jede Person selbst an- und abschalten kann (3.
 | **Helferdienste** | Nur für Mitglieder: Aufrufe für offene Schichten, Erinnerung am Vortag – keine Mail |
 | **Dienstplan** | Für alle Eingeteilten (#2635): der veröffentlichte Dienstplan und je „Änderungen veröffentlichen“ genau die eigenen Änderungen – Mails „Dienstplan: veröffentlicht“ und „Dienstplan: geändert“, nie mit Telefonnummer ([Dienstplan](dienstplan.md)) |
 | **Shop-Bestellungen** | Stand der eigenen Bestellung (#1722): bezahlt und versendet per Mail, zugestellt nur als Meldung; für Finanzen „wartet auf Freigabe“, „Preis geändert“, „angehalten“ und „Retoure“ als Meldung. **Immer** per Mail, auch wenn das Thema aus ist: Bestellung eingegangen, storniert oder abgelaufen und die Zahlungserinnerung. Nur Bestellnummer und Link ins Konto – nie Betrag, Anschrift oder Artikel, nie über Discord |
+| **Neue Turniere** | „Anmeldung offen: FC 26 Cup – bis Sa 23. Mai · 18:00“ (#3298) für die Spiele, die die Person im Profil unter **Gaming → Benachrichtige mich bei neuen Turnieren für …** gewählt hat (in der App unter Einstellungen). Mehr in 3.5 |
 
 Nachrichtentexte anderer Personen stehen nie in Mails oder Discord-Nachrichten, nur „Du hast eine Nachricht“ mit Link.
 
@@ -184,6 +185,18 @@ Eine Benachrichtigung entsteht einmal und geht dann, je nach Einstellung der Per
   Nachricht vom Vereins-Bot (Titel, Text, Link). Nie darin: Chat-Texte anderer, Moderation, Zahlungsdaten. Discord stellt Direktnachrichten
   nur zu, wenn die Person mit dem Bot einen Server teilt und „Direktnachrichten von Servermitgliedern“ erlaubt. Lehnt Discord ab, bleibt es
   bei In-App und Push, und die Einstellungen zeigen den Klickweg. Bot aus: keine Nachricht, der Grund steht im Versand-Log.
+- **Neue Turniere** (#3298): Wer im Profil unter **Gaming** Spiele aus dem Spielekatalog wählt („Benachrichtige mich bei neuen
+  Turnieren für …“, in der App unter **Einstellungen**), bekommt beim Öffnen der Anmeldung eines Turniers oder einer Fast Lap
+  dieses Spiels „Anmeldung offen: <Titel>“ mit Spiel und Frist (Wiener Zeit) – in der Glocke, per Push, im Browser und, wenn
+  erlaubt, als Mail „Turnier: Anmeldung offen“. Ein Tipp öffnet die Turnier- bzw. Fast-Lap-Seite. Ohne gewähltes Spiel kommt
+  nichts; die Wahl ist die Zustimmung, ein Newsletter-Haken braucht es nicht. Einmal je Turnier: Schließt die Leitung die
+  Anmeldung und öffnet sie wieder, kommt nichts doppelt. Egal ob die Leitung, der Zeitplan oder das Anlegen mit „Anmeldung
+  offen“ den Status setzt. Nichts bekommen: wer schon angemeldet ist (auch Warteliste), Liga-Staffeln (die Liga meldet selbst),
+  verborgene Turniere und bei „Nur Mitglieder“ bzw. „Nur intern“ alle, die das Turnier in der Liste nicht sehen. Gemeldet wird
+  nur beim Öffnen: Wer ein offenes Turnier erst später öffentlich schaltet oder ihm erst dann ein Spiel gibt, schickt keine
+  Meldung. Archivierte Spiele lassen sich nicht neu wählen, ein schon gewähltes bleibt. Wird ein Spiel gelöscht, verschwindet
+  es auch aus der Auswahl der Konten. Keine Discord-Direktnachricht – dort steht das Turnier ohnehin in der
+  Ankündigung. Abschalten unter **Neue Turniere** in den Themen.
 - **Push testen:** **Admin → System → Push-Tests**: Benutzer suchen, Testnachricht senden. Der Test landet als „Test: …“ im Postfach der Person.
   Die Seite zeigt die angemeldeten Handys, ob der Push-Dienst die Nachricht **angenommen** und ob Apple oder Google sie **zugestellt** haben, dazu
   Fehler in Alltagssprache. „Im Postfach angelegt – aber auf keinem Handy ist die App mit Push angemeldet“ heißt: Die Person hat die App nicht oder
@@ -205,10 +218,12 @@ Die Seite hat vier Reiter (#1662): **Themen** (Stufe und Themen), **E-Mail** (Sa
 - **Stufe** (#1204): oben drei Karten zum Antippen.
   - **Alles:** jedes Thema per Push.
   - **Wichtiges:** Spiele & Aufrufe, Turnier-Updates, Rechnungen, Mitgliedschaft, Nachrichten & Erwähnungen,
-    Helferdienste, Dienstplan und Shop-Bestellungen per Push, der Rest nur in der App.
-  - **Wenig:** nur Spiele & Aufrufe, Rechnungen, Dienstplan und Shop-Bestellungen per Push, der Rest nur in der App.
+    Helferdienste, Dienstplan, Shop-Bestellungen und Neue Turniere per Push, der Rest nur in der App.
+  - **Wenig:** nur Spiele & Aufrufe, Rechnungen, Dienstplan, Shop-Bestellungen und Neue Turniere per Push, der Rest nur in
+    der App.
   - Der **Dienstplan** (#2635) kommt in jeder Stufe per Push – wer eingeteilt ist, muss Änderungen sofort erfahren, und
-    Konten von vorher bleiben so in ihrer Stufe. Ebenso die **Shop-Bestellungen** (#1722).
+    Konten von vorher bleiben so in ihrer Stufe. Ebenso die **Shop-Bestellungen** (#1722) und **Neue Turniere** (#3298): Die
+    kommen nur für selbst gewählte Spiele.
   - Eine Stufe stellt alle Themen auf einmal. Stellt jemand ein Thema selbst um, steht dort **Eigene Auswahl**.
   - Neue Konten starten mit **Alles** – nur **News & Events** liegt ohne Newsletter-Haken bei der Registrierung still in der
     Glocke („Nur App“); diese Konten zeigen deshalb „Eigene Auswahl“. Wer von der Verwaltung eingeladen wird, hat keinen

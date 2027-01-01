@@ -45,10 +45,10 @@ def test_the_levels_are_as_in_the_issue():
     assert set(level_modes("all").values()) == {"push"}
     important = {topic for topic, mode in level_modes("important").items() if mode == "push"}
     assert important == {"match_reminders", "tournament_updates", "billing_updates", "membership_updates",
-                         "community_messages", "helper_shifts", "duty_roster", "shop_orders"}
+                         "community_messages", "helper_shifts", "duty_roster", "shop_orders", "tournament_openings"}
     few = {topic for topic, mode in level_modes("few").items() if mode == "push"}
     # Der Dienstplan (#2635) in jeder Stufe per Push - bestehende Konten ohne eigenen Schalter bleiben so in ihrer Stufe.
-    assert few == {"match_reminders", "billing_updates", "duty_roster", "shop_orders"}
+    assert few == {"match_reminders", "billing_updates", "duty_roster", "shop_orders", "tournament_openings"}
     assert level_modes("few")["achievements"] == "app" and level_modes("important")["news_events"] == "app"
 
 
@@ -68,6 +68,16 @@ def test_the_new_shop_topic_keeps_existing_accounts_in_their_level():
         assert notification_level(_user(before)) == level
         assert push_allowed(_user(before), "shop_order") is True
     assert NOTIFICATION_KIND_CATEGORY["shop_payment_reminder"] == "shop_orders" and "shop_orders" in LEVEL_TOPICS
+
+
+def test_the_new_openings_topic_keeps_existing_accounts_in_their_level():
+    """Neue Turniere (#3298): Konten von vorher haben keinen Schalter dafür - sie bleiben genau in ihrer Stufe. Ohne gewähltes
+    Spiel kommt trotzdem nichts (tests/test_tournament_openings_flow.py)."""
+    for level in ("all", "important", "few"):
+        before = {key: value for key, value in level_preferences(level).items() if not key.endswith(":tournament_openings")}
+        assert notification_level(_user(before)) == level
+        assert push_allowed(_user(before), "tournament_opening") is True
+    assert NOTIFICATION_KIND_CATEGORY["tournament_opening"] == "tournament_openings" and "tournament_openings" in LEVEL_TOPICS
 
 
 def test_a_level_reaches_push_browser_and_the_bell():

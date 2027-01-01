@@ -14,6 +14,8 @@ export const FRAME_SELECTOR = ANCHOR_SELECTORS.frame;
 export const IMAGE_SELECTOR = ANCHOR_SELECTORS.image;
 export const LION_SELECTOR = "[data-season-anchor='lion']";
 export const FOOTER_LINE_SELECTOR = ANCHOR_SELECTORS.footerLine;
+/** Die Katze auf dem Strich der Fußzeile - solange sie da ist, bietet der Strich keine Fledermaus-Plätze an. */
+export const CAT_SELECTOR = "[data-testid='halloween-cat']";
 export const MIN_DISTANCE = 140;
 export const MAX_CARDS = 16;
 export const MAX_IMAGES = 6;
@@ -75,7 +77,10 @@ function planFor(anchor, ctx) {
       // Hängend wie bisher (#661): die Figur hängt in die Mähne hinein; sitzend schwebte sie über dem Kopf (Probe 29.09.).
       return [pointSlot(anchor, { kind: "lion", fx: 0.68, fy: 0.16, minWidth: 80, pose: POSE.hang, size: 26, win })];
     case "footerLine":
-      // Der Strich über dem Impressum (H16): zwei Sitzplätze links, damit Links und Kürbisse frei bleiben.
+      // Der Strich über dem Impressum (H16): zwei Sitzplätze links, damit Links und Kürbisse frei bleiben. Sitzt dort
+      // die Katze, gehört der Strich ihr: Sie läuft auf Klick fast über die ganze Breite, eine Fledermaus säße dann
+      // auf ihr (Fund der Abnahme für das Saisonjahr 2027, /gallery bei 1920 px).
+      if (ctx.cat) return [];
       return [0.06, 0.16].map((fraction, index) => edgeSlot(anchor, { kind: "footer", edge: "top", fraction, pose: POSE.sit, size: 22, index, win }));
     default:
       return [];
@@ -89,7 +94,7 @@ function planFor(anchor, ctx) {
  */
 export function measurePerches(doc = document, win = typeof window === "undefined" ? null : window, { zones = measureQuietZones(doc, win), taken = new Set(), probe = probeOf(doc) } = {}) {
   const anchors = measureAnchors(doc, win, { kinds: ["nav", "header", "card", "frame", "image", "hero", "footerLine"], limits: { card: MAX_CARDS, frame: MAX_CARDS, image: MAX_IMAGES } });
-  const ctx = { rects: neighbourRects(doc, win), probe, win };
+  const ctx = { rects: neighbourRects(doc, win), probe, win, cat: Boolean(doc && typeof doc.querySelector === "function" && doc.querySelector(CAT_SELECTOR)) };
   return freeSlots(anchors.flatMap((anchor) => planFor(anchor, ctx)), { zones, taken });
 }
 

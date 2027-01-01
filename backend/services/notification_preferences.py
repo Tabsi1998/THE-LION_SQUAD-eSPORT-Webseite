@@ -98,6 +98,15 @@ OPTIONAL_EMAIL_PREFERENCES = {
         "description": "Stand deiner Bestellungen im Vereinsshop: bezahlt, versendet, zugestellt. Bestätigung, Storno und Zahlungserinnerung kommen immer per Mail.",
         "default": True,
     },
+    # Neue Turniere (#3298): „Anmeldung offen“ für die Spiele, die die Person im Profil gewählt hat (``followed_game_ids``). Ohne
+    # gewähltes Spiel kommt nichts - die Wahl des Spiels ist die Zustimmung, deshalb ohne Newsletter-Haken. Kein Discord: das
+    # Turnier steht dort ohnehin im Ankündigungs-Kanal.
+    "tournament_openings": {
+        "label": "Neue Turniere",
+        "description": "Anmeldung offen für ein Turnier oder eine Fast Lap deiner Spiele. Ohne gewähltes Spiel kommt nichts.",
+        "default": True,
+        "channels": ["in_app", "push", "browser", "email"],
+    },
 }
 
 DELIVERY_CHANNEL_PREFERENCES = {
@@ -183,6 +192,8 @@ TEMPLATE_CATEGORY = {
     "team_chat_mention": "community_messages",
     "newsletter_news": "news_events",
     "newsletter_event": "news_events",
+    # Neue Turniere (#3298): „Anmeldung offen“ für ein gewähltes Spiel.
+    "tournament_opening": "tournament_openings",
 }
 
 NOTIFICATION_KIND_CATEGORY = {
@@ -306,6 +317,8 @@ NOTIFICATION_KIND_CATEGORY = {
     "tournament_progress": "tournament_updates",
     "tournament_bracket": "tournament_updates",
     "tournament_pause": "tournament_updates",
+    # Neue Turniere (#3298): Anmeldung offen für ein Spiel, das die Person im Profil gewählt hat.
+    "tournament_opening": "tournament_openings",
 }
 
 ACCOUNT_TOPIC = "account"
@@ -483,12 +496,13 @@ TOPIC_MODES: dict[str, dict[str, bool]] = {
 LEVEL_TOPICS: tuple[str, ...] = (
     "match_reminders", "tournament_updates", "prize_updates", "achievements", "billing_updates",
     "membership_updates", "community_messages", "news_events", "club_internal", "helper_shifts", "duty_roster",
-    "shop_orders",
+    "shop_orders", "tournament_openings",
 )
 # Je Stufe die Themen per Push; alle anderen „Nur in der App“. Helferdienste sind ein Aufruf an dich - bei „Wichtiges“ per Push.
 # Der Dienstplan (#2635) kommt in jeder Stufe per Push: Wer eingeteilt ist, muss Änderungen sofort erfahren - und bestehende Konten
 # (ohne eigenen Schalter dafür) bleiben so genau in ihrer Stufe statt plötzlich „Eigene Auswahl“ zu zeigen. Ebenso die
-# Shop-Bestellungen (#1722): die eigene Bestellung und die Fälle für Finanzen.
+# Shop-Bestellungen (#1722): die eigene Bestellung und die Fälle für Finanzen. Und die neuen Turniere (#3298): Sie kommen nur für
+# Spiele, die die Person selbst gewählt hat - wer das tut, will davon wissen.
 NOTIFICATION_LEVELS: dict[str, dict[str, Any]] = {
     "all": {
         "label": "Alles",
@@ -497,14 +511,14 @@ NOTIFICATION_LEVELS: dict[str, dict[str, Any]] = {
     },
     "important": {
         "label": "Wichtiges",
-        "description": "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste, dein Dienstplan und deine Shop-Bestellungen per Push. Der Rest liegt in der Glocke.",
+        "description": "Spiele, Turniere, Rechnungen, Mitgliedschaft, Nachrichten an dich, Helferdienste, dein Dienstplan, deine Shop-Bestellungen und neue Turniere deiner Spiele per Push. Der Rest liegt in der Glocke.",
         "push": frozenset({"match_reminders", "tournament_updates", "billing_updates", "membership_updates", "community_messages", "helper_shifts",
-                           "duty_roster", "shop_orders"}),
+                           "duty_roster", "shop_orders", "tournament_openings"}),
     },
     "few": {
         "label": "Wenig",
-        "description": "Nur Spiele und Aufrufe, Rechnungen, dein Dienstplan und deine Shop-Bestellungen per Push. Alles andere liegt in der Glocke.",
-        "push": frozenset({"match_reminders", "billing_updates", "duty_roster", "shop_orders"}),
+        "description": "Nur Spiele und Aufrufe, Rechnungen, dein Dienstplan, deine Shop-Bestellungen und neue Turniere deiner Spiele per Push. Alles andere liegt in der Glocke.",
+        "push": frozenset({"match_reminders", "billing_updates", "duty_roster", "shop_orders", "tournament_openings"}),
     },
 }
 CUSTOM_LEVEL = "custom"

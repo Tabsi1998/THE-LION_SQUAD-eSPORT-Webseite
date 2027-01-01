@@ -1074,6 +1074,14 @@ async def update_me(
         if updates.get(field):
             await word_filter.screen_field(db, updates[field], kind=field, user_id=me["id"], ref_id=me["id"])
     await _check_game_id_formats(db, me["id"], updates.get("game_ids"))
+    if "followed_game_ids" in updates:
+        # Neue Turniere (#3298): nur Spiele aus dem Katalog, ein archiviertes nicht neu.
+        from services.tournament_openings import clean_followed_game_ids
+        stored = await db.users.find_one({"id": me["id"]}, {"_id": 0, "followed_game_ids": 1}) or {}
+        try:
+            updates["followed_game_ids"] = await clean_followed_game_ids(db, updates["followed_game_ids"], stored.get("followed_game_ids"))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
     updates = _normalize_social_updates(updates)
     if "notification_preferences" in updates:
         updates["notification_preferences"] = _normalize_notification_preferences(updates.get("notification_preferences"))
