@@ -55,10 +55,11 @@ PRIZE_KINDS = {"raffle_all": "Verlosung unter allen mit vollem Korb", "fastest_1
 PATTERNS = ("stripes", "dots", "zigzag", "waves", "checks", "stars", "flowers", "leaves", "hearts", "spiral", "diamonds", "lion")
 PLACES = ("top-left", "top-right", "bottom-left", "bottom-right")
 
-# Wo Eier liegen dürfen. Web: öffentliche Seiten mit Karten und Bildern; App: Screens mit benannten Plätzen.
+# Wo Eier liegen dürfen. Web: öffentliche Seiten mit Karten und Bildern; App: Screens mit benannten Plätzen. /community
+# ist seit #1270 keine Seite mehr, sondern öffnet den ersten Reiter.
 WEB_ROUTES = {
     "/": "Startseite", "/tournaments": "Turniere", "/events": "Events", "/news": "News", "/teams": "Teams",
-    "/achievements": "Erfolge", "/about": "Über uns", "/community": "Community", "/players": "Spieler",
+    "/achievements": "Erfolge", "/about": "Über uns", "/players": "Spieler",
     "/calendar": "Kalender", "/sponsors": "Sponsoren", "/references": "Referenzen", "/esports": "eSports",
     "/board": "Vorstand",
 }
@@ -601,9 +602,19 @@ def propose(year: int, web: int = DEFAULT_EGGS["web"], app: int = DEFAULT_EGGS["
         slots = [route for route in routes for _ in range(2)]
         rng.shuffle(slots)
         kinds = [kind for kind in SPOT_KINDS[channel] for _ in range(SPOT_WEIGHTS.get(kind, 1))]
+        used: set[tuple] = set()
         for route in slots[:count]:
-            kind = rng.choice(kinds)
-            eggs.append({"channel": channel, "route": route, "spot": {"kind": kind, "index": rng.randrange(0, 4) if kind in ("card", "image") else 0, "place": rng.choice(PLACES)}})
+            # Zwei Eier einer Seite nie an derselben Stelle - das Speichern lehnt das ab (#1270: mit einer Seite weniger
+            # traf es einen Vorschlag). Neu gewürfelt wird mit derselben Saat, der Vorschlag bleibt je Jahr gleich.
+            while True:
+                kind = rng.choice(kinds)
+                index = rng.randrange(0, 4) if kind in ("card", "image") else 0
+                spot = {"kind": kind, "index": index, "place": rng.choice(PLACES)}
+                key = (route, spot["kind"], spot["index"], spot["place"])
+                if key not in used:
+                    break
+            used.add(key)
+            eggs.append({"channel": channel, "route": route, "spot": spot})
     patterns = list(PATTERNS)
     rng.shuffle(patterns)
     out = []

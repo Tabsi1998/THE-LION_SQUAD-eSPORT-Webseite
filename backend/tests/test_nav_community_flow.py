@@ -14,6 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from flow_harness import make_flow  # noqa: E402
+from routes.phase_fg_routes import _normalize_nav_doc  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -66,6 +67,31 @@ async def test_a_stored_menu_moves_both_entries_without_doubles(flow):
     # Die FAQ (#2448) kommt in ein gespeichertes Menü ohne sie von selbst dazu, genau einmal und oben.
     assert [item.get("to") for item in nav["items"]].count("/faq") == 1
     assert "/hilfe" not in community
+
+
+@pytest.mark.asyncio
+async def test_a_stored_menu_loses_the_overview_without_anything_else(flow):
+    """#1270: /community ist keine Seite mehr - „Übersicht“ verschwindet aus der Vorgabe und aus gespeicherten Menüs, auch
+    umbenannt oder ausgeblendet; eigene Beschriftungen und Reihenfolge der übrigen Einträge bleiben."""
+    default = (await flow.get("/api/nav")).json()
+    assert "community_overview" not in {child["key"] for child in children(default, "community")}
+    assert all(child.get("to") != "/community" for item in default["items"] for child in item.get("children") or [])
+    await flow.db.cms_nav.insert_one({"id": "main_nav", "items": [
+        {"key": "community", "label": "Community", "visible": True, "order": 5, "children": [
+            {"key": "community_overview", "to": "/community", "label": "Alles auf einen Blick", "visible": True, "order": 0},
+            {"key": "players", "to": "/players", "label": "Spieler", "visible": True, "order": 1},
+            {"key": "community_teams", "to": "/teams", "label": "Teams", "visible": False, "order": 2},
+        ]},
+    ]})
+    nav = (await flow.get("/api/nav")).json()
+    community = children(nav, "community")
+    assert [child["key"] for child in community] == ["chats", "servers", "players", "season", "achievements"]
+    assert next(child for child in community if child["key"] == "players")["label"] == "Spieler"
+    # Der ausgeblendete Eintrag bleibt gespeichert (nur nicht sichtbar), die Übersicht ist weg.
+    normalized = _normalize_nav_doc(await flow.db.cms_nav.find_one({"id": "main_nav"}))
+    community_item = next(item for item in normalized["items"] if item.get("key") == "community")
+    keys = [child["key"] for child in community_item["children"]]
+    assert "community_overview" not in keys and "community_teams" in keys
 
 
 def top_level(nav: dict) -> list[str]:

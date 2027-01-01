@@ -1579,7 +1579,10 @@ Reihenfolge; ein Menü mit Unterpunkten klappt ihr auf und ordnet die Unterpunkt
 - Jeder Menüpunkt braucht einen **Namen** – mit einem leeren Feld lässt sich nicht speichern.
 - **Liga** steht unter eSports: umbenennen, verschieben und ausblenden wie jeder Unterpunkt. Auf der Website erscheint sie nur,
   solange eine Season sichtbar ist.
-- **Community** darf anders heißen – die Zahl der ungelesenen Chats bleibt daran.
+- **Community** darf anders heißen – die Zahl der ungelesenen Chats bleibt daran. Eine „Übersicht“ gibt es darunter nicht
+  mehr (#1270): Chats, Teams, Spieler, Jahreswertung, Erfolge und Server tragen oben dieselbe Reiterleiste wie der Tab in der
+  App. `/community` öffnet den ersten Reiter – angemeldet die Chats, als Gast die Teams. Ein gespeichertes Menü verliert die
+  „Übersicht“ von selbst.
 - Der erste Punkt heißt **Start** (früher „Home“) – ebenso in der Leiste unten am Handy und in den Brotkrumen. In der App
   heißt der Tab weiter „Home“.
 - Versteckt heißt: nicht im Menü. Die Seiten selbst bleiben erreichbar. Eigene Menüpunkte gibt es bewusst nicht; jede Seite hat

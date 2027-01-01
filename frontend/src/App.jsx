@@ -24,6 +24,7 @@ import { AnalyticsHead } from "@/components/tls/AnalyticsHead";
 import { ConfirmDialogProvider } from "@/components/tls/ConfirmDialog";
 import { AppErrorBoundary, OptionalBoundary, RootErrorBoundary } from "@/components/tls/AppErrorBoundary";
 import { BottomNav } from "@/components/tls/BottomNav";
+import { CommunityStart } from "@/components/tls/CommunityTabs";
 import { PageTransition } from "@/components/tls/PageTransition";
 import { RouteFallback, StartSplashGate } from "@/components/tls/RouteFallback";
 // Seitenwechsel anhalten, solange in den Einstellungen etwas nicht gespeichert werden konnte (#1048): der Hörer für
@@ -283,7 +284,6 @@ const PlayersPage = lazyPage(() => import("@/pages/public/PlayersPage"));
 const AchievementsShowcasePage = lazyPage(() => import("@/pages/public/AchievementsShowcasePage"));
 const AchievementSharePage = lazyPage(() => import("@/pages/public/AchievementSharePage"));
 const ResultSharePage = lazyPage(() => import("@/pages/public/ResultSharePage"));
-const CommunityPage = lazyPage(() => import("@/pages/public/CommunityPage"));
 const ServersPage = lazyPage(() => import("@/pages/public/ServersPage"));
 const MembersDirectoryPage = lazyPage(() => import("@/pages/public/MembersDirectoryPage"));
 const MemberProfilePage = lazyPage(() => import("@/pages/public/MemberProfilePage"));
@@ -389,7 +389,8 @@ function App() {
           <Route path="/references/:id" element={<ReferenceDetailPage />} />
           <Route path="/references/series/:lineageSlug/:seasonSlug" element={<ReferenceSeriesPage />} />
           <Route path="/references/series/:lineageSlug/:seasonSlug/runde/:roundNumber" element={<ReferenceRoundPage />} />
-          <Route path="/community" element={<CommunityPage />} />
+          {/* Community (#1270): keine Verteilerseite mehr - /community öffnet den ersten Reiter (Chats, als Gast Teams). */}
+          <Route path="/community" element={<CommunityStart />} />
           <Route path="/servers" element={<ServersPage />} />
           <Route path="/players" element={<PlayersPage />} />
           <Route path="/achievements" element={<AchievementsShowcasePage />} />
