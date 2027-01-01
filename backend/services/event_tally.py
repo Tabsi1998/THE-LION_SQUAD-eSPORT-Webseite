@@ -84,7 +84,7 @@ from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
 from services import event_tally_account as account
-from services import event_tally_stock
+from services import event_tally_stock, event_tally_undo
 from services.csv_safe import safe_cell
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, mutation_lock
@@ -1311,10 +1311,30 @@ def _require_bookable(entries: list[dict], cents: int, already: int, total: int)
         raise TallyError(400, "Der Betrag ist unrealistisch hoch.")
 
 
+async def sold_by_guest(db, event_id: str, sale: dict | None) -> dict[str, int]:
+    """Wie viel je Gast schon auf dem Barverkauf steht. Ist später weniger davon gedeckt (Zahlung oder Strich storniert), darf das
+    Abrechnen daraus weder eine Rechnung noch einen Übertrag machen - es wäre derselbe Umsatz ein zweites Mal (#3328)."""
+    sale = sale or {}
+    if "covered" in sale:
+        return {row["key"]: int(row["cents"]) for row in sale["covered"]}
+    booked = str(sale.get("booked_at") or "")
+    if not booked:
+        return {}
+
+    def then(row: dict, since: str) -> bool:
+        return str(row.get(since) or "") <= booked and (not row.get("revoked_at") or str(row["revoked_at"]) > booked)
+
+    # Belege von vor #3328 kennen nur ihren Zeitpunkt: den Stand von damals nachrechnen.
+    totals = _totals([mark for mark in await _marks(db, event_id, active_only=False) if then(mark, "created_at")])
+    sold = {}
+    for key, payment in (await _payments(db, event_id)).items():
+        entries = [{**entry, "revoked_at": None} for entry in payment_entries(payment) if then(entry, "paid_at")]
+        sold[key] = account.covered_cents(totals.get(key, {}).get("total_cents", 0), entries)
+    return sold
+
+
 async def _held_credit(db, event_id: str, key: str, entries: list[dict], total: int, sale: dict | None) -> int:
     """Guthaben, das nicht weiterwandern darf: Es steht schon auf dem Barverkauf, weil erst danach storniert wurde (#3328)."""
-    from services.event_tally_sale import sold_by_guest
-
     credit = sum(int(entry.get("cents") or 0) for entry in _active_entries(entries)) - total
     if credit <= 0 or not sale:
         return 0
@@ -1326,15 +1346,13 @@ async def _book_cash(db, event: dict, key: str, cents: int, tap_id, *, actor_id:
                      device: dict | None = None) -> tuple[dict, bool]:
     """Eine Ein- oder Auszahlung als Zeile. ``tap_id`` wie bei den Strichen: ein Doppeltipp bucht nur einmal. Mit ``via``
     trägt die Person selbst ein - dann nur, solange die Liste offen ist. Gibt (Zeile, schon da) zurück."""
-    from services import event_tally_sale
-
     if via and event.get("status") == "cancelled":
         raise TallyError(409, "Das Event ist abgesagt – bezahlt wird bei der Verwaltung.")
     kind, ref, guest = await _paid_guest(db, event, key)
     tap = _tap(tap_id)
     closed = not via and is_closed(await tally_doc(db, event["id"]) or {})
     try:
-        async with event_tally_sale.lock(db, event["id"], account.LOCK_WAIT) if closed else nullcontext(), _lock(db, event["id"]):
+        async with account.sale_lock(db, event["id"], account.LOCK_WAIT) if closed else nullcontext(), _lock(db, event["id"]):
             doc = await tally_doc(db, event["id"]) or {}
             if via:
                 if not is_enabled(doc):
@@ -1418,10 +1436,10 @@ async def revoke_payment(db, event: dict, me: dict, key: str, payment_id: str, r
                 entry.update(stamp)
                 await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
             else:
-                from services import event_tally_settle
-
                 async with account.lock(db, key):
-                    await event_tally_settle.require_revocable(db, key, entry)
+                    problem = await event_tally_undo.problem(db, key, entry)
+                    if problem:
+                        raise TallyError(409, problem)
                     entry.update(stamp)
                     await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
     except MutationLockBusy as exc:

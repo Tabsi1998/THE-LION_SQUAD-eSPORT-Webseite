@@ -22,15 +22,14 @@ import logging
 from datetime import timedelta
 
 from models import new_id, now_utc
-from services import billing_orders, event_tally, event_tally_sale, event_tally_summary
+from services import billing_orders, event_tally, event_tally_summary
 from services import event_tally_account as account
-from services.billing_amounts import onsite_claim_free
+from services.event_tally_undo import KIND
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy
 
 logger = logging.getLogger("tls.events.tally.settle")
 
-KIND = "tally"
 SETTINGS_ID = "event_tally"
 INVOICE_FROM_CENTS = 500
 INVOICE_FROM_MAX = 100_00
@@ -41,9 +40,6 @@ SOLD_TEXT = ("Nach dem Barverkauf wurde hier storniert. Diese Getränke stehen s
 SOLD_CREDIT_TEXT = ("Nach dem Barverkauf wurde hier storniert. Dieses Geld steht schon auf dem Beleg – darum kein Übertrag: "
                     "bitte bar auszahlen und den Beleg in Dolibarr richtigstellen.")
 RETRY_HOURS = 24
-# Solange kein Beleg da ist, lässt sich eine Rechnung zurücknehmen; danach erst, wenn sie in Dolibarr nicht mehr gilt.
-UNDO_STATUSES = (*billing_orders.OPEN_STATUSES, "held", "failed")
-GONE_STATES = ("credited", "abandoned")
 
 
 async def invoice_from_cents(db) -> int:
@@ -110,7 +106,7 @@ async def _plan(db, event: dict, doc: dict) -> list[dict]:
     limit = await invoice_from_cents(db)
     rates = {drink["id"]: float(drink.get("tax_rate") or 0) for drink in doc.get("drinks") or []}
     guests = {guest["key"]: guest for guest in await event_tally.guests(db, event)}
-    on_receipt = await event_tally_sale.sold_by_guest(db, event["id"], doc.get("sale"))
+    on_receipt = await event_tally.sold_by_guest(db, event["id"], doc.get("sale"))
     rows = []
     for key in keys:
         own = marks.get(key, [])
@@ -191,7 +187,7 @@ async def preview(db, event: dict) -> dict:
 async def settle(db, event: dict, me: dict, token: str) -> dict:
     counts = {TO_INVOICE: 0, TO_NEXT_DEBT: 0, TO_NEXT_CREDIT: 0}
     try:
-        async with event_tally_sale.lock(db, event["id"]), event_tally._lock(db, event["id"]):
+        async with account.sale_lock(db, event["id"]), event_tally._lock(db, event["id"]):
             doc = await event_tally.tally_doc(db, event["id"]) or {}
             if not event_tally.is_enabled(doc):
                 raise event_tally.TallyError(409, event_tally.OFF_TEXT)
@@ -267,7 +263,7 @@ async def create_missing_orders(db, event_id: str) -> int:
 async def _resume(db, event: dict, doc: dict) -> None:
     """Was vom bestätigten Plan noch fehlt (Abbruch mittendrin): nur, wer seither weder abgerechnet wurde noch sich geändert hat."""
     approved = {row["key"]: row["state"] for row in doc.get("settle_plan") or []}
-    async with event_tally_sale.lock(db, event["id"]), event_tally._lock(db, event["id"]):
+    async with account.sale_lock(db, event["id"]), event_tally._lock(db, event["id"]):
         now = await event_tally.tally_doc(db, event["id"]) or {}
         if now.get("settled_at") != doc.get("settled_at") or not event_tally.is_closed(now):
             return
@@ -308,26 +304,6 @@ async def repair_missing(db, counts: dict) -> None:
         except Exception:  # noqa: BLE001 - ein Event hält die anderen nicht auf; der nächste Lauf versucht es wieder
             counts["errors"] += 1
             logger.warning("Rechnungsaufträge zur Strichliste %s nicht angelegt", log_safe(doc["event_id"]), exc_info=True)
-
-
-async def require_revocable(db, key: str, entry: dict) -> None:
-    """Ob sich Übertrag oder Rechnung zurücknehmen lässt. Ein Übertrag nur, solange ihn keine Liste geholt hat; eine Rechnung nur
-    ohne Beleg (der Auftrag wird dabei storniert) oder wenn sie in Dolibarr nicht mehr gilt."""
-    if entry.get("kind") == account.CARRY_IN:
-        raise event_tally.TallyError(409, "Das kommt von der letzten Liste – hier gibt es nichts zu stornieren.")
-    if entry.get("kind") == account.CARRY_OUT:
-        async for row in db.event_tally_payments.find({"guest_key": key, "entries.kind": account.CARRY_IN}, {"_id": 0, "entries": 1}):
-            if any(item.get("kind") == account.CARRY_IN and str(item.get("paid_at")) > str(entry.get("paid_at")) for item in account.active(row["entries"])):
-                raise event_tally.TallyError(409, "Dieser Übertrag ist schon auf einer anderen Liste angekommen – bitte dort ausgleichen.")
-        return
-    order = await db.billing_orders.find_one({"kind": KIND, "registration_id": entry["id"]}, {"_id": 0, "id": 1, "status": 1, "payment_state": 1})
-    if not order or order.get("status") == "cancelled" or (order.get("status") == "invoiced" and order.get("payment_state") in GONE_STATES):
-        return
-    done = await db.billing_orders.update_one(
-        {"id": order["id"], "status": {"$in": list(UNDO_STATUSES)}, "invoice_id": {"$in": [None, ""]}, **onsite_claim_free()},
-        {"$set": {"status": "cancelled", "cancel_reason": "Strichliste: Rechnung zurückgenommen", "updated_at": now_utc().isoformat()}})
-    if done.modified_count != 1:
-        raise event_tally.TallyError(409, "Die Rechnung liegt schon in Dolibarr – bitte dort gutschreiben. Sobald die Website das gelesen hat (höchstens zehn Minuten), geht es hier.")
 
 
 # ---------------------------------------------------------------- Stand aller Personen

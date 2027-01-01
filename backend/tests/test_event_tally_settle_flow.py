@@ -417,14 +417,12 @@ async def test_drinks_already_on_the_cash_receipt_never_become_an_invoice(flow, 
 
 @pytest.mark.asyncio
 async def test_settling_waits_while_the_cash_sale_is_being_booked(flow, fake):
-    from services import event_tally_sale
-
     leitung, kassier, paula, _max, event, bier = await world(flow)
     await drink(flow, paula, event, bier, 2)
     await close(flow, leitung, event)
     await flow.db.mutation_locks.create_index("resource", unique=True)
     token = (await look(flow, kassier, event))["token"]
-    async with event_tally_sale.lock(flow.db, event["id"]):
+    async with event_tally_settle.account.sale_lock(flow.db, event["id"]):
         assert (await settle(flow, kassier, event, token)).status_code == 409
     assert (await settle(flow, kassier, event, token)).status_code == 200
 
@@ -606,16 +604,14 @@ async def test_an_old_half_booked_receipt_remembers_its_own_moment(flow, fake):
 
 @pytest.mark.asyncio
 async def test_cash_on_a_closed_list_waits_for_the_cash_sale(flow, fake, monkeypatch):
-    from services import event_tally_sale
-
     leitung, kassier, paula, _max, event, bier = await world(flow)
     await drink(flow, paula, event, bier, 2)
     await flow.db.mutation_locks.create_index("resource", unique=True)
     monkeypatch.setattr(event_tally_settle.account, "LOCK_WAIT", 0)
     # Offene Liste: dort wandert nichts, also auch kein Warten.
-    async with event_tally_sale.lock(flow.db, event["id"]):
+    async with event_tally_settle.account.sale_lock(flow.db, event["id"]):
         assert (await cash(flow, kassier, event, paula, 100)).status_code == 200
     await close(flow, leitung, event)
-    async with event_tally_sale.lock(flow.db, event["id"]):
+    async with event_tally_settle.account.sale_lock(flow.db, event["id"]):
         assert (await cash(flow, kassier, event, paula, 100)).status_code == 409
     assert (await cash(flow, kassier, event, paula, 100)).status_code == 200

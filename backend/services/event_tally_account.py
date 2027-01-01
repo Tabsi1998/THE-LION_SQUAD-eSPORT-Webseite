@@ -145,6 +145,12 @@ def lock(db, key: str):
     return mutation_lock(db, f"event_tally_account:{key}", wait_seconds=LOCK_WAIT)
 
 
+def sale_lock(db, event_id: str, wait_seconds: float = 0):
+    """Eine Buchung je Event zur selben Zeit. Auch das Abrechnen und Zahlungen auf einer abgeschlossenen Liste (#3328) nehmen sie:
+    solange der Beleg entsteht, wandert kein Guthaben weiter. Immer vor der Sperre der Liste."""
+    return mutation_lock(db, f"event_tally_sale:{event_id}", wait_seconds=wait_seconds)
+
+
 def entry_in(state: dict, now: str) -> dict:
     """Die Zeile, mit der der ganze Stand auf eine Liste kommt."""
     return {"id": new_id(), "kind": CARRY_IN, "cents": state["cents"], "paid_at": now, "paid_by": None, "parts": state["parts"],

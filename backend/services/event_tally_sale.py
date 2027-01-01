@@ -27,7 +27,7 @@ from services.date_text import as_utc
 from services.dolibarr_client import DolibarrClient, DolibarrError, load_settings, write_capable
 from services.dolibarr_policy import CLUB_TZ
 from services.log_safe import log_safe
-from services.mutation_lock import MutationLockBusy, mutation_lock
+from services.mutation_lock import MutationLockBusy
 
 logger = logging.getLogger("tls.events.tally.sale")
 
@@ -84,28 +84,6 @@ async def bookable(db, event_id: str) -> dict:
     partial_rates = sorted({part["rate"] for key, cents in covered.items() if key not in full and cents > 0 for part in debts.get(key, [])})
     return {"lines": lines, "amount_cents": amount, "open_cents": still_open, "partial_drinks": partial_drinks, "partial_rates": partial_rates,
             "covered": [{"key": key, "cents": cents} for key, cents in sorted(covered.items()) if cents > 0]}
-
-
-async def sold_by_guest(db, event_id: str, sale: dict | None) -> dict[str, int]:
-    """Wie viel je Gast schon auf dem Barverkauf steht. Ist später weniger davon gedeckt (Zahlung oder Strich storniert), darf das
-    Abrechnen daraus weder eine Rechnung noch einen Übertrag machen - es wäre derselbe Umsatz ein zweites Mal (#3328)."""
-    sale = sale or {}
-    if "covered" in sale:
-        return {row["key"]: int(row["cents"]) for row in sale["covered"]}
-    booked = str(sale.get("booked_at") or "")
-    if not booked:
-        return {}
-
-    def then(row: dict, since: str) -> bool:
-        return str(row.get(since) or "") <= booked and (not row.get("revoked_at") or str(row["revoked_at"]) > booked)
-
-    # Belege von vor #3328 kennen nur ihren Zeitpunkt: den Stand von damals nachrechnen.
-    totals = event_tally._totals([mark for mark in await event_tally._marks(db, event_id, active_only=False) if then(mark, "created_at")])
-    sold = {}
-    for key, payment in (await event_tally._payments(db, event_id)).items():
-        entries = [{**entry, "revoked_at": None} for entry in event_tally.payment_entries(payment) if then(entry, "paid_at")]
-        sold[key] = account.covered_cents(totals.get(key, {}).get("total_cents", 0), entries)
-    return sold
 
 
 async def _credit(db, event_id: str) -> int:
@@ -270,17 +248,11 @@ async def _store(db, event_id: str, fields: dict) -> None:
     await db.event_tallies.update_one({"event_id": event_id}, {"$set": {f"sale.{key}": value for key, value in fields.items()}})
 
 
-def lock(db, event_id: str, wait_seconds: float = 0):
-    """Eine Buchung je Event zur selben Zeit. Auch das Abrechnen und Zahlungen auf einer abgeschlossenen Liste (#3328) nehmen sie:
-    solange der Beleg entsteht, wandert kein Guthaben weiter. Immer vor der Sperre der Liste."""
-    return mutation_lock(db, f"event_tally_sale:{event_id}", wait_seconds=wait_seconds)
-
-
 async def book(db, event: dict, me: dict, *, account_id: int, amount_cents: int) -> dict:
     """Den Barverkauf anlegen, freigeben und als bar bezahlt buchen - oder eine abgebrochene Buchung fertig machen.
     ``amount_cents`` ist der Betrag, den die Kasse gesehen hat: hat er sich geändert, wird nichts gebucht."""
     try:
-        async with lock(db, event["id"]):
+        async with account.sale_lock(db, event["id"]):
             await _book(db, event, me, account_id=account_id, amount_cents=amount_cents)
     except MutationLockBusy as exc:
         raise event_tally.TallyError(409, "Die Buchung läuft gerade schon – bitte kurz warten.") from exc
@@ -322,7 +294,7 @@ async def _book(db, event: dict, me: dict, *, account_id: int, amount_cents: int
                 covered = sale["covered"]
             elif str(invoice.get("date_creation") or "").isdigit():
                 made = datetime.fromtimestamp(int(invoice["date_creation"]), tz=timezone.utc).isoformat()
-                covered = [{"key": key, "cents": cents} for key, cents in (await sold_by_guest(db, event["id"], {"booked_at": made})).items() if cents > 0]
+                covered = [{"key": key, "cents": cents} for key, cents in (await event_tally.sold_by_guest(db, event["id"], {"booked_at": made})).items() if cents > 0]
         else:
             lines = data["lines"]
             rates = await _tax_rates(client, doc.get("drinks") or [], lines, data["partial_drinks"], data["partial_rates"])

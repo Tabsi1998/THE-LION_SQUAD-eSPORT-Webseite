@@ -726,7 +726,7 @@ async def process_order(db, settings: dict, client: DolibarrClient, order: dict)
 
     Vor Ort (#2869): erst den Auftrag beanspruchen - solange der Job daran arbeitet, lässt er sich nicht zurücknehmen
     (``tournament_onsite_fees.undo_payment``), und ein schon zurückgenommener wird nicht mehr gebucht. Dasselbe gilt für
-    Rechnungen der Getränke-Strichliste (#3328, ``event_tally_settle.require_revocable``)."""
+    Rechnungen der Getränke-Strichliste (#3328, ``event_tally_undo.problem``)."""
     if not order.get("onsite") and order.get("kind") != "tally":
         return await _process_order(db, settings, client, order)
     claim = now_utc().isoformat()
