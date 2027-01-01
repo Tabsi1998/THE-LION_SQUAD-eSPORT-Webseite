@@ -34,6 +34,22 @@ function activePayload({ season, now }) {
   return { now, enabled: true, preview: false, weather: null, seasons: [season] };
 }
 
+/**
+ * Derselbe Zeitpunkt wie `now` (gleicher Tag, gleiche Uhrzeit) im kommenden Saisonjahr: dieses Jahr, solange der
+ * Tag noch bevorsteht, sonst das nächste. Die Deko würfelt je Jahr neu (Jahres-Salz, C4 #724) - so prüft die
+ * Abnahme neben dem festen Jahr auch die Anordnung, die Nutzer als Nächstes sehen. Wird sie rot, liegt das an der
+ * neuen Anordnung, nicht an der Änderung im PR: die Meldung nennt das Saisonjahr.
+ */
+function upcomingNow(now, today = new Date()) {
+  const base = new Date(now);
+  const rest = String(now).slice(4);
+  for (let year = today.getUTCFullYear(); year <= today.getUTCFullYear() + 1; year += 1) {
+    const candidate = `${year}${rest}`;
+    if (new Date(candidate) >= today && year >= base.getUTCFullYear()) return candidate;
+  }
+  return `${today.getUTCFullYear() + 1}${rest}`;
+}
+
 /** Saison und Inhalte stellen: Einwilligung gespeichert, API-Antworten fest, alles andere abgebrochen. */
 async function mockSeason(page, payload) {
   await page.addInitScript(() => {
@@ -133,11 +149,12 @@ async function checkPage(page, path, viewport, testInfo, config) {
   if (await consent.count()) await consent.click().catch(() => {});
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.season || ""), { timeout: 15000 }).toContain(config.seasonKey);
   await page.waitForTimeout(config.settleMs || SETTLE_MS);
+  const where = config.label ? ` (${config.label})` : "";
   const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth);
-  expect(overflow, `kein horizontales Scrollen auf ${path} bei ${viewport.width}px`).toBeLessThanOrEqual(2);
+  expect(overflow, `kein horizontales Scrollen auf ${path} bei ${viewport.width}px${where}`).toBeLessThanOrEqual(2);
   const overlaps = await seasonOverlaps(page, config);
   const bad = overlaps.filter((piece) => piece.overText);
-  expect(bad, `Deko über Text auf ${path} bei ${viewport.width}px: ${JSON.stringify(bad)}`).toEqual([]);
+  expect(bad, `Deko über Text auf ${path} bei ${viewport.width}px${where}: ${JSON.stringify(bad)}`).toEqual([]);
   // Der erste Menüpunkt ist erreichbar: oben liegt die Kopfzeile, keine Deko (Seiten ohne Kopfzeile, etwa Login, überspringen das).
   const top = await page.evaluate(() => {
     const link = document.querySelector("header nav a, header a[href]");
@@ -161,6 +178,8 @@ async function checkPage(page, path, viewport, testInfo, config) {
  * - yielding: Teile, die vor einem offenen Dropdown weichen (data-yield="1"), optional
  * - countPieces(): läuft in der Seite und zählt die Teile; mobileLimits(counts, viewport, path) prüft sie
  * - reducedMotionState(): läuft in der Seite; reducedMotion(state) prüft, dass nichts sich bewegt
+ * - upcomingYear: die Saison würfelt mit dem Jahr der Geräte-Uhr statt mit `starts_at` - dann prüft die Abnahme
+ *   zusätzlich das kommende Saisonjahr (PC, Handy, Tablet)
  * - pages, settleMs, timeoutMs optional
  */
 function defineSeasonQa(config) {
@@ -170,6 +189,11 @@ function defineSeasonQa(config) {
   // Die Uhr im Browser steht auf `now` und läuft von dort weiter: Die Deko würfelt mit dem Jahr der Geräte-Uhr
   // (Jahres-Salz, C4 #724). Ohne feste Uhr legte sich die Anordnung an Neujahr neu und die Abnahme kippte von selbst.
   const pinClock = (target, now = config.now) => target.clock.install({ time: new Date(now) });
+  // Würfelt die Saison mit dem Jahr der Uhr (`upcomingYear`, etwa Halloween), kommt die Anordnung dazu, die als
+  // Nächstes live geht: derselbe Tag im kommenden Saisonjahr (siehe `upcomingNow`).
+  const upcoming = upcomingNow(config.now);
+  const upcomingPayload = { ...payload, now: upcoming };
+  const upcomingYear = upcoming.slice(0, 4);
   test.describe(config.title, () => {
     test.describe.configure({ timeout: config.timeoutMs || 240000 });
 
@@ -203,6 +227,29 @@ function defineSeasonQa(config) {
           }
         }
         await page.keyboard.press("Escape");
+      }
+    });
+
+    test("PC, kommendes Saisonjahr: keine Deko über Text, kein Überlauf", async ({ page, isMobile }, testInfo) => {
+      test.skip(Boolean(isMobile) || !config.upcomingYear, "Desktop-Prüfung, nur für Saisons mit Jahr aus der Uhr");
+      testInfo.annotations.push({ type: "Saisonjahr", description: upcomingYear });
+      await pinClock(page, upcoming);
+      await mockSeason(page, upcomingPayload);
+      for (const viewport of DESKTOP) {
+        for (const path of pages) await checkPage(page, path, viewport, testInfo, { ...config, label: `Saisonjahr ${upcomingYear}` });
+      }
+    });
+
+    test("Handy und Tablet, kommendes Saisonjahr: keine Deko über Text, Grenzen der Saison", async ({ page, isMobile }, testInfo) => {
+      test.skip(!isMobile || !config.upcomingYear, "Handy-Prüfung, nur für Saisons mit Jahr aus der Uhr");
+      testInfo.annotations.push({ type: "Saisonjahr", description: upcomingYear });
+      await pinClock(page, upcoming);
+      await mockSeason(page, upcomingPayload);
+      for (const viewport of MOBILE) {
+        for (const path of pages) {
+          await checkPage(page, path, viewport, testInfo, { ...config, label: `Saisonjahr ${upcomingYear}` });
+          if (config.countPieces && config.mobileLimits) config.mobileLimits(await page.evaluate(config.countPieces), viewport, path);
+        }
       }
     });
 
@@ -250,4 +297,4 @@ function defineSeasonQa(config) {
   });
 }
 
-module.exports = { DESKTOP, MOBILE, PAGES, OFF, BLOCKING, activePayload, mockSeason, seasonOverlaps, checkPage, defineSeasonQa };
+module.exports = { DESKTOP, MOBILE, PAGES, OFF, BLOCKING, activePayload, upcomingNow, mockSeason, seasonOverlaps, checkPage, defineSeasonQa };
