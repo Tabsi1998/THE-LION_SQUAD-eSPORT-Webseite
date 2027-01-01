@@ -31,6 +31,15 @@ export type TallyMark = {
   can_revoke: boolean;
   drink_image_url: string | null;
 };
+/** Eine eigene Zahlung (#3317): `payout` ist ausgezahltes Guthaben; zurücknehmen nur, was man selbst am Handy eingetragen hat. */
+export type TallyPayment = {
+  id: string;
+  cents: number;
+  payout: boolean;
+  paid_at: string | null;
+  via_label: string;
+  can_revoke: boolean;
+};
 export type TallyGuest = {
   key: string;
   count: number;
@@ -41,6 +50,7 @@ export type TallyGuest = {
   balance_cents: number;
   pay_status: "none" | "open" | "paid";
   marks: TallyMark[];
+  payments: TallyPayment[];
 };
 export type EventTally = {
   enabled: true;
@@ -174,6 +184,19 @@ function markOf(raw: unknown): TallyMark | null {
   };
 }
 
+function paymentOf(raw: unknown): TallyPayment | null {
+  const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+  if (!row || !text(row.id)) return null;
+  return {
+    id: text(row.id),
+    cents: cents(row.cents),
+    payout: row.payout === true,
+    paid_at: text(row.paid_at) || null,
+    via_label: text(row.via_label),
+    can_revoke: row.can_revoke === true,
+  };
+}
+
 /**
  * Die Strichliste aus `event.tally` (bzw. aus der Antwort auf Strich/Zurücknehmen) in fester Form - oder `null`, wenn das
  * Event keine hat. Die eigene Liste ist der Eintrag mit `self` (der Server schickt am Handy nur die eigene).
@@ -192,6 +215,8 @@ export function normalizeTally(raw: unknown): EventTally | null {
     overpaid_cents: cents(self.overpaid_cents),
     pay_status: self.pay_status === "paid" ? "paid" : self.pay_status === "open" ? "open" : "none",
     marks: (Array.isArray(self.marks) ? self.marks : []).map(markOf).filter((mark): mark is TallyMark => Boolean(mark)),
+    // Eigene Zahlungen (#3317) - ein älterer Server schickt keine, dann bleibt die Liste leer.
+    payments: (Array.isArray(self.payments) ? self.payments : []).map(paymentOf).filter((payment): payment is TallyPayment => Boolean(payment)),
   } : null;
   const window = text(value.window);
   return {
@@ -216,4 +241,32 @@ export function windowNotice(tally: Pick<EventTally, "status" | "window" | "wind
 /** Striche vom Terminal und von der Verwaltung nimmt nur die Verwaltung zurück - der Hinweis, sobald so einer dasteht. */
 export function needsAdminHint(tally: Pick<EventTally, "can_mark" | "own">): boolean {
   return Boolean(tally.can_mark && tally.own?.marks.some((mark) => !mark.can_revoke));
+}
+
+// Selbst einzahlen (#3317), auf Vertrauen wie im Web (components/tls/TallyCash.jsx): Geld in die Kassa werfen, Betrag
+// antippen. Der Server nimmt über 0 bis 500 € auf einmal; alles über dem Offenen wird Guthaben.
+
+/** Höchstens so viel auf einmal - wie `PAY_IN_MAX_CENTS` am Server. */
+export const PAY_IN_MAX_CENTS = 50000;
+
+/** Die festen Beträge, wie im Web. */
+export const PAY_IN_AMOUNTS = [500, 1000, 2000, 5000];
+
+/** Ein eingetippter Betrag in Cent: „20“, „3,50“, „3.5“ - sonst (leer, 0, Unsinn, zu hoch) `null`. */
+export function amountCents(value: unknown): number | null {
+  const raw = String(value ?? "").trim();
+  if (!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(raw)) return null;
+  const result = Math.round(Number(raw.replace(",", ".")) * 100);
+  return result > 0 && result <= PAY_IN_MAX_CENTS ? result : null;
+}
+
+/** Eine klare Absage des Servers (4xx) - bei Störung kann die Zahlung schon gebucht sein, dann bleibt die Kennung. */
+export function refusedByServer(err: unknown): boolean {
+  const status = Number((err as ErrorLike)?.response?.status) || 0;
+  return status >= 400 && status < 500;
+}
+
+/** Eine Zeile der eigenen Zahlungen: „3,50 € bezahlt“ oder „5,00 € Guthaben ausgezahlt“. */
+export function paymentLine(payment: Pick<TallyPayment, "cents" | "payout">): string {
+  return `${euro(Math.abs(payment.cents))} ${payment.payout ? "Guthaben ausgezahlt" : "bezahlt"}`;
 }

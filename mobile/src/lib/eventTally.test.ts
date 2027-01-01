@@ -1,5 +1,5 @@
 import {
-  TAP_REUSE_MS, answered, euro, forgetTaps, listChip, needsAdminHint, newTapId, normalizeTally, payChip, sumLine, tallyError, tapFor,
+  PAY_IN_MAX_CENTS, TAP_REUSE_MS, amountCents, answered, euro, forgetTaps, listChip, needsAdminHint, newTapId, normalizeTally, payChip, paymentLine, refusedByServer, sumLine, tallyError, tapFor,
   windowNotice, type TapStore,
 } from "./eventTally";
 
@@ -94,4 +94,29 @@ test("Zeitfenster: der Satz nur außerhalb und nur, solange die Liste offen ist"
   expect(windowNotice({ status: "open", window: "after", window_text: "zu" })).toBe("zu");
   expect(windowNotice({ status: "open", window: "open", window_text: "" })).toBe("");
   expect(windowNotice({ status: "closed", window: "after", window_text: "zu" })).toBe("");
+});
+
+test("Selbst einzahlen (#3317): Betrag wie im Web lesen, eigene Zahlungen übernehmen, Absage von Störung trennen", () => {
+  expect(amountCents("20")).toBe(2000);
+  expect(amountCents(" 3,50 ")).toBe(350);
+  expect(amountCents("3.5")).toBe(350);
+  expect(amountCents("500")).toBe(PAY_IN_MAX_CENTS);
+  for (const bad of ["", "0", "0,00", "500,01", "1000", "-5", "3,505", "abc", null]) expect(amountCents(bad)).toBeNull();
+  const raw = { enabled: true, guests: [{ self: true, key: "user:u1", payments: [
+    { id: "p1", cents: 500, payout: false, paid_at: "2026-12-31T20:40:00Z", via_label: "Handy/Website", can_revoke: true },
+    { id: "", cents: 100 },
+    { id: "p0", cents: -300, payout: true, via_label: "Kasse" },
+  ] }] };
+  const own = normalizeTally(raw)?.own;
+  expect(own?.payments).toEqual([
+    { id: "p1", cents: 500, payout: false, paid_at: "2026-12-31T20:40:00Z", via_label: "Handy/Website", can_revoke: true },
+    { id: "p0", cents: -300, payout: true, paid_at: null, via_label: "Kasse", can_revoke: false },
+  ]);
+  // Ein älterer Server ohne Zahlungen: leere Liste, nichts bricht.
+  expect(normalizeTally({ enabled: true, guests: [{ self: true }] })?.own?.payments).toEqual([]);
+  expect(paymentLine({ cents: 500, payout: false })).toBe("5,00 € bezahlt");
+  expect(paymentLine({ cents: -300, payout: true })).toBe("3,00 € Guthaben ausgezahlt");
+  expect(refusedByServer({ response: { status: 409 } })).toBe(true);
+  expect(refusedByServer({ response: { status: 502 } })).toBe(false);
+  expect(refusedByServer(new Error("Network Error"))).toBe(false);
 });
