@@ -83,10 +83,16 @@ test.describe("Erfolge-Seite am Handy", () => {
     await expect(page.getByTestId("leaderboard-row-10")).toBeAttached();
     await page.waitForLoadState("networkidle");
 
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    // Seit #1270 trägt der Seitenrahmen über der Seite die Reiterleiste der Community. Sie gehört zum Rahmen wie der
+    // Kopf, nicht zum Inhalt der Erfolge-Seite: ihre gemessene Höhe zählt nicht, die Grenze für den Inhalt bleibt.
+    await expect(page.getByTestId("community-tabs")).toBeVisible();
+    const height = await page.evaluate(() => {
+      const bar = document.querySelector("[data-testid='community-tabs']");
+      return document.documentElement.scrollHeight - Math.ceil(bar.getBoundingClientRect().height);
+    });
     // Seit der Schrift-Treppe (#1302) ist Kleintext 14 px, Etiketten 12 px, und die vier Kennzahlen stehen am Handy 2 × 2
     // (in vier Spalten passten die Etiketten nicht mehr): gut vier Bildschirme, der Katalog bleibt zu.
-    expect(height, `Seitenhöhe ${height} px`).toBeLessThanOrEqual(4.25 * VIEWPORT.height);
+    expect(height, `Seitenhöhe ohne Reiterleiste ${height} px`).toBeLessThanOrEqual(4.25 * VIEWPORT.height);
     expect(apiCalls.some((call) => call.startsWith("/api/achievements/groups"))).toBe(false);
     expect(apiCalls.some((call) => call.startsWith("/api/achievements/me"))).toBe(false);
     expect(apiCalls).toContain("/api/achievements/leaderboard?limit=10&by=points");
