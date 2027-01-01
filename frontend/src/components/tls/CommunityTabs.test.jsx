@@ -10,6 +10,7 @@ vi.mock("@/hooks/useChats", () => ({ useUnreadChats: () => 0 }));
 
 const { CommunityStart, CommunityTabs } = await import("./CommunityTabs");
 const { BottomNav, BOTTOM_SECTIONS, activeSection } = await import("./BottomNav");
+const { QUIET_SELECTOR } = await import("@/seasons/quiet");
 const { COMMUNITY_TABS, activeCommunityTab, communityStart } = await import("@/lib/communityTabs");
 
 function Where() {
@@ -82,6 +83,12 @@ test("Gäste sehen keine Chats; auf anderen Seiten keine Leiste", () => {
   view.unmount();
   renderAt("/teams/t-1");
   expect(screen.queryByTestId("community-tabs")).toBeNull();
+});
+
+test("die Leiste ist eine Ruhezone der Saison-Deko - nichts hängt unter der Kopfzeile über den Reitern", () => {
+  renderAt("/teams");
+  const bar = screen.getByTestId("community-tabs");
+  expect(bar.matches(QUIET_SELECTOR)).toBe(true);
 });
 
 test("BOTTOM_SECTIONS: jeder Reiter gehört zu Community", () => {

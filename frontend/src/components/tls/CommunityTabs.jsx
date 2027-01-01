@@ -6,7 +6,8 @@ import { activeCommunityTab, communityStart, communityTabs } from "@/lib/communi
 // Reiterleiste der Community (#1270): oben auf Chats, Teams, Spieler, Jahreswertung, Erfolge und Server - wie der Tab
 // „Community“ der App. Am Handy einzeilig zum Wischen (tls-swipe), der aktive Reiter rückt ins Bild. Es sind Links zu
 // eigenen Seiten, deshalb eine Navigation mit `aria-current` und keine Reiter-Rolle. Im Chat-Vollbild am Handy fällt die
-// Leiste weg wie der Kopf (data-chat-chrome).
+// Leiste weg wie der Kopf (data-chat-chrome). Sie liegt direkt unter der Kopfzeile und ist eine Ruhezone der Saison-Deko
+// (data-season-quiet): Fledermäuse unter der Kopfzeile hingen sonst über den Reitern.
 export function CommunityTabs() {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -22,7 +23,7 @@ export function CommunityTabs() {
   }, [active]);
   if (!active) return null;
   return (
-    <nav aria-label="Community" className="tls-container w-full min-w-0 pt-3 sm:pt-4" data-testid="community-tabs" data-chat-chrome="">
+    <nav aria-label="Community" className="tls-container w-full min-w-0 pt-3 sm:pt-4" data-testid="community-tabs" data-chat-chrome="" data-season-quiet="">
       <div ref={ref} className="flex gap-1 border-b border-white/10 tls-swipe pb-0">
         {communityTabs(Boolean(user)).map((tab) => {
           const current = tab.key === active;
