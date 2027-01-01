@@ -29,11 +29,12 @@ export function konamiStep(position, key) {
 
 /**
  * Die öffentlichen Bereiche der Website für „Entdecker“ - die Einträge der Hauptnavigation (MainNav), ohne Chats. Die Liga
- * zählt mit: Die Seite /liga gibt es immer, auch wenn das Menü sie ohne sichtbare Season ausblendet.
+ * zählt mit: Die Seite /liga gibt es immer, auch wenn das Menü sie ohne sichtbare Season ausblendet. /community ist seit
+ * #1270 keine Seite mehr (sie öffnet den ersten Reiter) und zählt deshalb nicht.
  */
 export const EXPLORER_AREAS = [
   "/", "/news", "/events", "/calendar", "/about", "/board", "/partners", "/sponsors", "/members", "/membership/join",
-  "/galerie", "/references", "/esports", "/tournaments", "/liga", "/fastlap", "/community", "/servers", "/players", "/teams",
+  "/galerie", "/references", "/esports", "/tournaments", "/liga", "/fastlap", "/servers", "/players", "/teams",
   "/seasons", "/achievements", "/contact", "/faq",
 ];
 export const EXPLORER_KEY = "tls-explorer-areas";

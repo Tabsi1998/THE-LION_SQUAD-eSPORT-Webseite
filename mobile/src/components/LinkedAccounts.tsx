@@ -5,7 +5,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Card } from "./Card";
 import { Body, Heading, Muted } from "./Text";
 import { formatDate } from "../lib/format";
-import { colors, radius, typeScale } from "../theme";
+import { colors, radius, roles, typeScale } from "../theme";
 
 // Verknüpfte Konten (#459, wie im Web #260): jedes per Anmeldung bestätigte Konto mit Rahmen in
 // Plattformfarbe, Anzeigename, Kennung, „seit …“ und der offiziellen Adresse - man sieht, dass es
@@ -44,7 +44,8 @@ const PLATFORM_ICONS: Record<string, PlatformIconName> = {
   threads: "at-outline", facebook: "logo-facebook", linkedin: "logo-linkedin", snapchat: "logo-snapchat", pinterest: "logo-pinterest", telegram: "paper-plane-outline", wargaming: "shield-outline", bungie: "planet-outline",
   mastodon: "globe-outline", bluesky: "cloud-outline",
 };
-const VERIFIED_COLOR = "#00FF88";
+// Bestätigt ist „richtig ausgefüllt“ - das weiche Grün der Rolle `ok` (#1305).
+const VERIFIED_COLOR = roles.ok;
 
 export function platformKey(platform?: string | null): string {
   return String(platform || "").trim().toLowerCase();

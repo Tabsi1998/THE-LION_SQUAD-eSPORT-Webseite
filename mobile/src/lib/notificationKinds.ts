@@ -84,6 +84,7 @@ const KIND_LABELS: Record<string, string> = {
   crown_onyx: "Krone",
   moderation: "Moderation",
   invoice_ready: "Rechnung",
+  tally_summary: "Getränke",
   // Vereinsshop (#1722): eigene Bestellung, Zahlungserinnerung, Fälle für Finanzen.
   shop_order: "Shop",
   shop_payment_reminder: "Zahlung",

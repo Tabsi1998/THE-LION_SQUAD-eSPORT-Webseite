@@ -26,6 +26,7 @@ import io
 from datetime import datetime, timedelta
 
 from services import event_tally
+from services import event_tally_account as account
 from services.csv_safe import safe_cell
 from services.date_text import (
     VIENNA, as_utc, format_clock, format_date, format_official_date, format_official_moment,
@@ -97,8 +98,8 @@ def _hours(marks: list[dict], drink_ids: list[str]) -> list[dict]:
 
 
 async def _payments(db, event_id: str) -> dict[str, list[dict]]:
-    """Je Gast seine Zahlungen (Teil 3), auch die stornierten."""
-    return {row["guest_key"]: event_tally.payment_entries(row)
+    """Je Gast seine Zahlungen (Teil 3), auch die stornierten - nur bares Geld, kein Übertrag und keine Rechnung (#3328)."""
+    return {row["guest_key"]: [entry for entry in event_tally.payment_entries(row) if account.is_cash(entry)]
             async for row in db.event_tally_payments.find({"event_id": event_id}, {"_id": 0})}
 
 

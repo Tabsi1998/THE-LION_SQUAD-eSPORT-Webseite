@@ -54,7 +54,11 @@ Storniert wird nie gelöscht (``revoked_*``). Ein Stand von vor Teil 3 (nur die 
 
 **Guthaben**: Die Kasse nimmt auch einen freien Betrag an (``pay_in``) - mitten am Abend und auch mehr, als offen ist. Was über
 der Summe liegt, ist Guthaben (``overpaid_cents``); weitere Striche zehren es auf. Den Rest zahlt die Kasse aus
-(``pay_out``): eine Zeile mit negativem Betrag, höchstens das Guthaben. Die Zahlungen eines Gasts ergeben nie weniger als 0.
+(``pay_out``): eine Zeile mit negativem Betrag, höchstens das Guthaben.
+
+**Getränkekonto** (#3328): Mit Website-Konto wandern Guthaben und kleine offene Beträge auf die nächste Liste, größere werden
+eine Rechnung (``services.event_tally_settle``). Der Stand steht in jeder offenen Liste schon dabei und kommt mit dem ersten
+Strich oder Geld als eigene Zeile herein (``_with_account``); gerechnet wird in ``services.event_tally_account``.
 
 **Selbst einzahlen** (auf Vertrauen): Jede Person wirft ihr Geld selbst in die Kassa und trägt es am Terminal
 (``pay_terminal``) oder für sich am Handy (``pay_self``) ein - passend oder mehr. Es ist dieselbe Zahlung wie an der Kasse, mit
@@ -73,12 +77,14 @@ import html
 import io
 import logging
 import re
+from contextlib import nullcontext
 from datetime import datetime, timedelta
 
 from pymongo.errors import DuplicateKeyError
 
 from models import new_id, now_utc
-from services import event_tally_stock
+from services import event_tally_account as account
+from services import event_tally_stock, event_tally_undo
 from services.csv_safe import safe_cell
 from services.log_safe import log_safe
 from services.mutation_lock import MutationLockBusy, mutation_lock
@@ -144,6 +150,8 @@ CLOSED_TEXT = "Die Strichliste ist abgeschlossen – neue Striche und Zurückneh
 CLOSED_PAY_TEXT = "Die Strichliste ist abgeschlossen – bezahlt wird jetzt bei der Verwaltung."
 OFF_TEXT = "Bei diesem Event gibt es keine Strichliste."
 BUSY_TEXT = "Gerade ist viel los an der Strichliste – bitte gleich noch einmal tippen."
+ON_INVOICE_TEXT = ("Die Striche dieser Person stehen schon auf einer Rechnung – zuerst die Rechnung unter „Zahlungen“ stornieren "
+                   "(eine fertige in Dolibarr gutschreiben).")
 NOT_HERE_TEXT = "Striche gibt es nur für Angemeldete dieses Events."
 
 
@@ -301,7 +309,12 @@ def _payer(entry: dict, people: dict[str, str]) -> str:
 
 def is_payout(entry: dict) -> bool:
     """Eine Auszahlung von Guthaben - als negativer Betrag gespeichert, damit jede Summe von selbst stimmt."""
-    return int(entry.get("cents") or 0) < 0
+    return account.is_cash(entry) and int(entry.get("cents") or 0) < 0
+
+
+def _cash_entries(entries: list[dict]) -> list[dict]:
+    """Die gültigen Zeilen mit barem Geld - ohne Übertrag und Rechnung (#3328)."""
+    return [entry for entry in _active_entries(entries) if account.is_cash(entry)]
 
 
 def paid_sum(payment: dict | None) -> int:
@@ -309,20 +322,20 @@ def paid_sum(payment: dict | None) -> int:
     return sum(int(entry.get("cents") or 0) for entry in _active_entries(payment_entries(payment)))
 
 
-async def paid_by_guest(db, event_ids: list[str]) -> dict[str, dict[str, int]]:
-    """Je Event und Gast die Summe der Zahlungen - für Übersicht, Statistik und Barverkauf in Dolibarr."""
-    out: dict[str, dict[str, int]] = {}
+async def entries_by_guest(db, event_ids: list[str]) -> dict[str, dict[str, list[dict]]]:
+    """Je Event und Gast die gültigen Zahlungszeilen - für Übersicht, Barverkauf in Dolibarr und Abrechnung."""
+    out: dict[str, dict[str, list[dict]]] = {}
     async for row in db.event_tally_payments.find({"event_id": {"$in": list(event_ids)}},
                                                   {"_id": 0, "id": 1, "event_id": 1, "guest_key": 1, "paid_cents": 1,
                                                    "paid_at": 1, "paid_by": 1, "updated_at": 1, "entries": 1}):
-        out.setdefault(row["event_id"], {})[row["guest_key"]] = paid_sum(row)
+        out.setdefault(row["event_id"], {})[row["guest_key"]] = _active_entries(payment_entries(row))
     return out
 
 
 def pay_state(total_cents: int, paid_cents: int) -> dict:
     """Stand je Gast: „bezahlt“, sobald das Abgehakte die Summe deckt; ein Strich danach macht ihn wieder offen."""
     total, paid = int(total_cents or 0), int(paid_cents or 0)
-    if total <= 0 and paid <= 0:
+    if total <= 0 and paid == 0:
         state = "none"
     elif paid >= total:
         state = "paid"
@@ -589,10 +602,17 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
         marks = await _marks(db, event["id"], keys=[key])
         payment = (await _payments(db, event["id"], [key])).get(key) or {}
         total = sum(int(mark.get("price_cents") or 0) for mark in marks)
+        waiting = await account.cents_of(db, key)
+        # Auf einer offenen Liste zählt der Stand vom letzten Mal schon mit - er kommt mit dem ersten Strich oder Geld herein.
+        pending = 0 if is_closed(doc) else waiting
         images = _drink_images(doc)
+        sums_of = account.moved(payment_entries(payment))
         view["guests"] = [{
             "key": key, "kind": GUEST_USER, "self": True, "name": "", "count": len(marks),
-            **pay_state(total, payment.get("paid_cents") or 0),
+            **pay_state(total, int(payment.get("paid_cents") or 0) + pending),
+            "carry_cents": _carry_cents(payment) + pending, "account_cents": waiting - pending,
+            "moved_cents": sums_of["debt_out"] - sums_of["credit_out"], "invoiced_cents": sums_of["invoiced"],
+            "invoice": _own_invoice((await _invoices(db, {key: payment})).get(key)),
             # Zurücknehmen am Handy nur, was die Person selbst am Handy gesetzt hat - nie Terminal oder Verwaltung.
             "marks": [_mark_view(mark, can_revoke=usable and mark.get("created_via") == VIA_WEB, images=images) for mark in reversed(marks[-50:])],
             # Eigene Zahlungen: zurücknehmen nur, was die Person selbst am Handy eingetragen hat.
@@ -602,10 +622,22 @@ async def public_view(db, event: dict, user: dict | None) -> dict | None:
     return view
 
 
+def _carry_cents(payment: dict | None) -> int:
+    """Was auf dieser Liste vom letzten Mal dazukam: positiv Guthaben, negativ noch offen."""
+    sums = account.moved(payment_entries(payment))
+    return sums["credit_in"] - sums["debt_in"]
+
+
+def _own_invoice(invoice: dict | None) -> dict | None:
+    """Die Rechnung für die Person selbst: Nummer und Stand - ohne Vermerke der Verwaltung."""
+    return {key: invoice[key] for key in ("ref", "label", "paid")} if invoice else None
+
+
 def _own_payment(entry: dict, *, can_revoke: bool) -> dict:
     """Eine Zahlung für die Person selbst - ohne den Namen aus der Kasse."""
     return {"id": entry["id"], "cents": int(entry.get("cents") or 0), "payout": is_payout(entry), "paid_at": entry.get("paid_at"),
-            "via_label": VIA_LABELS.get(entry.get("via"), "") or "Kasse", "can_revoke": can_revoke}
+            "kind": entry.get("kind") or "cash",
+            "via_label": account.KIND_LABELS.get(entry.get("kind")) or VIA_LABELS.get(entry.get("via"), "") or "Kasse", "can_revoke": can_revoke}
 
 
 async def terminal_view(db, event: dict) -> dict:
@@ -687,9 +719,9 @@ async def terminal_cash(db, event: dict, link: dict, handle: str) -> dict:
 
 
 async def _balance(db, event_id: str, key: str) -> dict:
-    """Offen und Guthaben eines Gasts - mehr braucht niemand, der gerade zahlt."""
+    """Offen und Guthaben eines Gasts samt Stand vom letzten Mal - mehr braucht niemand, der gerade zahlt."""
     payment = (await _payments(db, event_id, [key])).get(key)
-    state = pay_state(await _guest_total(db, event_id, key), paid_sum(payment))
+    state = pay_state(await _guest_total(db, event_id, key), paid_sum(payment) + await account.cents_of(db, key))
     return {"balance_cents": state["balance_cents"], "overpaid_cents": state["overpaid_cents"]}
 
 
@@ -740,20 +772,32 @@ async def _admin_data(db, event: dict) -> dict:
     names = {mark["guest_key"]: mark.get("guest_name") or "" for mark in marks}
     keys = set(registered) | set(sums) | {key for key, row in payments.items() if row.get("paid_cents")}
     people = await _names(db, [row.get("paid_by") for row in payments.values()] + [doc.get("closed_by")])
+    accounts = await account.states(db, list(keys))
+    invoices = await _invoices(db, payments)
     rows = []
     for key in keys:
         guest = registered.get(key)
         payment = payments.get(key) or {}
         total = sums.get(key, {})
         kind = key.partition(":")[0]
+        entries = payment_entries(payment)
+        cash = _cash_entries(entries)
+        waiting = accounts.get(key, {}).get("cents", 0)
+        pending = 0 if is_closed(doc) else waiting
+        sums_of = account.moved(entries)
         rows.append({
             "key": key, "kind": kind, "kind_label": GUEST_KIND_LABELS.get(kind, ""),
             "name": (guest or {}).get("name") or names.get(key) or payment.get("guest_name") or "Teilnehmer",
             "tag": (guest or {}).get("tag") or "", "registered": bool(guest), "count": total.get("count", 0),
             "revoked_count": revoked.get(key, {}).get("count", 0),
-            **pay_state(total.get("total_cents", 0), payment.get("paid_cents") or 0),
-            "paid_at": payment.get("paid_at"), "paid_by_name": _payer(next(iter(reversed(_active_entries(payment_entries(payment)))), {}), people),
-            "payment_count": len([entry for entry in _active_entries(payment_entries(payment)) if not is_payout(entry)]),
+            **pay_state(total.get("total_cents", 0), int(payment.get("paid_cents") or 0) + pending),
+            "paid_at": payment.get("paid_at"), "paid_by_name": _payer(next(iter(reversed(cash)), {}), people),
+            "payment_count": len([entry for entry in cash if not is_payout(entry)]),
+            # Getränkekonto und Rechnung (#3328): was hereinkam, was weiterging, was auf einer Rechnung steht.
+            "cash_cents": account.cash_cents(entries), "covered_cents": account.covered_cents(total.get("total_cents", 0), entries),
+            "carry_cents": _carry_cents(payment) + pending, "account_cents": waiting - pending,
+            "moved_cents": sums_of["debt_out"] - sums_of["credit_out"], "invoiced_cents": sums_of["invoiced"],
+            "invoice": invoices.get(key),
         })
     rows.sort(key=lambda row: (_normalized(row["name"]), row["tag"], row["key"]))
     counts: dict[str, int] = {}
@@ -766,20 +810,44 @@ async def _admin_data(db, event: dict) -> dict:
                "product_ref": drink.get("product_ref") or "", "price_taken_at": drink.get("price_taken_at"),
                "marks": counts.get(drink["id"], 0), **admin_fields(drink)} for drink in doc.get("drinks") or []]
     total_cents = sum(row["total_cents"] for row in rows)
-    paid_cents = sum(min(row["paid_cents"], row["total_cents"]) for row in rows)
     status = _status(doc)
     return {
         "enabled": is_enabled(doc), "status": status, "status_label": STATUS_LABELS[status],
         "closed_at": doc.get("closed_at"), "closed_by_name": people.get(doc.get("closed_by") or "", ""),
         "drinks": drinks, "guests": rows,
-        "totals": {"total_cents": total_cents, "paid_cents": paid_cents, "open_cents": max(total_cents - paid_cents, 0),
+        "totals": {"total_cents": total_cents, "paid_cents": sum(row["covered_cents"] for row in rows),
+                   "open_cents": sum(row["balance_cents"] for row in rows),
+                   "invoiced_cents": sum(row["invoiced_cents"] for row in rows),
+                   "moved_debt_cents": sum(max(row["moved_cents"], 0) for row in rows),
+                   "moved_credit_cents": sum(max(-row["moved_cents"], 0) for row in rows),
                    # Guthaben: bezahlt, aber (noch) nicht vertrunken. ``cash_cents`` ist, was aus der Strichliste in der Kassa liegt.
                    "credit_cents": sum(row["overpaid_cents"] for row in rows),
                    "credit_guests": len([row for row in rows if row["overpaid_cents"]]),
-                   "cash_cents": sum(row["paid_cents"] for row in rows),
+                   "cash_cents": sum(row["cash_cents"] for row in rows),
                    "marks": len(marks), "guests": len([row for row in rows if row["count"]]),
                    "open_guests": len([row for row in rows if row["pay_status"] == "open"])},
     }
+
+
+async def _invoices(db, payments: dict[str, dict]) -> dict[str, dict]:
+    """Je Gast die letzte Rechnung zu dieser Liste mit ihrem Stand aus Dolibarr (#3328)."""
+    from services.billing_orders import PAYMENT_STATE_LABELS, STATUS_LABELS
+
+    last = {key: entry["id"] for key, row in payments.items() for entry in _active_entries(payment_entries(row))
+            if entry.get("kind") == account.INVOICE}
+    if not last:
+        return {}
+    orders = {order["registration_id"]: order async for order in db.billing_orders.find(
+        {"kind": "tally", "registration_id": {"$in": list(last.values())}},
+        {"_id": 0, "registration_id": 1, "status": 1, "note": 1, "invoice_ref": 1, "payment_state": 1})}
+    out = {}
+    for key, ref in last.items():
+        order = orders.get(ref) or {}
+        state = order.get("payment_state") if order.get("status") == "invoiced" else None
+        out[key] = {"ref": order.get("invoice_ref") or "", "state": state or order.get("status") or "pending",
+                    "label": PAYMENT_STATE_LABELS.get(state or "") or STATUS_LABELS.get(order.get("status") or "pending", ""),
+                    "note": order.get("note") or "", "paid": state in ("paid", "paid_reduced", "overpaid")}
+    return out
 
 
 async def tally_overview(db) -> list[dict]:
@@ -792,7 +860,7 @@ async def tally_overview(db) -> list[dict]:
         {"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "start_date": 1, "status": 1}).to_list(len(ids))}
     marks = await db.event_tally_marks.find({"event_id": {"$in": ids}, "revoked_at": None},
                                             {"_id": 0, "event_id": 1, "guest_key": 1, "price_cents": 1}).to_list(200000)
-    payments = await paid_by_guest(db, ids)
+    payments = await entries_by_guest(db, ids)
     stock = await event_tally_stock.overview_counts(db, ids)
     out = []
     for doc in docs:
@@ -803,9 +871,11 @@ async def tally_overview(db) -> list[dict]:
         sums = _totals(own)
         paid = payments.get(event["id"], {})
         total = sum(entry["total_cents"] for entry in sums.values())
-        collected = sum(min(paid.get(key, 0), entry["total_cents"]) for key, entry in sums.items())
+        per_guest = {key: (sums.get(key, {}).get("total_cents", 0), paid.get(key, [])) for key in set(sums) | set(paid)}
+        collected = sum(account.covered_cents(own_total, entries) for own_total, entries in per_guest.values())
+        still_open = sum(max(own_total - sum(int(entry.get("cents") or 0) for entry in entries), 0) for own_total, entries in per_guest.values())
         out.append({**event, "closed": bool(doc.get("closed_at")), "total_cents": total, "paid_cents": collected,
-                    "open_cents": max(total - collected, 0), "marks": len(own),
+                    "open_cents": still_open, "marks": len(own),
                     **stock.get(event["id"], {"stock_pending": 0, "stock_failed": 0})})
     return sorted(out, key=lambda row: row.get("start_date") or "", reverse=True)
 
@@ -831,19 +901,23 @@ async def admin_guest_marks(db, event: dict, key: str) -> dict:
     payment = (await _payments(db, event["id"], [key])).get(key) or {}
     entries = payment_entries(payment)
     payers = await _names(db, [entry.get("paid_by") for entry in entries] + [entry.get("revoked_by") for entry in entries])
+    waiting = await account.cents_of(db, key)
+    pending = 0 if is_closed(doc) else waiting
     payments = [{
         "id": entry["id"], "cents": int(entry.get("cents") or 0), "payout": is_payout(entry), "paid_at": entry.get("paid_at"),
+        "kind": entry.get("kind") or "cash", "kind_label": account.KIND_LABELS.get(entry.get("kind"), ""),
         "paid_by_name": _payer(entry, payers), "self_paid": bool(entry.get("via")), "revoked_at": entry.get("revoked_at"),
         "revoked_by_name": payers.get(entry.get("revoked_by") or "", "") or ("selbst" if entry.get("revoked_via") else ""),
-        "revoke_reason": entry.get("revoke_reason") or "", "can_revoke": not entry.get("revoked_at"),
+        # Was vom letzten Mal hereinkam, gehört zur früheren Liste - hier gibt es nichts zu stornieren.
+        "revoke_reason": entry.get("revoke_reason") or "", "can_revoke": not entry.get("revoked_at") and entry.get("kind") != account.CARRY_IN,
     } for entry in reversed(entries)]
     name = next((row.get("guest_name") for row in reversed(rows) if row.get("guest_name")), "") or payment.get("guest_name") or ""
     if not name:
         guest = _guest_for_key(await _registration_for_key(db, event, key), key)
         name = (guest or {}).get("name") or "Teilnehmer"
     return {"key": key, "name": name, "closed": is_closed(doc), "marks": marks, "payments": payments, "count": len(active),
-            "revoked_count": len(rows) - len(active),
-            **pay_state(sum(int(row.get("price_cents") or 0) for row in active), payment.get("paid_cents") or 0)}
+            "revoked_count": len(rows) - len(active), "account_cents": waiting - pending, "carry_cents": _carry_cents(payment) + pending,
+            **pay_state(sum(int(row.get("price_cents") or 0) for row in active), int(payment.get("paid_cents") or 0) + pending)}
 
 
 # ---------------------------------------------------------------- Striche
@@ -884,6 +958,8 @@ async def _add_mark(db, event: dict, guest: dict, drink_id: str, *, tap_id, via:
             except event_tally_stock.SoldOut as exc:
                 raise TallyError(409, f"{drink.get('name') or 'Dieses Getränk'} ist ausverkauft.") from exc
             now = now_utc().isoformat()
+            if not closed:
+                await _pull_account(db, event, guest["key"], guest)
             mark = {
                 "id": new_id(), "event_id": event["id"], "guest_key": guest["key"], "guest_kind": guest["kind"],
                 "user_id": guest.get("user_id"), "guest_name": guest.get("name") or "", "registration_id": guest.get("registration_id"),
@@ -932,6 +1008,9 @@ async def _revoke(db, event: dict, mark_id: str, *, via: str, actor_id: str | No
             closed = is_closed(doc)
             if closed and not admin:
                 raise TallyError(409, CLOSED_TEXT)
+            payment = (await _payments(db, event["id"], [mark["guest_key"]])).get(mark["guest_key"])
+            if account.moved(payment_entries(payment))["invoiced"]:
+                raise TallyError(409, ON_INVOICE_TEXT)
             text = _reason(reason, required=closed) if admin else ""
             fields = {"revoked_at": now_utc().isoformat(), "revoked_by": actor_id, "revoked_via": via,
                       "revoked_device_id": (device or {}).get("id"), "revoked_device_label": (device or {}).get("note") or "",
@@ -1040,7 +1119,7 @@ async def _save_payments(db, event: dict, key: str, kind: str, ref: str, guest: 
                          entries: list[dict], now: str) -> None:
     """Die Zahlungen eines Gasts in einem Schreibvorgang - mit der Summe und der letzten Zahlung als Abbild."""
     active = _active_entries(entries)
-    last = active[-1] if active else {}
+    last = next(iter(reversed(_cash_entries(entries))), {})
     name = (guest or {}).get("name") or ""
     user_id = ref if kind == GUEST_USER else (guest or {}).get("user_id") if kind == GUEST_COMPANION else None
     fields = {"entries": entries, "paid_cents": sum(int(entry.get("cents") or 0) for entry in active),
@@ -1057,6 +1136,25 @@ async def _save_payments(db, event: dict, key: str, kind: str, ref: str, guest: 
     )
 
 
+async def _with_account(db, key: str, entries: list[dict], now: str) -> list[dict]:
+    """Der Stand vom letzten Mal als eigene Zeile davor - unter ``account.lock`` aufrufen und gleich speichern."""
+    state = (await account.states(db, [key])).get(key)
+    return entries + [account.entry_in(state, now)] if state else entries
+
+
+async def _pull_account(db, event: dict, key: str, guest: dict | None) -> None:
+    """Mit dem ersten Strich kommt der Stand vom letzten Mal auf diese Liste. Unter der Sperre der Liste aufrufen."""
+    if not account.has_account(key) or not await account.cents_of(db, key):
+        return
+    async with account.lock(db, key):
+        existing = await db.event_tally_payments.find_one({"event_id": event["id"], "guest_key": key}, {"_id": 0}) or {}
+        before = payment_entries(existing)
+        now = now_utc().isoformat()
+        entries = await _with_account(db, key, before, now)
+        if len(entries) > len(before):
+            await _save_payments(db, event, key, *split_key(key), guest, existing, entries, now)
+
+
 async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_cents: int | None = None) -> dict:
     """„bezahlt“ abhaken (Teil 3): eine neue Zahlung über den Rest bis zu dem Betrag, den die Kasse gesehen und kassiert hat
     (``amount_cents``, sonst die aktuelle Summe). Ist das schon bezahlt (Doppeltipp, zweite Kasse), kommt keine Zahlung dazu.
@@ -1065,6 +1163,8 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
     audit = None
     try:
         async with _lock(db, event["id"]):
+            if paid and not is_closed(await tally_doc(db, event["id"])):
+                await _pull_account(db, event, key, guest)
             total = await _guest_total(db, event["id"], key)
             existing = await db.event_tally_payments.find_one({"event_id": event["id"], "guest_key": key}, {"_id": 0}) or {}
             entries = payment_entries(existing)
@@ -1072,7 +1172,7 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
             now = now_utc().isoformat()
             if paid:
                 target = total if amount_cents is None else int(amount_cents)
-                if target <= 0:
+                if target <= 0 and already >= 0:
                     raise TallyError(400, "Ohne Striche gibt es nichts zu bezahlen.")
                 if target > PRICE_MAX_CENTS * MARKS_PER_GUEST:
                     raise TallyError(400, "Der Betrag ist unrealistisch hoch.")
@@ -1083,12 +1183,12 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
                     audit = ("event.tally.paid", {"guest_key": key, "payment_id": entry["id"], "cents": entry["cents"],
                                                   "paid_cents": target, "total_cents": total})
             else:
-                last = next((entry for entry in reversed(entries) if not entry.get("revoked_at")), None)
+                last = next(iter(reversed(_cash_entries(entries))), None)
                 if last and is_payout(last):
                     # Das Geld ist schon draußen: der Haken darf die Auszahlung nicht still zurückholen.
                     raise TallyError(409, "Zuletzt wurde Guthaben ausgezahlt – bitte die passende Zeile unter „Kasse“ stornieren.")
                 if last:
-                    _require_covered(already - int(last.get("cents") or 0))
+                    _require_covered(entries, last)
                     last.update({"revoked_at": now, "revoked_by": me["id"], "revoke_reason": ""})
                     audit = ("event.tally.unpaid", {"guest_key": key, "payment_id": last["id"], "cents": int(last.get("cents") or 0),
                                                     "paid_cents": already - int(last.get("cents") or 0), "total_cents": total})
@@ -1101,9 +1201,12 @@ async def set_paid(db, event: dict, me: dict, key: str, *, paid: bool, amount_ce
     return await admin_guest_marks(db, event, key)
 
 
-def _require_covered(cents: int) -> None:
-    """Eine Zahlung, aus der schon Guthaben ausgezahlt wurde, lässt sich erst nach der Auszahlung stornieren."""
-    if cents < 0:
+def _require_covered(entries: list[dict], entry: dict) -> None:
+    """Eine Zahlung, aus der schon Guthaben ausgezahlt oder mitgenommen wurde, lässt sich erst danach stornieren."""
+    sums = account.moved([row for row in entries if row.get("id") != entry.get("id")])
+    if sums["cash"] + sums["credit_in"] - sums["credit_out"] < 0:
+        if sums["credit_out"]:
+            raise TallyError(409, "Davon ging schon Guthaben auf die nächste Liste – bitte zuerst diesen Übertrag stornieren.")
         raise TallyError(409, "Davon wurde schon Guthaben ausgezahlt – bitte zuerst die Auszahlung stornieren.")
 
 
@@ -1188,7 +1291,7 @@ async def _revoke_own_payment(db, event: dict, key: str, payment_id: str, check,
             check(entry)
             if entry.get("revoked_at"):
                 return
-            _require_covered(paid_sum(existing) - int(entry.get("cents") or 0))
+            _require_covered(entries, entry)
             now = now_utc().isoformat()
             entry.update({"revoked_at": now, "revoked_by": actor_id, "revoked_via": via, "revoke_reason": ""})
             await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
@@ -1199,6 +1302,46 @@ async def _revoke_own_payment(db, event: dict, key: str, payment_id: str, check,
                   "device_id": (device or {}).get("id")})
 
 
+def _require_bookable(entries: list[dict], cents: int, already: int, total: int) -> None:
+    if cents < 0 and -cents > already - total:
+        raise TallyError(409, f"So viel Guthaben ist nicht da – es sind {_euro(max(already - total, 0))} €.")
+    if cents > 0 and already >= total and account.moved(entries)["invoiced"]:
+        raise TallyError(409, "Für diese Person gibt es schon eine Rechnung – die Zahlung bitte in Dolibarr auf die Rechnung buchen.")
+    if already + cents > PRICE_MAX_CENTS * MARKS_PER_GUEST:
+        raise TallyError(400, "Der Betrag ist unrealistisch hoch.")
+
+
+async def sold_by_guest(db, event_id: str, sale: dict | None) -> dict[str, int]:
+    """Wie viel je Gast schon auf dem Barverkauf steht. Ist später weniger davon gedeckt (Zahlung oder Strich storniert), darf das
+    Abrechnen daraus weder eine Rechnung noch einen Übertrag machen - es wäre derselbe Umsatz ein zweites Mal (#3328)."""
+    sale = sale or {}
+    if "covered" in sale:
+        return {row["key"]: int(row["cents"]) for row in sale["covered"]}
+    booked = str(sale.get("booked_at") or "")
+    if not booked:
+        return {}
+
+    def then(row: dict, since: str) -> bool:
+        return str(row.get(since) or "") <= booked and (not row.get("revoked_at") or str(row["revoked_at"]) > booked)
+
+    # Belege von vor #3328 kennen nur ihren Zeitpunkt: den Stand von damals nachrechnen.
+    totals = _totals([mark for mark in await _marks(db, event_id, active_only=False) if then(mark, "created_at")])
+    sold = {}
+    for key, payment in (await _payments(db, event_id)).items():
+        entries = [{**entry, "revoked_at": None} for entry in payment_entries(payment) if then(entry, "paid_at")]
+        sold[key] = account.covered_cents(totals.get(key, {}).get("total_cents", 0), entries)
+    return sold
+
+
+async def _held_credit(db, event_id: str, key: str, entries: list[dict], total: int, sale: dict | None) -> int:
+    """Guthaben, das nicht weiterwandern darf: Es steht schon auf dem Barverkauf, weil erst danach storniert wurde (#3328)."""
+    credit = sum(int(entry.get("cents") or 0) for entry in _active_entries(entries)) - total
+    if credit <= 0 or not sale:
+        return 0
+    sold = (await sold_by_guest(db, event_id, sale)).get(key, 0)
+    return max(0, min(credit, sold - account.covered_cents(total, entries)))
+
+
 async def _book_cash(db, event: dict, key: str, cents: int, tap_id, *, actor_id: str | None = None, via: str | None = None,
                      device: dict | None = None) -> tuple[dict, bool]:
     """Eine Ein- oder Auszahlung als Zeile. ``tap_id`` wie bei den Strichen: ein Doppeltipp bucht nur einmal. Mit ``via``
@@ -1207,32 +1350,43 @@ async def _book_cash(db, event: dict, key: str, cents: int, tap_id, *, actor_id:
         raise TallyError(409, "Das Event ist abgesagt – bezahlt wird bei der Verwaltung.")
     kind, ref, guest = await _paid_guest(db, event, key)
     tap = _tap(tap_id)
+    closed = not via and is_closed(await tally_doc(db, event["id"]) or {})
     try:
-        async with _lock(db, event["id"]):
+        async with account.sale_lock(db, event["id"], account.LOCK_WAIT) if closed else nullcontext(), _lock(db, event["id"]):
+            doc = await tally_doc(db, event["id"]) or {}
             if via:
-                doc = await tally_doc(db, event["id"])
                 if not is_enabled(doc):
                     raise TallyError(409, OFF_TEXT)
                 if is_closed(doc):
                     raise TallyError(409, CLOSED_PAY_TEXT)
+            elif is_closed(doc) and not closed:
+                raise TallyError(409, BUSY_TEXT)   # gerade erst abgeschlossen - ohne die Sperre des Barverkaufs geht es nicht weiter
             existing = await db.event_tally_payments.find_one({"event_id": event["id"], "guest_key": key}, {"_id": 0}) or {}
             entries = payment_entries(existing)
             earlier = next((entry for entry in entries if entry.get("tap_id") == tap), None)
             if earlier and int(earlier.get("cents") or 0) != cents:
                 raise TallyError(409, "Dieser Tipp ist schon für etwas anderes angekommen – bitte neu laden.")
             if not earlier:
-                already, total = paid_sum(existing), await _guest_total(db, event["id"], key)
-                if cents < 0 and -cents > already - total:
-                    raise TallyError(409, f"So viel Guthaben ist nicht da – es sind {_euro(max(already - total, 0))} €.")
-                if already + cents > PRICE_MAX_CENTS * MARKS_PER_GUEST:
-                    raise TallyError(400, "Der Betrag ist unrealistisch hoch.")
                 now = now_utc().isoformat()
-                entry = {"id": new_id(), "tap_id": tap, "cents": cents, "paid_at": now, "paid_by": actor_id,
-                         "revoked_at": None, "revoked_by": None, "revoke_reason": ""}
-                if via:
-                    entry.update({"via": via, "device_id": (device or {}).get("id"), "device_label": (device or {}).get("note") or ""})
-                entries.append(entry)
-                await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
+                # Der Stand vom letzten Mal kommt mit dem Geld herein - auch auf einer abgeschlossenen Liste (Auszahlen zwischendurch).
+                before = entries
+                async with account.lock(db, key):
+                    entries = await _with_account(db, key, before, now)
+                    already, total = sum(int(row.get("cents") or 0) for row in _active_entries(entries)), await _guest_total(db, event["id"], key)
+                    _require_bookable(entries, cents, already, total)
+                    held = await _held_credit(db, event["id"], key, before, total, doc.get("sale"))
+                    entry = {"id": new_id(), "tap_id": tap, "cents": cents, "paid_at": now, "paid_by": actor_id,
+                             "revoked_at": None, "revoked_by": None, "revoke_reason": ""}
+                    if via:
+                        entry.update({"via": via, "device_id": (device or {}).get("id"), "device_label": (device or {}).get("note") or ""})
+                    entries.append(entry)
+                    rest = total - already - cents
+                    if rest < 0 and doc.get("settled_at") and is_closed(doc) and account.has_account(key):
+                        # Schon abgerechnet: was übrig bleibt, geht gleich wieder aufs Getränkekonto.
+                        free = -rest - max(0, held + min(cents, 0))   # ausgezahlt wird zuerst, was hierbleiben muss
+                        if free > 0:
+                            entries.append(account.entry_out(-free, [], now, actor_id))
+                    await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
     except MutationLockBusy as exc:
         raise TallyError(409, BUSY_TEXT) from exc
     if earlier:
@@ -1275,10 +1429,19 @@ async def revoke_payment(db, event: dict, me: dict, key: str, payment_id: str, r
                 raise TallyError(404, "Diese Zahlung gibt es nicht.")
             if entry.get("revoked_at"):
                 raise TallyError(409, "Diese Zahlung ist schon storniert.")
-            _require_covered(paid_sum(existing) - int(entry.get("cents") or 0))
             now = now_utc().isoformat()
-            entry.update({"revoked_at": now, "revoked_by": me["id"], "revoke_reason": note})
-            await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
+            stamp = {"revoked_at": now, "revoked_by": me["id"], "revoke_reason": note}
+            if account.is_cash(entry):
+                _require_covered(entries, entry)
+                entry.update(stamp)
+                await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
+            else:
+                async with account.lock(db, key):
+                    problem = await event_tally_undo.problem(db, key, entry)
+                    if problem:
+                        raise TallyError(409, problem)
+                    entry.update(stamp)
+                    await _save_payments(db, event, key, kind, ref, guest, existing, entries, now)
     except MutationLockBusy as exc:
         raise TallyError(409, BUSY_TEXT) from exc
     await _audit(db, "event.tally.payment_revoke", me["id"], event,
@@ -1704,7 +1867,7 @@ async def reopen(db, event: dict, me: dict) -> dict:
     legt die Verwaltung einen neuen an."""
     doc = await tally_doc(db, event["id"])
     if is_closed(doc):
-        await _store(db, event, {"closed_at": None, "closed_by": None}, me)
+        await _store(db, event, {"closed_at": None, "closed_by": None, "settled_at": None}, me)
         await _audit(db, "event.tally.reopen", me["id"], event, {})
     return await admin_view(db, event)
 
@@ -1760,9 +1923,10 @@ async def revoke_terminal_link(db, event: dict, me: dict, link_id: str) -> dict:
 
 # ---------------------------------------------------------------- Ausfuhr
 
-CSV_PEOPLE = ("Name", "Art", "Angemeldet", "Striche", "Summe €", "Bezahlt €", "Offen €", "Guthaben €", "Stand", "Abgehakt am", "Abgehakt von")
+CSV_PEOPLE = ("Name", "Art", "Angemeldet", "Striche", "Summe €", "Bezahlt €", "Offen €", "Guthaben €", "Stand", "Abgehakt am", "Abgehakt von",
+              "Vom letzten Mal €", "Auf Rechnung €", "Auf nächste Liste €")
 CSV_MARKS = ("Name", "Getränk", "Preis €", "Gesetzt am", "Weg", "Gerät", "Zurückgenommen am", "Grund")
-CSV_PAYMENTS = ("Name", "Betrag €", "Bezahlt am", "Abgehakt von", "Storniert am", "Storniert von", "Grund")
+CSV_PAYMENTS = ("Name", "Betrag €", "Bezahlt am", "Abgehakt von", "Storniert am", "Storniert von", "Grund", "Art")
 CSV_VIEWS = ("people", "marks", "payments")
 
 
@@ -1798,9 +1962,9 @@ async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
         for row in data["guests"]:
             writer.writerow([safe_cell(value) for value in (
                 _csv_name(row), row["kind_label"], "ja" if row["registered"] else "nein", row["count"], _euro(row["total_cents"]),
-                _euro(row["paid_cents"]), _euro(row["balance_cents"]), _euro(row["overpaid_cents"]), row["pay_label"], _csv_moment(row.get("paid_at")),
+                _euro(row["cash_cents"]), _euro(row["balance_cents"]), _euro(row["overpaid_cents"]), row["pay_label"], _csv_moment(row.get("paid_at")),
                 row.get("paid_by_name") or "",
-            )])
+            )] + [_euro(row["carry_cents"]), _euro(row["invoiced_cents"]), _euro(-row["moved_cents"])])
         count = len(data["guests"])
     elif view == "payments":
         data = await _admin_data(db, event)
@@ -1819,6 +1983,7 @@ async def export_csv(db, event: dict, me: dict, *, view: str = "people") -> str:
             writer.writerow([safe_cell(name), _euro(entry.get("cents"))] + [safe_cell(value) for value in (
                 _csv_moment(entry.get("paid_at")), _payer(entry, people),
                 _csv_moment(entry.get("revoked_at")), people.get(entry.get("revoked_by") or "", ""), entry.get("revoke_reason") or "",
+                account.KIND_LABELS.get(entry.get("kind")) or "bar",
             )])
         count = len(rows)
     else:
@@ -1890,5 +2055,5 @@ EXPORT_PAYMENT_FIELDS = ("event_id", "guest_key", "paid_cents", "paid_at", "upda
 def export_payment(row: dict) -> dict:
     """Auskunft: Summe und jede eigene Zahlung (Betrag, Zeit, Storno) - ohne Kennungen der Kasse."""
     return {**{key: row.get(key) for key in EXPORT_PAYMENT_FIELDS}, "paid_cents": paid_sum(row),
-            "payments": [{"cents": int(entry.get("cents") or 0), "paid_at": entry.get("paid_at"), "revoked_at": entry.get("revoked_at")}
-                         for entry in payment_entries(row)]}
+            "payments": [{"cents": int(entry.get("cents") or 0), "paid_at": entry.get("paid_at"), "revoked_at": entry.get("revoked_at"),
+                          "kind": entry.get("kind") or "cash"} for entry in payment_entries(row)]}

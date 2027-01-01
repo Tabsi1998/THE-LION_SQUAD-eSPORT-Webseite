@@ -699,6 +699,25 @@ def tpl_invoice_ready(display_name: str, source: str, amount: str, due_on: str =
     return f"Deine Rechnung zu {subject_source} ist da", _wrap("Deine Rechnung ist da", body, "Rechnung ansehen", url or None)
 
 
+@mail_template
+def tpl_tally_summary(display_name: str, source: str, items: str = "", amount_text: str = "", url: str = "", preferences_url: str = "") -> tuple[str, str]:
+    """„Deine Getränke“ (#3328): die Aufstellung nach dem Abrechnen der Strichliste - je Zeile ein Getränk. Kein Beleg."""
+    rows = "".join(f"<li>{line}</li>" for line in (items or "").split("\n") if line)
+    body = (
+        f"<p>Hallo {display_name or 'Löwe'},</p>"
+        f"<p>das waren deine Getränke bei <strong>{source}</strong>:</p>"
+        f"<ul>{rows}</ul>"
+        f"<p>{amount_text}</p>"
+        "<p>Jeden Strich mit Uhrzeit findest du auf der Event-Seite. Stimmt etwas nicht, sag bitte der Kasse Bescheid. Diese Aufstellung ist keine Rechnung.</p>"
+    )
+    if preferences_url:
+        body += (
+            '<p style="font-size:12px;color:#6b7280">'
+            f'Diese Mails kannst du in deinen <a href="{preferences_url}">E-Mail-Einstellungen</a> abbestellen.</p>'
+        )
+    return f"Deine Getränke: {(source or 'Event')[:80]}", _wrap("Deine Getränke", body, "Zur Event-Seite", url or None)
+
+
 def _shop_order_mail(display_name: str, headline: str, message: str, order_number: str, url: str, preferences_url: str) -> tuple[str, str]:
     """Shop-Bestellung (#1722): nur die Bestellnummer und der Schritt - Betrag, Anschrift und Artikel stehen im Konto."""
     body = (
@@ -892,6 +911,7 @@ async def render_named(template_key: str, **kwargs) -> Optional[tuple[str, str]]
         "birthday_greeting": tpl_birthday_greeting,
         "achievement_recap": tpl_achievement_recap,
         "invoice_ready": tpl_invoice_ready,
+        "tally_summary": tpl_tally_summary,
         "shop_order_notice": tpl_shop_order_notice,
         "shop_order_update": tpl_shop_order_update,
         "direct_message": tpl_direct_message,

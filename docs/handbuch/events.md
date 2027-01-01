@@ -913,6 +913,8 @@ Minute ohne Antwort oder zurück bei den Namen ist ein neuer Tipp ein neuer Stri
   in der Kassa bleibt, also ohne Wechselgeld. Vor dem Buchen steht da, was danach offen oder Guthaben ist.
 - **Guthaben:** Zahlt jemand mehr, als offen ist, steht der Rest als **Guthaben** bei der Person, auch bei ihr am Handy. Die
   nächsten Striche zehren es auf; reicht es nicht mehr, steht sie wieder auf **Offen**.
+- **Vom letzten Mal:** Guthaben oder kleine offene Beträge von der letzten Strichliste zählen bei Personen mit Website-Konto
+  automatisch mit, auch am Handy und am Terminal.
 - **Guthaben auszahlen:** Am Ende bei der Person antippen und das Geld zurückgeben. Mehr als das Guthaben geht nicht. Wurde etwas
   ausgezahlt, lässt sich die Zahlung davor erst stornieren, wenn die Auszahlung storniert ist.
 - Ist Guthaben da, steht oben, wie viel aus der Strichliste **in der Kassa** liegen muss und wie viel davon Guthaben ist.
@@ -935,13 +937,40 @@ mehr. Korrekturen macht nur noch die Verwaltung, und jede braucht einen **Grund*
 **alle Terminal-Links widerrufen**, jeder mit Eintrag im Protokoll. **Wieder öffnen** geht, falls ihr zu früh abgeschlossen habt.
 Auch das steht im Protokoll. Die Terminal-Links kommen dabei nicht zurück – für ein Tablet einen neuen Link anlegen.
 
+**Abrechnen** (#3328, Entscheidung des Obmanns vom 01.01.2027): nach dem Abschließen, unten in der Strichliste, nur die Kasse
+(Bereich Finanzen). Zuerst oben alles kassieren, was noch bar kommt. Dann zeigt **Abrechnen** je Person, was passiert, und **ein**
+Knopf löst alles zusammen aus:
+
+- **Offen ab 5 €, mit Website-Konto:** eine **Rechnung** aus Dolibarr mit den offenen Getränken. Die Person bekommt „Deine Rechnung
+  ist da“; das PDF mit QR-Code liegt in ihrem Konto unter **Rechnungen & Unterlagen**. Zahlt sie, wird die Zahlung in Dolibarr auf
+  diese Rechnung gebucht, und die Strichliste zeigt **Bezahlt**. Mahnungen laufen wie bei allen anderen Rechnungen.
+- **Offen unter 5 €:** kommt auf die **nächste Strichliste** und steht dort als „vom letzten Mal“.
+- **Guthaben:** geht genauso auf die nächste Strichliste. Es gilt nur für Getränke und ist jederzeit auszahlbar.
+- **Kein Website-Konto** (an der Tür, Begleitung): steht unter **Vor Ort abrechnen**. Das kassiert ihr am Abend.
+- **Alle anderen mit Konto** bekommen ihre Aufstellung **Deine Getränke** per E-Mail und ins Postfach: was sie genommen und bezahlt
+  haben und was mit dem Rest passiert. Sie ist keine Rechnung. Abbestellbar unter **Rechnungen**.
+- **Nach dem Barverkauf storniert** (Zahlung oder Strich): Der Betrag steht schon auf dem Beleg. Damit er nicht doppelt verbucht wird,
+  gibt es weder Rechnung noch Übertrag. Die Person steht unter **Vor Ort abrechnen**: bar kassieren oder auszahlen und den Beleg in
+  Dolibarr richtigstellen.
+
+Hat sich seit dem Öffnen etwas geändert, passiert nichts, und die Vorschau lädt neu. Zweimal drücken löst nichts doppelt aus.
+
+- **Zurücknehmen:** unter **Kasse** bei der Person. Eine Rechnung nur, solange sie noch nicht in Dolibarr liegt; danach dort
+  gutschreiben. Einen Übertrag nur, solange ihn keine andere Liste geholt hat.
+- **Getränkekonten:** auf der Übersicht **Strichlisten** steht, wer gerade Guthaben oder etwas offen hat, und wie viel Guthaben in der
+  Kassa liegt. Ein Klick führt zur letzten Liste, dort unter **Kasse** auszahlen oder kassieren. Dort steht auch die Grenze
+  **Rechnung ab (€)**.
+- **Damit die Rechnung gleich hinausgeht,** müssen bei den Rechnungsangaben Zahlungsziel, Zahlungsart, Konto und die Steuersätze
+  bestätigt sein. Sonst bleibt sie Entwurf, und die Vorschau sagt es.
+
 **Barverkauf in Dolibarr** (#2633, Entscheidungen des Obmanns vom 07. und 08.12.): **ein Barverkauf je Event, ohne Namen.**
 
 - **Wer:** nur die Kasse (Bereich Finanzen), unten in der Strichliste unter **Barverkauf in Dolibarr**.
 - **Wann:** erst nach **Liste abschließen**. Vorher alles kassieren und abhaken.
 - **Was:** nur das Abgehakte. Wer ganz bezahlt hat, steht je Getränk und Preis auf dem Beleg, Teilzahlungen stehen zusammen in
-  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg. Übriges Guthaben
-  auch nicht: Es ist kein Verkauf. Ein Hinweis nennt den Betrag, damit die Kassa stimmt – auszahlen oder in Dolibarr gesondert eintragen.
+  einer Zeile **Teilzahlungen Getränke**. Offene Beträge und stornierte Zahlungen kommen nicht auf den Beleg. Was auf
+  einer Rechnung steht oder auf die nächste Liste geht, auch nicht. Übriges Guthaben ist kein Verkauf: Es kommt erst auf den Beleg
+  der Liste, auf der es vertrunken wird. Wurde vom letzten Mal Offenes bezahlt, steht es als **Getränke vom letzten Mal** dabei.
 - **Buchen:** Kassakonto wählen (nur Konten der Art **Kasse**) → **In Dolibarr buchen** → bestätigen. Dolibarr bekommt eine freigegebene Rechnung an
   **Barverkauf Getränke** (legt die Website beim ersten Mal an), bar bezahlt auf das gewählte Konto. Belegdatum ist der letzte
   Tag des Events. Den Steuersatz übernimmt jede Zeile vom Produkt in Dolibarr, eigene Einträge gehen ohne Steuer.
@@ -977,7 +1006,7 @@ und, falls storniert, wann, von wem und warum. Das Datum ist amtlich („31.12.2
 Mail-Adressen stehen nicht drin. Jeder Abruf steht im Protokoll.
 
 **Datenschutz:** Striche und Zahlungsstand gehören zur Person. Die Auskunft (Datenexport im Profil) nennt die eigenen Striche, den
-Stand **bezahlt** und jede eigene Zahlung (Betrag, wann, storniert). Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
+Stand **bezahlt** und jede eigene Zahlung (Betrag, wann, storniert), auch Rechnung und Übertrag. Beim Löschen des Kontos bleiben Beträge und Zählung für die Kasse des Vereins, der Name wird überschrieben, wie bei
 den Anmeldungen. Aufbewahrt wird wie die Anmeldungen, mit dem Event. Der Barverkauf in Dolibarr enthält keine Namen. Ein Event mit
 Strichen (auch zurückgenommenen) oder einem **bezahlt** lässt sich nicht löschen, nur absagen.
 

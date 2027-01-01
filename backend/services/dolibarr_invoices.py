@@ -150,7 +150,8 @@ async def _order_context(db, user_id: str) -> dict[int, dict]:
     rows = await db.billing_orders.find({"user_id": user_id, "invoice_id": {"$nin": [None, "", 0]}}, {"_id": 0}).to_list(MAX_ORDERS)
     for order in rows:
         facts = await booking_facts(db, order)
-        kind = facts.get("kind") if facts.get("kind") in ("event", "tournament") else "other"
+        # Getränke vom Event (#3328) stehen unter „Event“ - die App kennt keine eigene Herkunft dafür.
+        kind = {"tally": "event"}.get(facts.get("kind"), facts.get("kind")) if facts.get("kind") in ("event", "tournament", "tally") else "other"
         context[int(order["invoice_id"])] = {
             "source": kind,
             "source_label": source_label(facts) if kind != "other" else SOURCE_LABELS["other"],

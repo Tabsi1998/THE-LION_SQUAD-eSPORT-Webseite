@@ -15,7 +15,7 @@ import { YouCorners, YouFill } from "../../components/YouFrame";
 import { api, errorMessage } from "../../lib/api";
 import { InvalidIdError, idSegment } from "../../lib/apiIds";
 import {
-  areasById, areaWhere, dayLabel, dayTitles, durationText, eventRange, myDays, phoneHref, rangeText, requestable, requestFor, requestPaths, requestTone,
+  areasById, areaWhere, dayLabel, dayTitles, durationText, eventRange, myDays, phoneHref, rangeText, requestable, requestFor, requestPaths, requestKind,
   standText, swapOptions, type DutyArea, type DutyBlock, type DutyIncoming, type DutyRequest, type DutyRow, type DutyView,
 } from "../../lib/dutyRoster";
 import { useKeyedLoad } from "../../lib/useKeyedLoad";
@@ -357,7 +357,7 @@ function RequestState({ request, busy, onWithdraw }: { request: DutyRequest; bus
   return (
     <View style={styles.request} testID={`event-duty-request-${request.id}`}>
       <View style={styles.requestHead}>
-        <StatusBadge label={`Wunsch: ${request.status_label || "offen"}`} tone={requestTone(request.status)} />
+        <StatusBadge label={`Wunsch: ${request.status_label || "offen"}`} kind={requestKind(request.status)} />
         {request.kind_label ? <Muted>{request.kind_label}</Muted> : null}
       </View>
       {request.wish_text ? <Body style={[styles.soft, styles.numericText]}>{request.wish_text}</Body> : null}

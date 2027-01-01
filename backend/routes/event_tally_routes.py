@@ -10,6 +10,8 @@
   eines Getränks kommt aus Dolibarr (beim Hinzufügen, „neu übernehmen“) oder bei eigenen Einträgen über
   ``.../drinks/{drink}/image`` (#2634).
   Barverkauf in Dolibarr (#2633): ``.../tally/sale`` - nur Finanzen, ein Beleg je Event (``services/event_tally_sale.py``).
+  Abrechnen (#3328): ``.../tally/settlement`` - nur Finanzen: Offenes wird Rechnung oder geht wie Guthaben auf die nächste Liste
+  (``services/event_tally_settle.py``). Alle Getränkekonten und die Grenze: ``/api/admin/tallies/accounts``.
   Freier Betrag, Guthaben und Auszahlung: ``.../tally/guests/{gast}/payments`` - wie „bezahlt“. Gäste ohne Anmeldung
   aufnehmen: ``POST .../tally/guests`` - Turnierleitung.
   Ansehen, „bezahlt“ und CSV: Turnierleitung oder Finanzen (der Kassier). Überblick für die Kasse: ``/api/admin/tallies``.
@@ -33,7 +35,7 @@ from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr
 from auth import get_current_user, get_optional_user, require_admin, require_area
 from database import get_db
 from routes.event_poll_routes import _event, _visible_event
-from services import event_tally, event_tally_sale, event_tally_stats
+from services import event_tally, event_tally_sale, event_tally_settle, event_tally_stats
 from services.access_links import touch_access_link, validate_access_link
 from services.permissions import area_refusal
 from services.rate_limit import enforce_rate_limit, get_client_ip
@@ -128,6 +130,11 @@ class TerminalCashRevokeIn(BaseModel):
 
 class DoorGuestIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
+
+
+class SettleIn(BaseModel):
+    # Was die Kasse in der Vorschau gesehen hat - hat sich etwas geändert, passiert nichts.
+    token: str = Field(min_length=8, max_length=64)
 
 
 class TerminalIn(BaseModel):
@@ -291,6 +298,22 @@ def _csv(text: str, name: str) -> Response:
 
 def _slug(event: dict) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", str(event.get("slug") or event["id"]).lower()).strip("-") or "event"
+
+
+class InvoiceFromIn(BaseModel):
+    invoice_from_cents: StrictInt = Field(ge=1, le=event_tally_settle.INVOICE_FROM_MAX)
+
+
+@overview_router.get("/accounts")
+async def admin_tally_accounts(me: dict = Depends(require_area("finance"))):
+    """Alle Getränkekonten mit Stand (#3328) und ab wann Offenes eine Rechnung wird - nur die Kasse."""
+    return await event_tally_settle.accounts_view(get_db())
+
+
+@overview_router.put("/accounts")
+async def admin_tally_invoice_from(body: InvoiceFromIn, me: dict = Depends(require_area("finance"))):
+    await event_tally_settle.set_invoice_from(get_db(), me, body.invoice_from_cents)
+    return await event_tally_settle.accounts_view(get_db())
 
 
 @overview_router.get("/stats")
@@ -502,6 +525,20 @@ async def admin_book_sale(event_id: str, body: SaleIn, me: dict = Depends(requir
     try:
         return await event_tally_sale.book(get_db(), await _event(event_id), me, account_id=body.account_id,
                                            amount_cents=body.amount_cents)
+    except event_tally.TallyError as exc:
+        _raise(exc)
+
+
+@admin_router.get("/{event_id}/tally/settlement")
+async def admin_settlement(event_id: str, me: dict = Depends(require_area("finance"))):
+    """Abrechnen (#3328): was je Person passieren würde."""
+    return await event_tally_settle.preview(get_db(), await _event(event_id))
+
+
+@admin_router.post("/{event_id}/tally/settlement")
+async def admin_settle(event_id: str, body: SettleIn, me: dict = Depends(require_area("finance"))):
+    try:
+        return await event_tally_settle.settle(get_db(), await _event(event_id), me, body.token)
     except event_tally.TallyError as exc:
         _raise(exc)
 

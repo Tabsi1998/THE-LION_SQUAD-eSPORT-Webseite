@@ -1,5 +1,6 @@
 import * as Crypto from "expo-crypto";
 import { formatCents } from "./startFee";
+import type { StatusKindName, StatusVariant } from "./statusKinds";
 
 // Getränke-Strichliste am Event (#2616) in der App - wie im Web (frontend/src/lib/eventTally.js): beschriften, je Tipp
 // eine Kennung machen und die Antwort des Servers in feste Form bringen. Gerechnet wird am Server (services/event_tally.py:
@@ -31,6 +32,17 @@ export type TallyMark = {
   can_revoke: boolean;
   drink_image_url: string | null;
 };
+/** Eine eigene Zahlung (#3317): `payout` ist ausgezahltes Guthaben; zurücknehmen nur, was man selbst am Handy eingetragen hat. */
+export type TallyPayment = {
+  id: string;
+  cents: number;
+  payout: boolean;
+  /** Bar, vom letzten Mal, auf die nächste Liste oder auf Rechnung (#3328); ein älterer Server schickt nichts. */
+  kind?: string;
+  paid_at: string | null;
+  via_label: string;
+  can_revoke: boolean;
+};
 export type TallyGuest = {
   key: string;
   count: number;
@@ -39,8 +51,14 @@ export type TallyGuest = {
   /** Guthaben: bezahlt, aber noch nicht vertrunken. */
   overpaid_cents?: number;
   balance_cents: number;
+  /** Getränkekonto und Rechnung (#3328): vom letzten Mal, auf die nächste Liste (+ offen, − Guthaben), auf Rechnung. */
+  carry_cents?: number;
+  moved_cents?: number;
+  invoiced_cents?: number;
+  invoice_paid?: boolean;
   pay_status: "none" | "open" | "paid";
   marks: TallyMark[];
+  payments: TallyPayment[];
 };
 export type EventTally = {
   enabled: true;
@@ -93,26 +111,37 @@ export function euro(cents: unknown): string {
   return formatCents(Number(cents) || 0);
 }
 
-/** Schild je Person: bezahlt (ruhig grün), offen (wartet, Gold) oder keine Striche. */
-export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents"> | null | undefined): { label: string; tone: "success" | "gold" | "neutral" } {
-  if (Number(guest?.overpaid_cents) > 0) return { label: "Guthaben", tone: "success" };
-  if (guest?.pay_status === "paid") return { label: "Bezahlt", tone: "success" };
-  if (guest?.pay_status === "open") return { label: "Offen", tone: "gold" };
-  return { label: "Keine Striche", tone: "neutral" };
+type TallyChip = { kind: StatusKindName; label: string; variant?: StatusVariant };
+
+/** Schild je Person wie im Web (#1306): bezahlt ruhig mit Haken, offen wartet, sonst keine Striche. */
+export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents" | "invoiced_cents" | "moved_cents" | "invoice_paid"> | null | undefined): TallyChip {
+  if (Number(guest?.overpaid_cents) > 0) return { kind: "joined", variant: "quiet", label: "Guthaben" };
+  if (guest?.pay_status === "paid" && Number(guest.invoiced_cents) > 0 && !guest.invoice_paid) return { kind: "waiting", label: "Auf Rechnung" };
+  if (guest?.pay_status === "paid" && Number(guest.moved_cents) > 0) return { kind: "joined", variant: "quiet", label: "Übertragen" };
+  if (guest?.pay_status === "paid") return { kind: "joined", variant: "quiet", label: "Bezahlt" };
+  if (guest?.pay_status === "open") return { kind: "waiting", label: "Offen" };
+  return { kind: "soon", label: "Keine Striche" };
 }
 
-/** Schild der Liste: offen oder abgeschlossen. */
-export function listChip(status: string | null | undefined): { label: string; tone: "cyan" | "default" } {
-  return status === "closed" ? { label: "Abgeschlossen", tone: "default" } : { label: "Offen", tone: "cyan" };
+/** Schild der Liste wie im Web: offen (grüner Rahmen wie „Frei“) oder abgeschlossen. */
+export function listChip(status: string | null | undefined): TallyChip {
+  return status === "closed" ? { kind: "done", label: "Abgeschlossen" } : { kind: "free", label: "Offen" };
 }
 
 /** Ein Satz zur eigenen Summe: „2 Striche · 5,50 €“, mit Bezahltem und Rest, wenn schon abgehakt wurde. */
-export function sumLine(guest: Pick<TallyGuest, "count" | "total_cents" | "paid_cents" | "balance_cents" | "overpaid_cents"> | null | undefined): string {
+export function sumLine(guest: Pick<TallyGuest, "count" | "total_cents" | "paid_cents" | "balance_cents" | "overpaid_cents" | "carry_cents" | "moved_cents" | "invoiced_cents"> | null | undefined): string {
   if (!guest) return "";
   const count = Number(guest.count) || 0;
   const parts = [`${count} ${count === 1 ? "Strich" : "Striche"}`, euro(guest.total_cents)];
-  if (Number(guest.paid_cents) > 0) {
-    parts.push(`bezahlt ${euro(guest.paid_cents)}`);
+  const carry = Number(guest.carry_cents) || 0;
+  const moved = Number(guest.moved_cents) || 0;
+  const invoiced = Number(guest.invoiced_cents) || 0;
+  const cash = (Number(guest.paid_cents) || 0) - carry - moved - invoiced;
+  if (cash > 0) parts.push(`bezahlt ${euro(cash)}`);
+  if (carry) parts.push(`vom letzten Mal ${euro(Math.abs(carry))} ${carry > 0 ? "Guthaben" : "offen"}`);
+  if (invoiced > 0) parts.push(`auf Rechnung ${euro(invoiced)}`);
+  if (moved) parts.push(`auf die nächste Liste ${euro(Math.abs(moved))} ${moved < 0 ? "Guthaben" : "offen"}`);
+  if (cash > 0 || carry || invoiced > 0 || moved) {
     if (Number(guest.balance_cents) > 0) parts.push(`offen ${euro(guest.balance_cents)}`);
     if (Number(guest.overpaid_cents) > 0) parts.push(`Guthaben ${euro(guest.overpaid_cents)}`);
   }
@@ -174,6 +203,20 @@ function markOf(raw: unknown): TallyMark | null {
   };
 }
 
+function paymentOf(raw: unknown): TallyPayment | null {
+  const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+  if (!row || !text(row.id)) return null;
+  return {
+    id: text(row.id),
+    cents: cents(row.cents),
+    payout: row.payout === true,
+    ...(text(row.kind) && row.kind !== "cash" ? { kind: text(row.kind) } : {}),
+    paid_at: text(row.paid_at) || null,
+    via_label: text(row.via_label),
+    can_revoke: row.can_revoke === true,
+  };
+}
+
 /**
  * Die Strichliste aus `event.tally` (bzw. aus der Antwort auf Strich/Zurücknehmen) in fester Form - oder `null`, wenn das
  * Event keine hat. Die eigene Liste ist der Eintrag mit `self` (der Server schickt am Handy nur die eigene).
@@ -190,8 +233,13 @@ export function normalizeTally(raw: unknown): EventTally | null {
     paid_cents: cents(self.paid_cents),
     balance_cents: cents(self.balance_cents),
     overpaid_cents: cents(self.overpaid_cents),
+    ...(cents(self.carry_cents) ? { carry_cents: cents(self.carry_cents) } : {}),
+    ...(cents(self.moved_cents) ? { moved_cents: cents(self.moved_cents) } : {}),
+    ...(cents(self.invoiced_cents) ? { invoiced_cents: cents(self.invoiced_cents), invoice_paid: (self.invoice as { paid?: unknown } | null)?.paid === true } : {}),
     pay_status: self.pay_status === "paid" ? "paid" : self.pay_status === "open" ? "open" : "none",
     marks: (Array.isArray(self.marks) ? self.marks : []).map(markOf).filter((mark): mark is TallyMark => Boolean(mark)),
+    // Eigene Zahlungen (#3317) - ein älterer Server schickt keine, dann bleibt die Liste leer.
+    payments: (Array.isArray(self.payments) ? self.payments : []).map(paymentOf).filter((payment): payment is TallyPayment => Boolean(payment)),
   } : null;
   const window = text(value.window);
   return {
@@ -216,4 +264,36 @@ export function windowNotice(tally: Pick<EventTally, "status" | "window" | "wind
 /** Striche vom Terminal und von der Verwaltung nimmt nur die Verwaltung zurück - der Hinweis, sobald so einer dasteht. */
 export function needsAdminHint(tally: Pick<EventTally, "can_mark" | "own">): boolean {
   return Boolean(tally.can_mark && tally.own?.marks.some((mark) => !mark.can_revoke));
+}
+
+// Selbst einzahlen (#3317), auf Vertrauen wie im Web (components/tls/TallyCash.jsx): Geld in die Kassa werfen, Betrag
+// antippen. Der Server nimmt über 0 bis 500 € auf einmal; alles über dem Offenen wird Guthaben.
+
+/** Höchstens so viel auf einmal - wie `PAY_IN_MAX_CENTS` am Server. */
+export const PAY_IN_MAX_CENTS = 50000;
+
+/** Die festen Beträge, wie im Web. */
+export const PAY_IN_AMOUNTS = [500, 1000, 2000, 5000];
+
+/** Ein eingetippter Betrag in Cent: „20“, „3,50“, „3.5“ - sonst (leer, 0, Unsinn, zu hoch) `null`. */
+export function amountCents(value: unknown): number | null {
+  const raw = String(value ?? "").trim();
+  if (!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(raw)) return null;
+  const result = Math.round(Number(raw.replace(",", ".")) * 100);
+  return result > 0 && result <= PAY_IN_MAX_CENTS ? result : null;
+}
+
+/** Eine klare Absage des Servers (4xx) - bei Störung kann die Zahlung schon gebucht sein, dann bleibt die Kennung. */
+export function refusedByServer(err: unknown): boolean {
+  const status = Number((err as ErrorLike)?.response?.status) || 0;
+  return status >= 400 && status < 500;
+}
+
+/** Eine Zeile der eigenen Zahlungen: „3,50 € bezahlt“ oder „5,00 € Guthaben ausgezahlt“. */
+export function paymentLine(payment: Pick<TallyPayment, "cents" | "payout" | "kind">): string {
+  const amount = euro(Math.abs(payment.cents));
+  if (payment.kind === "invoice") return `${amount} auf Rechnung`;
+  if (payment.kind === "carry_in") return `${amount} ${payment.cents > 0 ? "Guthaben" : "offen"} vom letzten Mal`;
+  if (payment.kind === "carry_out") return `${amount} ${payment.cents < 0 ? "Guthaben" : "offen"} auf die nächste Liste`;
+  return `${euro(Math.abs(payment.cents))} ${payment.payout ? "Guthaben ausgezahlt" : "bezahlt"}`;
 }

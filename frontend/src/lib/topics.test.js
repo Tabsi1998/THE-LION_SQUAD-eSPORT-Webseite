@@ -2,6 +2,7 @@ import { NAV_STRUCTURE, visibleNavChildren } from "@/components/tls/MainNav";
 import { activeSection, bottomNavItems } from "@/components/tls/BottomNav";
 import { userMenuEntries } from "@/pages/user/profile/constants";
 import { WEB_TOPICS } from "./topics";
+import { communityTabs } from "./communityTabs";
 
 // Wächter „Jedes Thema an genau einem Ort“ (#1150): jedes Thema hat im Hauptmenü höchstens eine Stelle - und genau die
 // Gruppe aus der Liste; das Benutzermenü führt keinen zweiten Weg (Chats, Glocke, Rechnungen, Teams …).
@@ -37,6 +38,18 @@ test("jedes Thema steht im Hauptmenü höchstens einmal - in seiner Gruppe", () 
   const esports = NAV_STRUCTURE.find((item) => item.label === "eSports").children.map((child) => child.label);
   expect(esports).not.toContain("Jahreswertung");
   expect(JSON.stringify(NAV_STRUCTURE)).not.toMatch(/Achievements/);
+});
+
+// #1270: der Community-Bereich ist die Reiterleiste - dieselben Seiten wie das Menü „Community“, ohne Übersicht; Vereinsmitglieder
+// und Referenzen gehören zum Verein.
+test("Community: die Reiterleiste hat die Seiten des Menüs, das Menü keine Übersicht", () => {
+  const menu = NAV_STRUCTURE.find((item) => item.key === "community").children.map((child) => child.to);
+  expect(menu).not.toContain("/community");
+  expect(communityTabs(true).map((tab) => tab.to).sort()).toEqual([...menu].sort());
+  expect(communityTabs(true).map((tab) => tab.label)).toEqual(["Chats", "Teams", "Spieler", "Jahreswertung", "Erfolge", "Server"]);
+  expect(communityTabs(false).map((tab) => tab.key)).not.toContain("chats");
+  for (const path of ["/members", "/references"]) expect(activeSection(path)).toBe("verein");
+  for (const tab of communityTabs(true)) expect([tab.to, activeSection(tab.to)]).toEqual([tab.to, "community"]);
 });
 
 test("Chats stehen nur mit Konto im Menü", () => {

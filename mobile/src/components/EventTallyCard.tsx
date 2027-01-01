@@ -5,8 +5,8 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withT
 import { api } from "../lib/api";
 import { idSegment } from "../lib/apiIds";
 import {
-  answered, euro, forgetTaps, listChip, needsAdminHint, normalizeTally, payChip, stockHint, sumLine, tallyError, tapFor, windowNotice,
-  type EventTally, type TallyDrink, type TallyMark, type TapStore,
+  answered, euro, forgetTaps, listChip, needsAdminHint, normalizeTally, payChip, paymentLine, refusedByServer, stockHint, sumLine, tallyError,
+  tapFor, windowNotice, type EventTally, type TallyDrink, type TallyMark, type TallyPayment, type TapStore,
 } from "../lib/eventTally";
 import { formatWhen } from "../lib/format";
 import { colors, motion, radius, roles, surfaces, typeScale } from "../theme";
@@ -15,6 +15,7 @@ import { Card } from "./Card";
 import { MediaImage } from "./MediaImage";
 import { Glow, Press, StaggerIn, tapFeedback, useReduceMotion } from "./motion";
 import { StatusBadge } from "./StatusBadge";
+import { TallyCash } from "./TallyCash";
 import { Body, Heading, Muted } from "./Text";
 
 // Getränke-Strichliste am Event (#2616) in der App - wie im Web (components/tls/EventTally.jsx): die Getränke mit Preis
@@ -28,6 +29,8 @@ import { Body, Heading, Muted } from "./Text";
 // Bewegung (Detail-Runde): die Kacheln steigen gestaffelt auf und geben beim Drücken nach; ein angekommener Strich lässt
 // seine Kachel einmal aufleuchten, die Summe hebt sich kurz an und leuchtet grün, der neue Strich oben in der Liste
 // leuchtet mit - dazu ein leichter Stoß (Schalter „Vibration“). „Bewegung reduzieren“: alles steht sofort, nur die Zahl ändert sich.
+// Selbst einzahlen (#3317, wie im Web): „Geld eingeworfen?“ klappt passend, feste Beträge und einen eigenen Betrag auf. Mehr
+// als offen wird Guthaben. Eigene Zahlungen stehen unter den Strichen; was am Handy eingetragen wurde, lässt sich zurücknehmen.
 
 const EASE_OUT = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
 
@@ -53,6 +56,7 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
   // Was zuletzt angekommen ist: lässt Kachel, Summe und den neuen Strich einmal aufleuchten.
   const [landed, setLanded] = useState<{ drink: string; mark: string; at: number } | null>(null);
   const [bump, setBump] = useState(0);
+  const [cashOpen, setCashOpen] = useState(false);
   // Eine Kennung je Getränk, bis der Strich angekommen ist (wie im Web).
   const pending = useRef<TapStore>({});
   if (!tally) return null;
@@ -124,6 +128,65 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
     }
   };
 
+  const payIn = async (amount: number): Promise<boolean> => {
+    if (busy) return false;
+    const slot = `cash|${amount}`;
+    const tapId = tapFor(pending.current, slot);
+    setBusy(slot);
+    setMessage(null);
+    try {
+      const { data } = await api.post<{ duplicate?: boolean; tally?: unknown }>(`${base}/payments`, { cents: amount, tap_id: tapId }, config);
+      forgetTaps(pending.current, slot);
+      const next = normalizeTally(data?.tally);
+      if (next) setTally(next);
+      if (data?.duplicate) {
+        setMessage({ ok: true, text: `${euro(amount)} waren schon eingetragen.` });
+        return true;
+      }
+      setBump((value) => value + 1);
+      tapFeedback();
+      setMessage({ ok: true, text: `${euro(amount)} eingetragen, danke!` });
+      return true;
+    } catch (err) {
+      // Nur eine klare Absage entscheidet: bei einer Störung kann die Zahlung schon gebucht sein - derselbe Betrag gleich
+      // noch einmal trägt dann dieselbe Kennung und zählt einmal.
+      if (refusedByServer(err)) forgetTaps(pending.current, slot);
+      setMessage({ ok: false, text: tallyError(err, "Der Betrag ist vielleicht nicht angekommen – bitte denselben Betrag noch einmal tippen.") });
+      if ((err as { response?: { status?: number } })?.response?.status === 409) await refresh();
+      return false;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const revokePayment = async (payment: TallyPayment) => {
+    setBusy(`revoke-pay-${payment.id}`);
+    setMessage(null);
+    try {
+      const { data } = await api.post<{ tally?: unknown }>(`${base}/payments/${idSegment(payment.id)}/revoke`, {}, config);
+      const next = normalizeTally(data?.tally);
+      if (next) setTally(next);
+      setBump((value) => value + 1);
+      setMessage({ ok: true, text: "Zahlung zurückgenommen." });
+    } catch (err) {
+      setMessage({ ok: false, text: tallyError(err, "Zurücknehmen hat nicht geklappt – bitte noch einmal versuchen.") });
+      if ((err as { response?: { status?: number } })?.response?.status === 409) await refresh();
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const askRevokePayment = (payment: TallyPayment) => {
+    Alert.alert(
+      "Zahlung zurücknehmen?",
+      `${euro(payment.cents)} zählen dann nicht mehr als bezahlt. Nimm das Geld auch wieder aus der Kassa.`,
+      [
+        { text: "Behalten", style: "cancel" },
+        { text: "Zurücknehmen", onPress: () => { void revokePayment(payment); } },
+      ],
+    );
+  };
+
   const askRevoke = (mark: TallyMark) => {
     const when = formatWhen(mark.created_at, { now: now || new Date() });
     Alert.alert(
@@ -141,9 +204,9 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
       <View style={styles.titleRow}>
         <Ionicons name="beer-outline" size={18} color={roles.event} />
         <Heading style={styles.flex}>Getränke-Strichliste</Heading>
-        <View testID="event-tally-status"><StatusBadge label={chip.label} tone={chip.tone} /></View>
+        <View testID="event-tally-status"><StatusBadge kind={chip.kind} label={chip.label} /></View>
       </View>
-      <Muted>Bezahlt wird vor Ort. Deine Striche und deine Summe siehst nur du – am Terminal im Vereinsheim geht es auch.</Muted>
+      <Muted>Bezahlt wird vor Ort in die Kassa. Deine Striche und deine Summe siehst nur du – am Terminal im Vereinsheim geht es auch.</Muted>
 
       {own && pay ? (
         <View style={styles.own} testID="event-tally-own">
@@ -153,7 +216,7 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
             <Total value={euro(own.total_cents)} bump={bump} />
             <Muted testID="event-tally-sumline">{sumLine(own)}</Muted>
           </View>
-          <View testID="event-tally-pay"><StatusBadge label={pay.label} tone={pay.tone} /></View>
+          <View testID="event-tally-pay"><StatusBadge kind={pay.kind} variant={pay.variant} label={pay.label} /></View>
         </View>
       ) : null}
 
@@ -175,6 +238,28 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
         <Muted testID="event-tally-empty">Noch keine Getränke auf der Liste.</Muted>
       )}
       {tally.can_mark ? <Muted style={styles.quiet}>Tippen setzt einen Strich für dich.</Muted> : null}
+
+      {tally.can_mark && own ? (
+        <View style={styles.cash} testID="event-tally-cash">
+          <Press
+            onPress={() => setCashOpen((value) => !value)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: cashOpen }}
+            style={styles.cashHead}
+            testID="event-tally-cash-open"
+          >
+            <Ionicons name="cash-outline" size={20} color={roles.event} />
+            <Body style={[styles.flex, styles.cashTitle]}>Geld eingeworfen? Hier eintragen</Body>
+            <Ionicons name={cashOpen ? "chevron-up" : "chevron-down"} size={18} color={roles.quiet} />
+          </Press>
+          {cashOpen ? (
+            <View style={styles.cashBody}>
+              <Muted>Tipp an, wie viel du in die Kassa geworfen hast. Mehr als offen bleibt dein Guthaben.</Muted>
+              <TallyCash balanceCents={own.balance_cents} busy={Boolean(busy)} onPay={payIn} testID="event-tally-pay-in" />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {!tally.can_mark && tally.reason_text ? (
         <View style={styles.reason} testID="event-tally-reason">
@@ -209,6 +294,25 @@ export function EventTallyCard({ eventId, tally: raw, signedIn, onSignIn, access
                 busy={busy === `revoke-${mark.id}`}
                 disabled={Boolean(busy)}
                 onRevoke={() => askRevoke(mark)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {own?.payments.length ? (
+        <View style={styles.marksBox}>
+          <Muted style={styles.label}>Deine Zahlungen</Muted>
+          <View style={styles.marks} testID="event-tally-payments">
+            {own.payments.map((payment, index) => (
+              <PaymentRow
+                key={payment.id}
+                payment={payment}
+                first={index === 0}
+                now={now}
+                busy={busy === `revoke-pay-${payment.id}`}
+                disabled={Boolean(busy)}
+                onRevoke={() => askRevokePayment(payment)}
               />
             ))}
           </View>
@@ -368,6 +472,35 @@ function MarkRow({ mark, first, now, glow, busy, disabled, onRevoke }: {
   );
 }
 
+function PaymentRow({ payment, first, now, busy, disabled, onRevoke }: {
+  payment: TallyPayment; first: boolean; now?: Date; busy: boolean; disabled: boolean; onRevoke: () => void;
+}) {
+  const when = formatWhen(payment.paid_at, { now: now || new Date() });
+  return (
+    <View style={[styles.mark, !first && styles.markBorder]} testID={`event-tally-payment-${payment.id}`}>
+      <Ionicons name="cash-outline" size={22} color={roles.quiet} />
+      <View style={styles.flex}>
+        <Body style={[styles.markText, styles.payText]}>{paymentLine(payment)}</Body>
+        <Muted style={styles.quiet}>{[when, payment.kind ? "" : payment.via_label].filter(Boolean).join(" · ")}</Muted>
+      </View>
+      {payment.can_revoke ? (
+        <Button
+          compact
+          variant="secondary"
+          icon="arrow-undo-outline"
+          arrow={false}
+          label="Zurück"
+          accessibilityLabel={`Zahlung über ${euro(payment.cents)} zurücknehmen`}
+          onPress={onRevoke}
+          disabled={disabled}
+          busy={busy}
+          testID={`event-tally-payment-revoke-${payment.id}`}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { gap: 12, marginHorizontal: 18 },
   titleRow: { alignItems: "center", flexDirection: "row", gap: 8 },
@@ -404,4 +537,9 @@ const styles = StyleSheet.create({
   mark: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 52, paddingHorizontal: 12, paddingVertical: 8 },
   markBorder: { borderTopColor: colors.border, borderTopWidth: 1 },
   markText: { color: "rgba(255,255,255,0.88)" },
+  payText: { fontVariant: ["tabular-nums"] },
+  cash: { borderColor: colors.border, borderRadius: radius.lg, borderWidth: 1, overflow: "hidden" },
+  cashHead: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 56, paddingHorizontal: 14 },
+  cashTitle: { color: colors.white, fontWeight: "800" },
+  cashBody: { gap: 10, paddingBottom: 14, paddingHorizontal: 14 },
 });

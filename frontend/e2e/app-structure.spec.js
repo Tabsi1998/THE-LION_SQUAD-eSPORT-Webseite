@@ -70,7 +70,8 @@ test.describe("Handy (390 px)", () => {
     await expect.poll(() => nav.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))))
       .toEqual(["Start", "Events", "Community, 3 ungelesene Chats", "Verein", "Einstellungen"]);
     // „Mein Bereich“ (bis #2580 „Profil“) führt seit #2059 nach /einstellungen.
-    const cases = [["events", /\/events$/], ["community", /\/community$/], ["verein", /\/verein$/], ["profile", /\/einstellungen$/], ["home", /\/dashboard$/]];
+    // „Community“ öffnet seit #1270 den ersten Reiter: angemeldet die Chats.
+    const cases = [["events", /\/events$/], ["community", /\/messages$/], ["verein", /\/verein$/], ["profile", /\/einstellungen$/], ["home", /\/dashboard$/]];
     for (const [key, url] of cases) {
       await page.getByTestId(`bottom-nav-${key}`).click();
       await expect(page).toHaveURL(url);

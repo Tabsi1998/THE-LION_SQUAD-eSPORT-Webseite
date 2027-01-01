@@ -94,6 +94,13 @@ regexTarget = "secret"
 regexes = ['''^Loewen-Testpasswort-1$''', '''^sign-in-tests-secret-with-at-least-32-characters$''']
 
 [[allowlists]]
+description = "Testwert, kein Geheimnis: das erfundene Passwort der Tests zum Löwen-Ring (#3295); die Konten leben nur in der Testdatenbank im Speicher."
+condition = "AND"
+paths = ['''^backend/tests/test_frame_level_flow\.py$''']
+regexTarget = "secret"
+regexes = ['''^Loewen-Testpasswort-7$''']
+
+[[allowlists]]
 description = "Kein Geheimnis: zufällige Sperr-Schlüssel (rebuild_token) des Lauf-Umbaus (#1550) aus der Flow-Testumgebung im Speicher, die in frühen Ständen der erzeugten Web-Testdaten (#1561) mitkamen. Seit #1561 bleibt rebuild_token in der öffentlichen Antwort intern (match_public_view), die Testdaten tragen ihn nicht mehr; erlaubt sind nur genau diese Werte aus der Historie."
 condition = "AND"
 paths = ['''^frontend/e2e/fixtures/ffaGenerated\.json$''']

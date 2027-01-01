@@ -20,6 +20,7 @@ import { useBranding } from "../../branding/BrandingProvider";
 import { api, errorMessage } from "../../lib/api";
 import { API_BASE_URL } from "../../config";
 import { compareByNearestDate } from "../../lib/contentSort";
+import { statusKind } from "../../lib/statusKinds";
 import { seasonLine, splitHomeTimeline, type HomeItem } from "../../lib/dashboard";
 import { childSummary, nestUnderEvents } from "../../lib/eventGroups";
 import { displayName, formatEventType, formatNewsCategory, formatStatus, formatWhen, placeParts, upperDe } from "../../lib/format";
@@ -521,7 +522,9 @@ export function HeroTitle({ text }: { text: string }) {
 }
 
 function TimelineCard({ item, onPress, perch }: { item: TimelineItem; onPress: () => void; perch?: string }) {
-  // Die eigene Anmeldung als Pill neben dem Datum statt als Text (#248).
+  // Die eigene Anmeldung als Pill neben dem Datum statt als Text (#248) - in der Du-Form aus derselben Tabelle wie im Web
+  // (#1306): „Du bist dabei“, „Warteliste“.
+  const own = item.registrationStatus ? statusKind(item.registrationStatus, { own: true }) : null;
   return (
     <ContentCard
       kind={item.kind}
@@ -529,9 +532,10 @@ function TimelineCard({ item, onPress, perch }: { item: TimelineItem; onPress: (
       image={item.bannerUrl}
       game={item.game}
       date={item.date}
-      label={item.phaseLabel}
+      phase={item.phaseState || item.phaseLabel ? { state: item.phaseState, label: item.phaseLabel } : null}
       status={item.status}
-      secondaryLabel={item.registrationStatus ? formatStatus(item.registrationStatus) : null}
+      secondaryLabel={own ? own.word : null}
+      secondaryKind={own?.kind}
       detail={item.children?.length ? [item.detail, `${childSummary(item.children)}: ${item.children.map((child) => child.title).join(", ")}`].filter(Boolean).join(" · ") : item.detail}
       onPress={onPress}
       perch={perch}
@@ -582,6 +586,7 @@ function MatchOverviewCard({ match, onPress, staff = false }: { match: Match; on
   );
 }
 
+// Angepinnt ist eine Eigenschaft, kein Ablauf: das Schild „Top“ ist ruhig mit Haken wie „Crossplay“ (#1306).
 function NewsCard({ post, onPress }: { post: NewsPost; onPress: () => void }) {
   const detail = [formatNewsCategory(post.category), post.excerpt || post.summary].filter(Boolean).join(" · ");
 
@@ -592,6 +597,8 @@ function NewsCard({ post, onPress }: { post: NewsPost; onPress: () => void }) {
       image={post.banner_url}
       date={post.published_at || post.created_at}
       label={post.pinned ? "Top" : null}
+      labelKind="joined"
+      labelVariant="quiet"
       detail={detail}
       onPress={onPress}
       perch={`home-news-${post.id}`}

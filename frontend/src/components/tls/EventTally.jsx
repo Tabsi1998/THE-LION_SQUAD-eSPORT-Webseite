@@ -7,7 +7,7 @@ import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { DrinkImage } from "@/components/tls/DrinkImage";
 import { StatusChip } from "@/components/tls/StatusChip";
 import { formatWhen } from "@/lib/datetime";
-import { TALLY_REFRESH_MS, euro, forgetTaps, listChip, payChip, refusedByServer, stockHint, sumLine, tallyError, tapFor } from "@/lib/eventTally";
+import { TALLY_REFRESH_MS, euro, forgetTaps, listChip, payChip, paymentLine, refusedByServer, stockHint, sumLine, tallyError, tapFor } from "@/lib/eventTally";
 import { CashTiles } from "@/components/tls/TallyCash";
 import { SoldOutStamp, StockLeft } from "@/components/tls/TallyStock";
 import { useVisibleRefresh } from "@/hooks/useVisibleRefresh";
@@ -278,6 +278,17 @@ export function EventTally({ event, accessToken = "", now }) {
         </div>
       ) : null}
 
+      {own?.invoiced_cents > 0 ? (
+        <p className="mt-4 tls-type-small text-white/85" data-testid="event-tally-invoice">
+          {euro(own.invoiced_cents)} stehen auf deiner Rechnung{own.invoice?.ref ? ` ${own.invoice.ref} (${own.invoice.label})` : ""}. <Link to="/einstellungen/rechnungen" className="font-bold text-brand hover:underline underline-offset-4">Zu deinen Rechnungen</Link>
+        </p>
+      ) : null}
+      {own?.account_cents ? (
+        <p className="mt-4 tls-type-small text-white/85" data-testid="event-tally-account">
+          {own.account_cents > 0 ? `Dein Guthaben von ${euro(own.account_cents)} zählt automatisch auf der nächsten Strichliste.` : `${euro(-own.account_cents)} sind noch offen und stehen auf deiner nächsten Strichliste.`}
+        </p>
+      ) : null}
+
       {own?.payments?.length ? (
         <div className="mt-5">
           <h3 className="tls-type-label text-white/45 mb-2">Deine Zahlungen</h3>
@@ -285,8 +296,8 @@ export function EventTally({ event, accessToken = "", now }) {
             {own.payments.map((payment) => (
               <li key={payment.id} className="flex items-center gap-3 px-3 py-2 min-w-0">
                 <div className="min-w-0 grow">
-                  <div className="tls-type-small text-white/85"><span className="tabular-nums">{euro(Math.abs(payment.cents))}</span> {payment.payout ? "Guthaben ausgezahlt" : "bezahlt"}</div>
-                  <div className="tls-type-small text-quiet">{formatWhen(payment.paid_at, { now: now || new Date() })} · {payment.via_label}</div>
+                  <div className="tls-type-small text-white/85"><span className="tabular-nums">{paymentLine(payment)}</span></div>
+                  <div className="tls-type-small text-quiet">{formatWhen(payment.paid_at, { now: now || new Date() })}{payment.kind && payment.kind !== "cash" ? "" : ` · ${payment.via_label}`}</div>
                 </div>
                 {payment.can_revoke ? (
                   <button type="button" onClick={() => revokePayment(payment)} disabled={Boolean(busy)}

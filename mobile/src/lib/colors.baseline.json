@@ -1,0 +1,633 @@
+{
+  "beschreibung": "Grundlinie für lib/colors.test.ts (#1305): wo die alten Rohfarben (Gold, Rot, Neon-Grün samt Nebentönen und rgba) in der App noch stehen dürfen, je Datei mit Grund. Nur senken, nie erhöhen; neue Dateien kommen nicht dazu.",
+  "dateien": {
+    "achievements/ceremony/Ceremony.tsx": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "achievements/ceremony/particles.tsx": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 2,
+        "red": 1,
+        "neon": 1
+      }
+    },
+    "achievements/ceremony/select.ts": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "achievements/path/TierPath.tsx": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 3
+      }
+    },
+    "achievements/profile/AchievementPanels.tsx": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 4
+      }
+    },
+    "achievements/profile/model.ts": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 2,
+        "red": 2,
+        "neon": 3
+      }
+    },
+    "achievements/showcase/ShowcasePanels.tsx": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/AchievementGroupCard.tsx": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/ActionRow.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 3
+      }
+    },
+    "components/AppUpdateBanner.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "orange": 1
+      }
+    },
+    "components/BallotPopupOverlay.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/CommendButton.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "neon": 3
+      }
+    },
+    "components/ContentCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/EventRecapCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/HelperCallCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/Honours.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 4,
+        "red": 1
+      }
+    },
+    "components/ListState.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 5
+      }
+    },
+    "components/LoewenRangFrame.tsx": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/MatchReportCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 2
+      }
+    },
+    "components/MemberCardArt.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/MemberConsents.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/MemberFileAccounts.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2,
+        "red": 1
+      }
+    },
+    "components/MemberJerseyNumber.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2,
+        "red": 1
+      }
+    },
+    "components/NewsTextCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/PlayAlongSheet.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 3,
+        "red": 2
+      }
+    },
+    "components/PushPromptHost.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/YearReviewCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/calendar/CalendarHintHost.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/calendar/MyCalendarView.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/calendar/PersonalFeedCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/league/IncidentPanel.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 4
+      }
+    },
+    "components/league/LeagueCrest.tsx": {
+      "grund": "Gold als Medaille, Wappen oder Sponsor-Stufe - Ehre, die Farbe stimmt.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/league/LeagueReportCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 3
+      }
+    },
+    "components/league/LeagueSanctionsList.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1,
+        "red": 3
+      }
+    },
+    "components/league/ProcedurePanel.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1,
+        "red": 2
+      }
+    },
+    "components/league/RewardMomentHost.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/league/SeasonMoment.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/league/VetoCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/live/LiveQueuePlayerCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 2
+      }
+    },
+    "components/live/StationTile.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 2
+      }
+    },
+    "components/references/ClubSuccess.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/references/parts.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/references/season/SeasonStandings.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/references/season/TournamentDays.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/references/seriesParts.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/results/DisputeCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 1
+      }
+    },
+    "components/results/ProofListCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 1
+      }
+    },
+    "components/results/ResultInputs.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 2
+      }
+    },
+    "components/team/TeamDissolve.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 3
+      }
+    },
+    "components/team/TeamInvite.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/team/TeamSchedule.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 4
+      }
+    },
+    "components/tournament/NoticeBanner.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 4
+      }
+    },
+    "components/tournament/NoticeComposer.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/tournament/RegistrationSheet.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/tournament/ScheduleList.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 1
+      }
+    },
+    "components/tournament/StandingsTables.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/tournament/TournamentCockpit.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "components/tournament/bracket/BracketCanvas.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "components/tournament/bracket/BracketCard.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 4,
+        "red": 1
+      }
+    },
+    "components/tournament/bracket/DrawNotice.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 3
+      }
+    },
+    "components/tournament/bracket/LiveNow.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "red": 2
+      }
+    },
+    "lib/achievements.ts": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1,
+        "red": 1
+      }
+    },
+    "lib/awards.ts": {
+      "grund": "Gold als Medaille, Wappen oder Sponsor-Stufe - Ehre, die Farbe stimmt.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "lib/leagueRewards.ts": {
+      "grund": "Gold als Medaille, Wappen oder Sponsor-Stufe - Ehre, die Farbe stimmt.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "lib/loewenRang.ts": {
+      "grund": "Sammel-Optik der Erfolge, Level-Rahmen und Löwen-Rang (Stufen Bronze bis Legendär) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "lib/sponsors.ts": {
+      "grund": "Gold als Medaille, Wappen oder Sponsor-Stufe - Ehre, die Farbe stimmt.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "notifications/channels.ts": {
+      "grund": "LED-Farbe der Android-Kanäle, nur ein Hexwert möglich - Ehre (Verein, Auszeichnung).",
+      "zahlen": {
+        "gold": 3
+      }
+    },
+    "screens/main/ClubAboutScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/CommunityScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/DashboardScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1,
+        "red": 4
+      }
+    },
+    "screens/main/EasterHuntScreen.tsx": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/EventDetailScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "screens/main/FastLapDetailScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 3,
+        "red": 2
+      }
+    },
+    "screens/main/InfoCenterScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "neon": 1
+      }
+    },
+    "screens/main/LeagueOverallScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "screens/main/MatchDetailScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2,
+        "red": 4,
+        "neon": 2
+      }
+    },
+    "screens/main/MeinBereichGruppeScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "screens/main/MeinBereichScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/MemberDocumentsScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/MemberHelperShiftsScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/MemberMeetingsScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "screens/main/MyMembershipScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/NewsScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "screens/main/ProfileScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 4,
+        "red": 1
+      }
+    },
+    "screens/main/PublicProfileScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 5,
+        "neon": 2
+      }
+    },
+    "screens/main/TeamDetailScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2,
+        "neon": 2
+      }
+    },
+    "screens/main/TeamsScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 3
+      }
+    },
+    "screens/main/TournamentDetailScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "screens/main/TournamentsScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2
+      }
+    },
+    "screens/main/VereinScreen.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 5,
+        "red": 3,
+        "neon": 2
+      }
+    },
+    "screens/main/community/ChatsSection.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "screens/main/profile/parts.tsx": {
+      "grund": "Noch nicht nach Rolle geprüft (Rest von #1305 in der App): beim Umstellen Rolle wählen und Zahl senken.",
+      "zahlen": {
+        "gold": 2,
+        "neon": 2
+      }
+    },
+    "seasons/SeasonFinds.tsx": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "neon": 2
+      }
+    },
+    "seasons/birthday/balloons.tsx": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "seasons/birthday/cake.ts": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "seasons/birthday/hat.tsx": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "seasons/birthday/index.tsx": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "seasons/carnival/cardStreamer.ts": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "seasons/carnival/confetti.ts": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    },
+    "seasons/carnival/index.tsx": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 3
+      }
+    },
+    "seasons/easter/art.tsx": {
+      "grund": "Saison-Deko (Geburtstag, Fasching, Ostern, Fundstücke) - bewusst ausgenommen.",
+      "zahlen": {
+        "gold": 1
+      }
+    }
+  }
+}

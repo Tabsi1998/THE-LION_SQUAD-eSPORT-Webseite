@@ -22,7 +22,7 @@ import { BEREICH } from "../../lib/meinBereich";
 import { navigateToUrl } from "../../navigation/rootNavigation";
 import type { MoreStackParamList } from "../../navigation/types";
 import { useAuth } from "../../auth/AuthContext";
-import { colors, radius, typeScale } from "../../theme";
+import { colors, radius, roles, typeScale } from "../../theme";
 
 // Meine Mitgliedschaft in der App (#339): Stand aus der Mitgliederverwaltung (Beitrag, Typ,
 // Nummer) - und wer noch nicht zugeordnet ist, kann es anfragen. Die Belege selbst stehen unter
@@ -518,7 +518,8 @@ function Fact({ label, value, mono }: { label: string; value: string; mono?: boo
 }
 
 function Badge({ label, tone = "gold" }: { label: string; tone?: "gold" | "ok" | "warn" | "info" }) {
-  const color = tone === "ok" ? colors.success : tone === "warn" ? colors.live : tone === "info" ? colors.cyan : colors.gold;
+  // Rot heißt nur „läuft gerade“ (#1305): ein offener Beitrag ist Orange („Achtung“), Gold bleibt die Mitgliedschaft.
+  const color = tone === "ok" ? roles.ok : tone === "warn" ? roles.warn : tone === "info" ? colors.cyan : colors.gold;
   return (
     <View style={[styles.badge, { borderColor: color }]}>
       <Muted style={[styles.badgeText, { color }]}>{label}</Muted>
@@ -536,10 +537,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   ok: {
-    borderColor: "rgba(0, 255, 136, 0.32)",
+    borderColor: "rgba(31, 208, 142, 0.4)",
   },
   warn: {
-    borderColor: "rgba(255, 59, 48, 0.5)",
+    borderColor: "rgba(255, 159, 67, 0.5)",
   },
   info: {
     borderColor: "rgba(35, 170, 225, 0.4)",
@@ -683,11 +684,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   once: {
-    backgroundColor: "rgba(0, 255, 136, 0.1)",
-    borderColor: "rgba(0, 255, 136, 0.4)",
+    backgroundColor: "rgba(31, 208, 142, 0.1)",
+    borderColor: "rgba(31, 208, 142, 0.4)",
     borderRadius: radius.lg,
     borderWidth: 1,
-    color: "#00FF88",
+    color: roles.ok,
     padding: 10,
   },
   field: {

@@ -47,12 +47,12 @@ export const NAV_STRUCTURE = [
     ],
   },
   // Community (#1143): dieselbe Gruppe wie der Tab in der App - Chats (mit Konto), Teams, Spieler und die Bestenlisten
-  // Jahreswertung und Erfolge (ein Name: „Erfolge“, nicht „Achievements“).
+  // Jahreswertung und Erfolge (ein Name: „Erfolge“, nicht „Achievements“). Ohne „Übersicht“ (#1270): die Seiten tragen
+  // eine gemeinsame Reiterleiste, /community öffnet den ersten Reiter.
   {
     key: "community",
     label: "Community",
     children: [
-      { to: "/community", label: "Übersicht" },
       { to: "/messages", label: "Chats", authOnly: true },
       { to: "/servers", label: "Server" },
       { to: "/players", label: "Community-Spieler" },
@@ -72,7 +72,8 @@ function navTestId(label) {
 
 // v4 (#2122 NW7): „Liga“ kommt aus dem Menü-Editor, „Home“ heißt „Start“ - ein altes Menü aus dem Browser zählt nicht mehr.
 // v5 (#2448): „FAQ“ steht oben statt „Hilfe“ unter „Community“.
-const NAV_CACHE_KEY = "tls-public-nav-v5";
+// v6 (#1270): „Übersicht“ unter „Community“ fällt weg.
+const NAV_CACHE_KEY = "tls-public-nav-v6";
 
 const GERMAN_NAV_LABELS = {
   ["Ue" + "bersicht"]: "Übersicht",

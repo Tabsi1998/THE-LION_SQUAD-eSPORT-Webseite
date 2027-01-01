@@ -41,6 +41,11 @@ async def _names(db, rows: list[dict]) -> tuple[dict, dict]:
             names[tournament["id"]] = {"name": f"Startgeld {tournament.get('title')}", "slug": tournament.get("slug"), "kind": "tournament"}
     if any((row.get("kind") or row.get("source_kind")) == "shop" for row in rows):
         names[shop_billing.SOURCE_ID] = {"name": shop_billing.SOURCE_NAME, "slug": None, "kind": "shop"}
+    tally_ids = sorted({row["source_id"] for row in rows if (row.get("kind") or row.get("source_kind")) == "tally" and row.get("source_id")})
+    if tally_ids:
+        # Getränke der Strichliste (#3328): dasselbe Event kann auch eigene Rechnungen haben - darum mit eigenem Schlüssel.
+        async for event in db.events.find({"id": {"$in": tally_ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1}):
+            names[f"tally:{event['id']}"] = {"name": f"Getränke {event.get('name')}", "slug": event.get("slug"), "kind": "tally"}
     user_ids = sorted({row["user_id"] for row in rows if row.get("user_id")})
     people = {}
     if user_ids:
@@ -54,7 +59,8 @@ SOURCE_GONE = "Angebot nicht mehr vorhanden"
 
 
 def _source(row: dict, names: dict) -> dict:
-    return names.get(row.get("source_id")) or {"name": SOURCE_GONE, "slug": None, "kind": row.get("kind") or row.get("source_kind")}
+    kind = row.get("kind") or row.get("source_kind")
+    return names.get(f"tally:{row.get('source_id')}" if kind == "tally" else row.get("source_id")) or {"name": SOURCE_GONE, "slug": None, "kind": row.get("kind") or row.get("source_kind")}
 
 
 def _decorate(row: dict, names: dict, people: dict) -> dict:
