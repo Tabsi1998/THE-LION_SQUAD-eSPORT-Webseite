@@ -1,5 +1,6 @@
 import * as Crypto from "expo-crypto";
 import { formatCents } from "./startFee";
+import type { StatusKindName, StatusVariant } from "./statusKinds";
 
 // Getränke-Strichliste am Event (#2616) in der App - wie im Web (frontend/src/lib/eventTally.js): beschriften, je Tipp
 // eine Kennung machen und die Antwort des Servers in feste Form bringen. Gerechnet wird am Server (services/event_tally.py:
@@ -103,17 +104,19 @@ export function euro(cents: unknown): string {
   return formatCents(Number(cents) || 0);
 }
 
-/** Schild je Person: bezahlt (ruhig grün), offen (wartet, Gold) oder keine Striche. */
-export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents"> | null | undefined): { label: string; tone: "success" | "gold" | "neutral" } {
-  if (Number(guest?.overpaid_cents) > 0) return { label: "Guthaben", tone: "success" };
-  if (guest?.pay_status === "paid") return { label: "Bezahlt", tone: "success" };
-  if (guest?.pay_status === "open") return { label: "Offen", tone: "gold" };
-  return { label: "Keine Striche", tone: "neutral" };
+type TallyChip = { kind: StatusKindName; label: string; variant?: StatusVariant };
+
+/** Schild je Person wie im Web (#1306): bezahlt ruhig mit Haken, offen wartet, sonst keine Striche. */
+export function payChip(guest: Pick<TallyGuest, "pay_status" | "overpaid_cents"> | null | undefined): TallyChip {
+  if (Number(guest?.overpaid_cents) > 0) return { kind: "joined", variant: "quiet", label: "Guthaben" };
+  if (guest?.pay_status === "paid") return { kind: "joined", variant: "quiet", label: "Bezahlt" };
+  if (guest?.pay_status === "open") return { kind: "waiting", label: "Offen" };
+  return { kind: "soon", label: "Keine Striche" };
 }
 
-/** Schild der Liste: offen oder abgeschlossen. */
-export function listChip(status: string | null | undefined): { label: string; tone: "cyan" | "default" } {
-  return status === "closed" ? { label: "Abgeschlossen", tone: "default" } : { label: "Offen", tone: "cyan" };
+/** Schild der Liste wie im Web: offen (grüner Rahmen wie „Frei“) oder abgeschlossen. */
+export function listChip(status: string | null | undefined): TallyChip {
+  return status === "closed" ? { kind: "done", label: "Abgeschlossen" } : { kind: "free", label: "Offen" };
 }
 
 /** Ein Satz zur eigenen Summe: „2 Striche · 5,50 €“, mit Bezahltem und Rest, wenn schon abgehakt wurde. */

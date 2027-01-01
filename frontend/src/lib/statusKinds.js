@@ -1,7 +1,7 @@
 // Zustands-Schilder (#1306, Fabians Variante C - gefüllt fürs Wichtige): zehn Arten mit fester Bedeutung, jede mit
 // Symbol und Wort. Diese Tabelle ordnet jeden bekannten Zustand einer Art und einem Wort zu - nirgends steht mehr ein
-// Rohwert wie „in_progress“ oder „CHECK-IN OFFEN“. Dieselben Werte stehen in docs/status-kinds.json (die App liest sie
-// später), das Aussehen je Art in styles/system.css (.tls-status-chip); lib/statusKinds.test.js hält alle drei gleich.
+// Rohwert wie „in_progress“ oder „CHECK-IN OFFEN“. Dieselben Werte stehen in docs/status-kinds.json (die App hält
+// mobile/src/lib/statusKinds.ts gleich), das Aussehen je Art in styles/system.css (.tls-status-chip); lib/statusKinds.test.js hält alle drei gleich.
 // Die Wörter folgen der Wortliste (#1238): normal geschrieben, kurz, Check-in bleibt englisch.
 
 /** Die zehn Arten in fester Reihenfolge (so stehen sie auch in der Doku und im Bildvergleich). „Frei“ (Station) kam

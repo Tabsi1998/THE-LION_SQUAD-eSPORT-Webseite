@@ -157,7 +157,8 @@ test("Schild: offen weiß, abgestimmt Cyan, beendet grau", async () => {
   const colorOf = (id: string) => StyleSheet.flatten(within(screen.getByTestId(`event-poll-${id}-status`)).getByTestId("status-badge-text").props.style).color;
   expect(colorOf("p1")).toBe("rgba(255, 255, 255, 0.88)");
   expect(colorOf("p2")).toBe("#23AAE1");
-  expect(colorOf("p3")).toBe("#A1A1AA");
+  // Grau wie im Web (#1306): die Rolle „muted“ aus docs/category-colors.json.
+  expect(colorOf("p3")).toBe("#B4B4BD");
 });
 
 // 409 (Frist vorbei, Event abgesagt): einmal den Stand des Servers holen - die Antwortknöpfe verschwinden.
