@@ -106,6 +106,48 @@ export function formatRange(start, end, { now = new Date(), fallback = "" } = {}
   return `${dayText(first, { withMonth: !sameMonth, withYear: !sameYear })} – ${dayText(last, { withYear: !sameYear || last.slice(0, 4) !== thisYear })}`;
 }
 
+// Monate kurz für die Datums-Kachel (#1318) - österreichisch wie der lange Name („Jän“ zu „Jänner“).
+const MONTHS_SHORT = ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+
+/** Ein Wiener Kalendertag zum Vorlesen: „Freitag, 30. November“, in einem anderen Jahr mit Jahr. */
+function spokenDay(day, thisYear) {
+  const noon = dayNoon(day);
+  const [year, , date] = day.split("-").map(Number);
+  const weekday = viennaDate(noon, { weekday: "long" });
+  return `${weekday}, ${date}. ${viennaDate(noon, { month: "long" })}${day.slice(0, 4) !== thisYear ? ` ${year}` : ""}`;
+}
+
+/**
+ * Die Teile der Datums-Kachel (#1318): Kopf (Wochentag kurz, „heute“, wenn der Termin heute ist oder gerade läuft),
+ * groß der Tag („30“, mehrtägig „30.–2.“), darunter der Monat („Nov“, über die Monatsgrenze „Nov–Dez“). Dazu `label`
+ * zum Vorlesen („Freitag, 30. November“, mehrtägig „… bis Sonntag, 2. Dezember“) und `start` für `<time dateTime>`.
+ * Gezählt in Wiener Tagen; mehrtägig erst ab 24 Stunden Dauer. Ohne gültigen Beginn `null`. Fälle für Web und App: lib/dateTile.cases.json.
+ */
+export function dateTileParts(start, end, { now = new Date() } = {}) {
+  const first = start == null || start === "" || noSuchDay(start) ? "" : viennaDay(start);
+  if (!first) return null;
+  const endDay = end == null || end === "" || noSuchDay(end) ? "" : viennaDay(end);
+  // Mehrtägig erst ab 24 Stunden wie im Kalender (lib/calendar.js) - eine Nacht bis 1 Uhr bleibt ein Tag.
+  const long = endDay > first && asInstant(end).getTime() - asInstant(start).getTime() >= DAY_MS;
+  const last = long ? endDay : first;
+  const today = todayOf(now);
+  const thisYear = today.slice(0, 4);
+  const multi = last !== first;
+  const [, firstMonth, firstDate] = first.split("-").map(Number);
+  const [, lastMonth, lastDate] = last.split("-").map(Number);
+  const months = first.slice(0, 7) === last.slice(0, 7) ? [firstMonth] : [firstMonth, lastMonth];
+  const isToday = first <= today && today <= last;
+  return {
+    start: first,
+    multi,
+    today: isToday,
+    head: isToday ? "heute" : WEEKDAYS[dayNoon(first).getUTCDay()],
+    day: multi ? `${firstDate}.–${lastDate}.` : String(firstDate),
+    month: months.map((month) => MONTHS_SHORT[month - 1]).join("–"),
+    label: multi ? `${spokenDay(first, thisYear)} bis ${spokenDay(last, thisYear)}` : spokenDay(first, thisYear),
+  };
+}
+
 /**
  * Vergangenes in Listen (News, Benachrichtigungen): „gerade eben“, „vor 12 Min.“, am selben Wiener Tag „vor 3 Std.“,
  * „gestern“, danach der Tag („Sa 16. Mai“). Was deutlich in der Zukunft liegt, steht wie bei formatWhen.

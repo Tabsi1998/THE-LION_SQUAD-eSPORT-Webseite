@@ -249,6 +249,24 @@ export function spanLabel(item, now = new Date()) {
   return formatRange(start, parseIso(item.end) || start, { now });
 }
 
+/**
+ * Was die Datums-Kachel (#1318) einer Zeile zeigt: mehrtägig Beginn und Ende, ganztägig der Kalendertag, sonst der Beginn.
+ * Daneben steht dann nur noch die Uhrzeit (`clockLabel`) - das Datum sagt die Kachel.
+ */
+export function tileSpan(item) {
+  const start = parseIso(item?.start);
+  if (!start) return { start: null, end: null };
+  if (item.all_day && item.day) return { start: item.day, end: null };
+  return { start, end: isMultiDay(item) ? parseIso(item.end) || start : null };
+}
+
+/** Die Uhrzeit neben der Kachel: „18:00“, ganztägig „ganztägig“, mehrtägig nichts (den Zeitraum zeigt die Kachel). */
+export function clockLabel(item) {
+  if (!parseIso(item?.start)) return "";
+  if (item.all_day) return "ganztägig";
+  return isMultiDay(item) ? "" : timeLabel(item.start);
+}
+
 /** Liste oder Monat (#1271): die letzte Wahl am Gerät, sonst am Handy die Liste. */
 export function preferredView(stored, width) {
   if (stored === "list" || stored === "month") return stored;

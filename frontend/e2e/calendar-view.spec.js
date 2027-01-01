@@ -53,7 +53,9 @@ test.describe("Kalender-Ansicht", () => {
     await expect(list).toBeVisible();
     await expect(page.getByTestId("calendar-grid")).toHaveCount(0);
     await expect(list.getByTestId("calendar-list-month-2026-12")).toContainText("Dezember 2026");
-    await expect(list.getByTestId("calendar-item-event-e-lan")).toContainText("Do 17. – Sa 19. Dezember");
+    // Datums-Kachel (#1318): die LAN als Zeitraum in der Kachel.
+    await expect(list.getByTestId("calendar-tile-event-e-lan").locator(".tls-date-tile__day")).toHaveText("17.–19.");
+    await expect(list.getByTestId("calendar-item-event-e-lan")).toContainText("Donnerstag, 17. Dezember bis Samstag, 19. Dezember");
     await expect(list.getByTestId("calendar-item-club-meeting-7")).toContainText("Versammlung");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

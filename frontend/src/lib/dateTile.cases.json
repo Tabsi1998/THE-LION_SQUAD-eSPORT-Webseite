@@ -1,0 +1,26 @@
+{
+  "_info": "Datums-Kachel (#1318, Fabians Variante A - Kachel mit Farbkopf): Maße in px (Breite, Tag, Tag mehrtägig, Kopf, Monat) und Fälle für Website (lib/dateTile.test.js, components/tls/DateTile.test.jsx) und App. Die Farbe des Kopfs ist die dunkle Fassung der Art (docs/category-colors.json, kindsDark), die Schrift darauf weiß. Gerechnet in Wiener Zeit, mehrtägig erst ab 24 Stunden; `now` ist der Bezugszeitpunkt, ein Fall kann ihn überschreiben.",
+  "sizes": {
+    "sm": { "width": 44, "day": 20, "dayMulti": 11, "head": 10, "month": 10 },
+    "md": { "width": 52, "day": 24, "dayMulti": 13, "head": 11, "month": 11 },
+    "lg": { "width": 64, "day": 28, "dayMulti": 16, "head": 12, "month": 12 }
+  },
+  "kinds": { "event": "event", "tournament": "tournament", "league": "tournament", "fastlap": "fastlap", "club": "club" },
+  "now": "2026-11-20T10:00:00Z",
+  "cases": [
+    { "note": "ein Tag", "start": "2026-11-30T09:00:00Z", "expected": { "head": "Mo", "day": "30", "month": "Nov", "label": "Montag, 30. November", "start": "2026-11-30", "multi": false, "today": false } },
+    { "note": "reiner Kalendertag", "start": "2026-11-27", "expected": { "head": "Fr", "day": "27", "month": "Nov", "label": "Freitag, 27. November", "start": "2026-11-27", "multi": false, "today": false } },
+    { "note": "mehrtägig über die Monatsgrenze", "start": "2026-11-30T09:00:00Z", "end": "2026-12-02T16:00:00Z", "expected": { "head": "Mo", "day": "30.–2.", "month": "Nov–Dez", "label": "Montag, 30. November bis Mittwoch, 2. Dezember", "start": "2026-11-30", "multi": true, "today": false } },
+    { "note": "mehrtägig im selben Monat", "start": "2026-11-27T17:00:00Z", "end": "2026-11-29T15:00:00Z", "expected": { "head": "Fr", "day": "27.–29.", "month": "Nov", "label": "Freitag, 27. November bis Sonntag, 29. November", "start": "2026-11-27", "multi": true, "today": false } },
+    { "note": "heute: Kopf „heute“ statt Wochentag", "start": "2026-11-20T18:00:00Z", "expected": { "head": "heute", "day": "20", "month": "Nov", "label": "Freitag, 20. November", "start": "2026-11-20", "multi": false, "today": true } },
+    { "note": "läuft gerade (mehrtägig seit gestern): heute", "start": "2026-11-19T08:00:00Z", "end": "2026-11-21T20:00:00Z", "expected": { "head": "heute", "day": "19.–21.", "month": "Nov", "label": "Donnerstag, 19. November bis Samstag, 21. November", "start": "2026-11-19", "multi": true, "today": true } },
+    { "note": "Mitternacht in Wien: 23:30 UTC ist schon der nächste Tag", "start": "2026-11-20T23:30:00Z", "expected": { "head": "Sa", "day": "21", "month": "Nov", "label": "Samstag, 21. November", "start": "2026-11-21", "multi": false, "today": false } },
+    { "note": "Mitternacht in Wien: 22:59 UTC ist noch heute", "start": "2026-11-20T22:59:00Z", "expected": { "head": "heute", "day": "20", "month": "Nov", "label": "Freitag, 20. November", "start": "2026-11-20", "multi": false, "today": true } },
+    { "note": "ein Ende am selben Wiener Tag bleibt ein Tag", "start": "2026-11-28T09:00:00Z", "end": "2026-11-28T22:30:00Z", "expected": { "head": "Sa", "day": "28", "month": "Nov", "label": "Samstag, 28. November", "start": "2026-11-28", "multi": false, "today": false } },
+    { "note": "über den Jahreswechsel, Jänner wie in Österreich; vorgelesen mit Jahr", "start": "2026-12-30T09:00:00Z", "end": "2027-01-02T09:00:00Z", "expected": { "head": "Mi", "day": "30.–2.", "month": "Dez–Jän", "label": "Mittwoch, 30. Dezember bis Samstag, 2. Jänner 2027", "start": "2026-12-30", "multi": true, "today": false } },
+    { "note": "eine Nacht bis 1 Uhr ist kein Zeitraum (unter 24 Stunden)", "start": "2026-11-28T21:00:00Z", "end": "2026-11-29T00:00:00Z", "expected": { "head": "Sa", "day": "28", "month": "Nov", "label": "Samstag, 28. November", "start": "2026-11-28", "multi": false, "today": false } },
+    { "note": "zwei reine Kalendertage sind ein Zeitraum", "start": "2026-11-28", "end": "2026-11-29", "expected": { "head": "Sa", "day": "28.–29.", "month": "Nov", "label": "Samstag, 28. November bis Sonntag, 29. November", "start": "2026-11-28", "multi": true, "today": false } },
+    { "note": "Ende vor dem Beginn zählt nicht", "start": "2026-11-30T09:00:00Z", "end": "2026-11-29T09:00:00Z", "expected": { "head": "Mo", "day": "30", "month": "Nov", "label": "Montag, 30. November", "start": "2026-11-30", "multi": false, "today": false } }
+  ],
+  "empty": ["", null, "2026-02-30", "kein Datum"]
+}

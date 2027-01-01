@@ -15,7 +15,7 @@ import { LevelAvatarFrame, PrestigeName, useCrownFor } from "@/components/tls/Le
 import { LazyImg } from "@/components/tls/LazyImg";
 import { useZuTunDaten } from "@/hooks/useZuTunDaten";
 import { DashboardNotifications } from "./DashboardNotifications";
-import { dashboardActions, formatVienna, registrationLabel, seasonLine, splitHomeTimeline, timelineItems } from "@/lib/dashboard";
+import { dashboardActions, registrationLabel, seasonLine, splitHomeTimeline, timelineItems } from "@/lib/dashboard";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { Trophy, Crown, Gift, AlertTriangle, UserCheck, CalendarClock, CalendarDays, ClipboardCheck, Shield, ChevronRight, Award, Swords, ScrollText, Star, Users, Settings, UserCircle, ArrowRight } from "lucide-react";
 import { stationText } from "@/lib/tournamentLabels";
@@ -28,6 +28,8 @@ import { BEREICH } from "@/lib/meinBereich";
 import { isAnyAdmin } from "@/lib/permissions";
 import { When } from "@/components/tls/When";
 import { GamePlaque } from "@/components/tls/GamePlaque";
+import { DateTile } from "@/components/tls/DateTile";
+import { formatClock } from "@/lib/datetime";
 import { headNameClass } from "@/lib/headName";
 import { Surface } from "@/components/tls/Karten";
 import { WeeklyTasks } from "@/components/tls/WeeklyTasks";
@@ -114,17 +116,15 @@ function TimelineRow({ item, live = false }) {
       data-testid={`dashboard-timeline-${item.id}`}
       className={`flex flex-wrap items-center gap-3 px-3 py-3 border-b border-white/5 last:border-b-0 transition hover:bg-white/[0.03] ${live ? "bg-brand/5" : ""}`}
     >
-      <div className="shrink-0 w-14 text-center">
-        <div className="tls-type-label text-quiet">{item.kind === "event" ? "Event" : "Turnier"}</div>
-        <div className="tls-type-small text-white/80 mt-0.5">{formatVienna(item.date, { withTime: false })}</div>
-      </div>
+      {/* Datums-Kachel (#1318): der Tag links, oben in der Farbe der Art; daneben Art und Uhrzeit. */}
+      <DateTile start={item.date} end={item.endDate} kind={item.kind} testId={`dashboard-timeline-tile-${item.id}`} />
       {/* Spiel-Plakette (#1317): welches Spiel, auf einen Blick - der Name steht in der Zeile darunter. */}
       {item.game ? <GamePlaque game={item.game} size={34} decorative testId={`dashboard-timeline-plaque-${item.id}`} /> : null}
       {/* Titel und Zeit brechen um (#1155); mit großer Schrift rutschen Status und Pfeil in die nächste Zeile. */}
       <div className="min-w-0 flex-1 basis-32">
         <div className="font-bold tls-type-small text-white break-words">{item.title}</div>
         <div className="tls-type-small text-white/50 break-words">
-          {[item.date ? formatVienna(item.date) : "", item.detail].filter(Boolean).join(" · ")}
+          {[item.kind === "event" ? "Event" : "Turnier", item.date ? formatClock(item.date) : "", item.detail].filter(Boolean).join(" · ")}
         </div>
       </div>
       {/* Zustands-Schilder (#1306): dieselben Arten wie auf Startseite und Turnierseite - „Läuft“ ist rot, nicht Cyan. */}

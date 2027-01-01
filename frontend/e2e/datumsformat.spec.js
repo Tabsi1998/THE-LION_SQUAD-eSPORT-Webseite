@@ -1,7 +1,8 @@
 const { test, expect } = require("@playwright/test");
 
 // Ein Datumsformat (#1307): Startseite, Kalender und Turnierliste schreiben „Sa 23. Mai · 18:00“, „heute“/„morgen“ und
-// „vor 12 Min.“ - bei 390, 768, 1440 und 2560 px in einer Zeile, ohne „…“ und ohne abgeschnittene Daten (scrollWidth).
+// „vor 12 Min.“ - bei 390, 768, 1440 und 2560 px in einer Zeile, ohne „…“ und ohne abgeschnittene Daten (scrollWidth). In
+// „Nächste Termine“ und den Kalender-Listen steht der Tag seit #1318 als Datums-Kachel, daneben die Uhrzeit.
 // Die API ist nachgestellt, die Uhr steht fest: Mittwoch, 2. Dezember 2026, 11:00 in Wien. Bilder in SHOT_DIR.
 
 const SHOTS = process.env.SHOT_DIR || "";
@@ -59,6 +60,15 @@ async function mockApi(page) {
   });
 }
 
+/** Eine Datums-Kachel der Startseite (#1318): Kopf, Tag und Monat sichtbar, vorgelesen das ganze Datum. */
+async function expectTile(scope, key, [head, day, month], spoken) {
+  const tile = scope.getByTestId(`home-next-tile-${key}`);
+  await expect(tile.locator(".tls-date-tile__head")).toHaveText(head);
+  await expect(tile.locator(".tls-date-tile__day")).toHaveText(day);
+  await expect(tile.locator(".tls-date-tile__month")).toHaveText(month);
+  await expect(tile.locator(".sr-only")).toHaveText(spoken);
+}
+
 // Jede Stelle mit Datum: ganz sichtbar - kein „…“, kein Abschneiden.
 async function cutDates(page) {
   return page.evaluate(() => {
@@ -90,10 +100,15 @@ test.describe("Ein Datumsformat", () => {
       await page.goto("/");
       const next = page.getByTestId("home-next-up");
       await expect(next).toBeVisible();
-      await expect(next).toContainText("heute 19:30");
-      await expect(next).toContainText("morgen 18:00");
-      await expect(next).toContainText("Sa 12. Dezember · 19:00");
-      await expect(next).toContainText("Sa 9. Jänner 2027 · 17:00");
+      // Datums-Kachel (#1318): der Tag links als Kachel (Kopf, Tag, Monat), daneben die Uhrzeit.
+      await expectTile(next, "tournament-heute-cup", ["heute", "2", "Dez"], "Mittwoch, 2. Dezember");
+      await expect(page.getByTestId("home-next-tournament-heute-cup")).toContainText("19:30");
+      await expectTile(next, "event-herbst-lan", ["Do", "3", "Dez"], "Donnerstag, 3. Dezember");
+      await expect(page.getByTestId("home-next-event-herbst-lan")).toContainText("18:00");
+      await expectTile(next, "tournament-winter-cup", ["Sa", "12", "Dez"], "Samstag, 12. Dezember");
+      await expect(page.getByTestId("home-next-tournament-winter-cup")).toContainText("19:00");
+      await expectTile(next, "tournament-neujahr-cup", ["Sa", "9", "Jän"], "Samstag, 9. Jänner 2027");
+      await expect(page.getByTestId("home-next-tournament-neujahr-cup")).toContainText("17:00");
       await expect(page.getByTestId("home-news")).toContainText("vor 12 Min.");
       await expect(page.getByTestId("home-news")).toContainText("gestern");
       await expect(page.locator("body")).not.toContainText(OLD);
@@ -103,7 +118,11 @@ test.describe("Ein Datumsformat", () => {
       await page.goto("/calendar");
       const calendar = page.getByTestId(width < 768 ? "calendar-list" : "calendar-grid");
       await expect(calendar).toBeVisible();
-      if (width < 768) await expect(calendar.getByTestId("calendar-item-event-e-lan")).toContainText("Do 17. – Sa 19. Dezember");
+      if (width < 768) {
+        const lan = calendar.getByTestId("calendar-tile-event-e-lan");
+        await expect(lan.locator(".tls-date-tile__day")).toHaveText("17.–19.");
+        await expect(lan).toContainText("Donnerstag, 17. Dezember bis Samstag, 19. Dezember");
+      }
       await expect(page.locator("body")).not.toContainText(OLD);
       expect(await cutDates(page), "abgeschnittene Daten im Kalender").toEqual([]);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/datum-kalender-${width}.png`, fullPage: false });

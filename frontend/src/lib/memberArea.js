@@ -1,4 +1,3 @@
-import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
 
 // Was nur Mitglieder oder der Vorstand sehen (#283, #284).
@@ -58,15 +57,6 @@ export function helperEvents(view, limit = 3) {
 
 // Zusage zur Versammlung direkt in ihrer Karte (#1257) - dieselbe Antwort wie auf „Versammlungen“.
 export const MEETING_ANSWERS = [["yes", "Ich komme"], ["maybe", "Vielleicht"], ["no", "Nein"]];
-
-const MONTHS = ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
-
-/** Monat und Tag für die Datums-Kachel aus einem Kalendertag („2026-10-24“ → Okt / 24). */
-export function dateTileParts(day) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(day || ""));
-  if (!match || !MONTHS[Number(match[2]) - 1]) return null;
-  return { month: MONTHS[Number(match[2]) - 1], day: String(Number(match[3])), full: formatWhen(match[0], { time: false }) };
-}
 
 const CARD_TYPES = {
   ordinary: "Ordentliches Mitglied", supporting: "Unterstützendes Mitglied", honorary: "Ehrenmitglied", youth: "Jugendmitglied", guest: "Gastmitglied",

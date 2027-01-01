@@ -5,10 +5,11 @@ import { API, api, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { BoardAvatar } from "@/components/tls/BoardPortrait";
 import { SizedImage } from "@/components/tls/SizedImage";
+import { DateTile } from "@/components/tls/DateTile";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { motionAllowed } from "@/lib/motion";
 import {
-  AREA_JUMPS, MEETING_ANSWERS, boardContacts, dateTileParts, helperEvents, isRecent, jumpEntries, memberNews,
+  AREA_JUMPS, MEETING_ANSWERS, boardContacts, helperEvents, isRecent, jumpEntries, memberNews,
 } from "@/lib/memberArea";
 import { Bell, Cake, Eye, FileText, Gamepad2, Gift, HandHelping, MapPin, MessageCircle, Users, Vote } from "lucide-react";
 import { SteamPresence } from "@/components/tls/SteamPresence";
@@ -224,7 +225,7 @@ export default function MemberAreaPage() {
                       ) : null}
                       {helpingEvents.map((event) => (
                         <Link key={event.id} to={vereinPfad("helfen")} data-testid={`member-area-helping-event-${event.id}`} className="group flex items-center gap-4">
-                          <DateTile day={event.day} />
+                          <DateTile start={event.day} kind="club" testId="member-area-date-tile" />
                           <span className="min-w-0">
                             <span className="block font-bold text-white break-words group-hover:text-brand transition">{event.label}</span>
                             <span className="block tls-type-small text-white/55">{helperLine(event)}</span>
@@ -398,18 +399,6 @@ function AreaSection({ id, title, icon: Icon, more, testId, children }) {
   );
 }
 
-/** Datums-Kachel für Termine: Monat und Tag; Vorleser hören das ganze Datum. */
-function DateTile({ day }) {
-  const parts = dateTileParts(day);
-  return (
-    <span className="tls-date-tile" data-testid="member-area-date-tile">
-      <span className="tls-date-tile__month" aria-hidden="true">{parts?.month || "–"}</span>
-      <span className="tls-date-tile__day" aria-hidden="true">{parts?.day || "?"}</span>
-      {parts ? <span className="sr-only">{parts.full}</span> : null}
-    </span>
-  );
-}
-
 function helperLine(event) {
   const places = Number(event.open_places) || 0;
   return [
@@ -425,7 +414,7 @@ function MeetingCard({ meeting, busy, onAnswer }) {
   return (
     <div data-testid={`member-area-meeting-${meeting.id}`}>
       <div className="flex gap-4">
-        <DateTile day={meeting.day} />
+        <DateTile start={meeting.day} kind="club" testId="member-area-date-tile" />
         <div className="min-w-0 flex-1">
           {meta ? <div className="tls-type-label text-white/45">{meta}</div> : null}
           <Link to={vereinPfad("versammlungen")} className="mt-0.5 block font-bold text-white break-words hover:text-brand transition">{meeting.title}</Link>
@@ -433,7 +422,7 @@ function MeetingCard({ meeting, busy, onAnswer }) {
         </div>
       </div>
       {/* Am Handy unter der Kachel über die ganze Breite (eine Zeile), ab Tablet bündig mit dem Text. */}
-      <div className="sm:pl-16">
+      <div className="sm:pl-[4.25rem]">
         {meeting.can_respond ? (
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Kommst du?">
             {MEETING_ANSWERS.map(([code, label]) => (

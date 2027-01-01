@@ -1,5 +1,5 @@
 import {
-  AREA_JUMPS, areaCard, boardContacts, dateTileParts, helperEvents, isRecent, jumpEntries, memberNews, tileNote,
+  AREA_JUMPS, areaCard, boardContacts, helperEvents, isRecent, jumpEntries, memberNews, tileNote,
 } from "./memberArea";
 import { runAtTestClock } from "@/testClock";
 
@@ -76,13 +76,6 @@ test("neu heißt: in den letzten zwei Wochen erschienen", () => {
   expect(isRecent("2026-09-20T10:00:00Z", now)).toBe(false);
   expect(isRecent("kaputt", now)).toBe(false);
   expect(isRecent(null, now)).toBe(false);
-});
-
-test("Datums-Kachel: Monat auf Österreichisch und Tag", () => {
-  expect(dateTileParts("2026-10-24")).toEqual({ month: "Okt", day: "24", full: "Sa 24. Oktober" });
-  expect(dateTileParts("2027-01-05")).toEqual({ month: "Jän", day: "5", full: "Di 5. Jänner 2027" });
-  expect(dateTileParts("")).toBeNull();
-  expect(dateTileParts("2026-13-01")).toBeNull();
 });
 
 test("Karte oben: dieselben Angaben wie „Meine Mitgliedschaft“, nur für eine gültige Mitgliedschaft", () => {

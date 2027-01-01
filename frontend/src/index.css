@@ -3059,23 +3059,6 @@ html[data-season-still-cards] .tls-card[data-season-perch="card"]:focus-visible 
   .tls-area-jump--row .tls-area-jump__dot { display: inline; }
 }
 
-/* Datums-Kachel für Termine im Mitgliederbereich (#1336): Monat in Cyan, Tag groß - ein Ersatz, bis die gemeinsame
-   Datums-Kachel der Bausteine kommt. */
-.tls-date-tile {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 3rem;
-  height: 3.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 2px;
-  background: var(--tls-black);
-}
-.tls-date-tile__month { font-size: var(--tls-type-label-size); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tls-cyan); }
-.tls-date-tile__day { font-size: 1.25rem; font-weight: 900; line-height: 1; color: var(--tls-white); }
-
 /* Nachbarn treten zurück (#1080): fährt die Maus über eine Kachel, werden die anderen leiser. Nur mit Maus. */
 @media (hover: hover) {
   .tls-dim-siblings > * {

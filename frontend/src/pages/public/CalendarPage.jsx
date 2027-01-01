@@ -8,8 +8,8 @@ import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import {
   KINDS, KIND_COLORS, KIND_LABELS, VIEW_STORAGE_KEY, WEEKDAY_LABELS, agenda, currentMonth, dayLabel, feedUrls, filterKinds, itemsByDay,
-  monthLabel, monthMatrix, nextAfter, parseDay, preferredView, shiftMonth, spanLabel, splitSpans, startPhrase, timeLabel, upcomingItems,
-  weekBars,
+  monthLabel, monthMatrix, nextAfter, parseDay, preferredView, shiftMonth, spanLabel, splitSpans, startPhrase, tileSpan, timeLabel, upcomingItems,
+  weekBars, clockLabel,
 } from "@/lib/calendar";
 import { MY_CALENDAR_PATH, agendaBuckets, ownBadge } from "@/lib/myCalendar";
 import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, LogIn } from "lucide-react";
@@ -18,6 +18,7 @@ import { StatusChip } from "@/components/tls/StatusChip";
 import { phaseDayInfo } from "@/components/tls/PhaseBadge";
 import { isKnownStatus } from "@/lib/statusKinds";
 import { GamePlaque } from "@/components/tls/GamePlaque";
+import { DateTile } from "@/components/tls/DateTile";
 
 // Kalender (#402): dieselbe Monatsansicht wie in der App (#216) - Punkte je Tag in der Farbe der
 // Art, Ecken-Klammern um Tage mit eigener Anmeldung (#1305: Cyan heißt „du“, #1316), darunter die Termine des gewählten Tags.
@@ -238,7 +239,7 @@ export default function CalendarPage() {
                 <div className="border border-white/10 bg-[#121212] rounded-sm p-5" data-testid="calendar-upcoming">
                   <div className="tls-type-label text-[#9F7AEA]">Als Nächstes</div>
                   {next.length ? (
-                    <ul className="mt-3 space-y-2">{next.map((item) => <li key={`${item.kind}-${item.id}`}><ItemRow item={item} withDate /></li>)}</ul>
+                    <ul className="mt-3 space-y-2">{next.map((item) => <li key={`${item.kind}-${item.id}`}><ItemRow item={item} withDate grow /></li>)}</ul>
                   ) : (
                     <p className="mt-2 tls-type-body text-white/50">{payload?.failed ? failedText : "Aktuell steht nichts an."}</p>
                   )}
@@ -397,8 +398,12 @@ function PhaseText({ item }) {
   return <StatusChip status={item.phase.state} testId={`calendar-phase-${item.kind}-${item.id}`} meta={day} metaTestId={`calendar-phase-day-${item.kind}-${item.id}`} />;
 }
 
-function ItemRow({ item, withDate = false }) {
-  const when = withDate ? spanLabel(item) : item.all_day ? "ganztägig" : timeLabel(item.start);
+function ItemRow({ item, withDate = false, grow = false }) {
+  // Datums-Kachel (#1318): in Listen steht das Datum links als Kachel, daneben nur noch die Uhrzeit. Am gewählten Tag
+  // des Monats steht der Tag schon darüber - dort bleibt es bei Punkt und Uhrzeit.
+  const span = withDate ? tileSpan(item) : null;
+  const tile = span?.start ? <DateTile start={span.start} end={span.end} kind={item.kind} grow={grow} testId={`calendar-tile-${item.kind}-${item.id}`} /> : null;
+  const when = tile ? clockLabel(item) : withDate ? spanLabel(item) : item.all_day ? "ganztägig" : timeLabel(item.start);
   // „Mein Kalender“ (#1788): der eigene Stand vom Server als Plakette; im Vereinskalender bleibt „Angemeldet“.
   const badge = ownBadge(item);
   // Ecken-Klammern (#1316): dein Termin unter allen trägt Winkel, Fläche und „Du“ (eine Lage über der Zeile, die Zeile
@@ -408,10 +413,11 @@ function ItemRow({ item, withDate = false }) {
   return (
     <Link to={item.path} data-testid={`calendar-item-${item.kind}-${item.id}`} className="relative flex items-start gap-3 border border-white/5 bg-black/15 hover:border-[#9F7AEA]/50 rounded-sm px-3 py-2 transition min-w-0">
       {you ? <span aria-hidden="true" className="tls-you pointer-events-none absolute inset-0 rounded-sm" data-testid={`calendar-you-frame-${item.kind}-${item.id}`} /> : null}
+      {tile}
       {/* Spiel-Plakette (#1317): ein Turnier zeigt sein Spiel statt des Punkts; der Name steht im Etikett daneben. */}
       {item.game ? (
         <GamePlaque game={item.game} size={24} decorative testId={`calendar-plaque-${item.kind}-${item.id}`} />
-      ) : (
+      ) : tile ? null : (
         <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: KIND_COLORS[item.kind] }} />
       )}
       <span className="min-w-0 flex-1">

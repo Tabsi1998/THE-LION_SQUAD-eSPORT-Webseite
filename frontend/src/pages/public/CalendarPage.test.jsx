@@ -144,13 +144,21 @@ test("eine mehrtägige LAN ist im Monat ein Balken und in der Liste eine Zeile",
 
   const upcoming = screen.getByTestId("calendar-upcoming");
   expect(within(upcoming).getAllByRole("link")).toHaveLength(1);
-  expect(upcoming).toHaveTextContent("Do 17. – Sa 19. Dezember");
+  // Datums-Kachel (#1318): der Zeitraum steht links in der Kachel, vorgelesen ganz; am PC in der großen Fassung.
+  const tile = within(upcoming).getByTestId("calendar-tile-event-e-lan");
+  expect(tile).toHaveClass("tls-date-tile--grow");
+  expect(tile).toHaveAttribute("datetime", "2099-12-17");
+  expect(tile.querySelector(".tls-date-tile__day")).toHaveTextContent("17.–19.");
+  expect(tile.querySelector(".tls-date-tile__month")).toHaveTextContent("Dez");
+  expect(tile).toHaveTextContent("Donnerstag, 17. Dezember bis Samstag, 19. Dezember");
 
   await userEvent.click(screen.getByTestId("calendar-view-list"));
   const list = screen.getByTestId("calendar-list");
   expect(within(list).getByTestId("calendar-list-month-2099-12")).toHaveTextContent("Dezember 2099");
   expect(within(list).getAllByRole("link")).toHaveLength(1);
-  expect(within(list).getByTestId("calendar-item-event-e-lan")).toHaveTextContent("Do 17. – Sa 19. Dezember");
+  const row = within(list).getByTestId("calendar-item-event-e-lan");
+  expect(row).toHaveTextContent("Donnerstag, 17. Dezember bis Samstag, 19. Dezember");
+  expect(within(row).getByTestId("calendar-tile-event-e-lan")).not.toHaveClass("tls-date-tile--grow");
   expect(screen.queryByTestId("calendar-grid")).toBeNull();
   expect(window.localStorage.getItem("tls_calendar_view")).toBe("list");
 });
