@@ -13,6 +13,9 @@ export type HomeItem = {
   kind: "tournament" | "event";
   title: string;
   date?: string | null;
+  /** Datums-Kachel (#1318): Beginn und Ende des ganzen Termins - `date` ist bei Mehrtägigem der nächste Tag. */
+  tileStart?: string | null;
+  tileEnd?: string | null;
   status?: string | null;
   phaseState?: string | null;
   phaseLabel?: string | null;

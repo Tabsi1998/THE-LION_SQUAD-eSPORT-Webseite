@@ -544,6 +544,8 @@ function HubContentCard({ item, onPress, hint = null }: { item: HubItem; onPress
       image={item.image}
       game={item.game}
       date={item.date}
+      // Datums-Kachel (#1318): der Tag links, mehrtägig der Zeitraum - daneben nur die Uhrzeit.
+      tile={{ start: item.date, end: item.endDate }}
       phase={item.phaseState || item.phase ? { state: item.phaseState, label: item.phase } : null}
       status={item.status}
       detail={[item.detail, hint].filter(Boolean).join(" · ")}

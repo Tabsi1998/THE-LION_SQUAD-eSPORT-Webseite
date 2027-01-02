@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AddToCalendarButton } from "../../components/AddToCalendarButton";
 import { Card } from "../../components/Card";
+import { DateTile } from "../../components/DateTile";
 import { HelperCallCard } from "../../components/HelperCallCard";
 import { useAuth } from "../../auth/AuthContext";
 import { canAdmit } from "../../lib/admission";
@@ -139,9 +140,15 @@ export function MemberHelperShiftsScreen({ confirmShift = defaultConfirmShift, a
             {!events.length ? <Muted testID="helper-shifts-empty">Derzeit keine Veranstaltung mit Helferdiensten.</Muted> : null}
             {sorted.map((event) => (
               <Card key={event.id} style={[styles.card, event.upcoming && styles.upcoming, event.id === wanted && styles.wanted]} testID={`helper-event-${event.id}`}>
-                <Muted style={styles.eyebrow}>{event.visibility_label} · {event.status_label}</Muted>
-                <Heading>{event.label}</Heading>
-                <Muted>{formatDate(event.day)}{event.end_day && event.end_day !== event.day ? ` – ${formatDate(event.end_day)}` : ""}{event.place ? ` · ${event.place}` : ""}</Muted>
+                {/* Datums-Kachel (#1318): der Tag der Veranstaltung links, mehrtägig der Zeitraum; die Dienste sagen ihren Tag selbst. */}
+                <View style={styles.head}>
+                  <DateTile start={event.day} end={event.end_day} kind="club" testID={`helper-event-${event.id}-tile`} />
+                  <View style={styles.headText}>
+                    <Muted style={styles.eyebrow}>{event.visibility_label} · {event.status_label}</Muted>
+                    <Heading>{event.label}</Heading>
+                    {event.place ? <Muted>{event.place}</Muted> : null}
+                  </View>
+                </View>
                 <Muted testID={`helper-event-${event.id}-registration`}>{event.registration?.text}</Muted>
                 {event.shifts.map((shift) => (
                   <React.Fragment key={shift.id}>
@@ -177,6 +184,8 @@ export function MemberHelperShiftsScreen({ confirmShift = defaultConfirmShift, a
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40, gap: 12 },
   card: { gap: 8 },
+  head: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  headText: { flex: 1, minWidth: 0, gap: 2 },
   upcoming: { borderColor: "rgba(255,215,0,0.45)" },
   wanted: { borderColor: colors.gold, borderWidth: 2 },
   eyebrow: { fontSize: typeScale.label, letterSpacing: 2, textTransform: "uppercase", color: colors.gold },

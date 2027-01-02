@@ -42,6 +42,10 @@ test("Einladung mit Tagesordnung; Zusage und Antrag gehen an den Server", async 
   await render(<MemberMeetingsScreen navigation={navigation} route={route} confirmVote={async () => true} />);
   await waitFor(() => expect(screen.getByTestId("meeting-7")).toBeTruthy());
   expect(meetingWhen(meeting)).toMatch(/ · 18:00$/);
+  // Datums-Kachel (#1318): der Tag links in Gold, daneben nur noch die Uhrzeit.
+  expect(screen.getByTestId("meeting-7-tile")).toHaveTextContent(/24Okt$/);
+  expect(screen.getByLabelText(/^Samstag, 24\. Oktober/)).toBeTruthy();
+  expect(screen.getByTestId("meeting-7-when")).toHaveTextContent(/^18:00 · /);
   expect(screen.getByTestId("meeting-7-agenda")).toBeTruthy();
   expect(screen.getByText(/noch keine Antwort/)).toBeTruthy();
 
