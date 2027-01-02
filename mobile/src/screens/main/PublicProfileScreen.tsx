@@ -11,6 +11,7 @@ import type { Relationship } from "../../lib/friends";
 import { EmptyState, ErrorState, PartialLoadNotice, SkeletonList } from "../../components/ListState";
 import { LoewenRangFrame } from "../../components/LoewenRangFrame";
 import { MediaImage } from "../../components/MediaImage";
+import { Avatar } from "../../components/Avatar";
 import { AccountsCard, accountGroups, type LinkedAccount } from "../../components/LinkedAccounts";
 import { ReportSheet, type ReportDraft } from "../../components/ReportSheet";
 import { Screen } from "../../components/Screen";
@@ -476,11 +477,9 @@ export function ProfileView({ username, navigation, own, header, scrollRef }: { 
               size="profile"
               testID="profile-level-ring"
             >
-              <MediaImage
-                uri={shown.avatar_url}
-                style={styles.avatar}
-                fallback={<Body style={styles.avatarInitial}>{display.slice(0, 1).toUpperCase()}</Body>}
-              />
+              {/* Platzhalter (#1319): dieselben Buchstaben und dieselbe Farbe wie im Web; Mitglieder mit der kleinen Krone,
+                  denn die Mitgliedschaft steht hier ohnehin am Namen. */}
+              <Avatar uri={shown.avatar_url} id={shown.id} name={display} member={member} testID="profile-avatar" />
             </LoewenRangFrame>
           </View>
           <View style={styles.identityCard}>
@@ -900,10 +899,6 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
   },
-  avatar: {
-    height: "100%",
-    width: "100%",
-  },
   barStat: {
     alignItems: "center",
     flex: 1,
@@ -918,12 +913,6 @@ const styles = StyleSheet.create({
     fontSize: typeScale.label,
     fontWeight: "800",
     textTransform: "uppercase",
-  },
-  avatarInitial: {
-    color: colors.cyan,
-    fontSize: 44,
-    fontWeight: "900",
-    lineHeight: 52,
   },
   avatarText: {
     color: colors.cyan,

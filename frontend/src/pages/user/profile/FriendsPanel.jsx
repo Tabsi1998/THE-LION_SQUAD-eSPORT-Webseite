@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, MessageSquare, Search, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
-import { api, formatRequestError, resolveMediaUrl } from "@/lib/api";
+import { api, formatRequestError } from "@/lib/api";
+import { Avatar } from "@/components/tls/Avatar";
 import { searchLimitHint } from "@/lib/searchLimit";
 import { useConfirm } from "@/components/tls/ConfirmDialog";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
@@ -28,21 +29,11 @@ function nameOf(user) {
   return user?.display_name || user?.username || "Benutzer";
 }
 
-function Avatar({ user }) {
-  const [failed, setFailed] = useState(false);
-  const url = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
-  const initials = nameOf(user).slice(0, 2).toUpperCase();
-  return (
-    <div className="w-10 h-10 shrink-0 rounded-sm border border-white/10 bg-[#0A0A0A] overflow-hidden flex items-center justify-center tls-type-small font-black text-brand">
-      {url && !failed ? <img src={url} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} /> : <span>{initials}</span>}
-    </div>
-  );
-}
-
 function Person({ user }) {
   return (
     <div className="flex items-center gap-3 min-w-0 flex-1">
-      <Avatar user={user} />
+      {/* Platzhalter (#1319): dieselben Buchstaben und dieselbe Farbe wie überall. */}
+      <Avatar size={40} src={user?.avatar_url} id={user?.id} name={nameOf(user)} />
       <div className="min-w-0">
         {user?.username ? (
           <Link to={`/u/${encodeURIComponent(user.username)}`} className="block font-bold tls-type-small text-white tls-wrap tls-wrap--name hover:text-brand">{nameOf(user)}</Link>

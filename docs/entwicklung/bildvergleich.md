@@ -67,6 +67,9 @@ und Event bei 390, 768, 1440 und 2560 px, dazu Start, Turnier und Profil bei 768
 diese schon `hauptseiten.spec.js`. Auch hier nur im Projekt „pc“. Die Datei steht für sich, denn der Workflow
 kopiert nur `e2e/bildvergleich/` auf main.
 
+`platzhalter.spec.js` nimmt Spielerliste und Turnierbaum bei 390, 768, 1440 und 2560 px auf (#1319): Personen ohne
+Foto mit zwei Buchstaben auf der Farbe ihres Kontos, Mitglieder mit der kleinen Krone. Auch hier nur im Projekt „pc“.
+
 In `hauptseiten.spec.js` einen Eintrag in `PAGES` anlegen und die Abrufe der Seite in `mockApi` nachstellen. Termine
 in den Testdaten fest zur Uhr oben setzen, nicht relativ zu heute. Lokal zweimal hintereinander vergleichen: Beide
 Läufe müssen ohne Abweichung durchgehen, sonst flackert etwas (Zufall, Uhr, ein Abruf ohne Antwort).

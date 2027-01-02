@@ -24,6 +24,7 @@ import { categoryProgress } from "@/pages/user/profile/AchievementPanels";
 import { StatusBadge } from "@/components/tls/StatusBadge";
 import { AccountLevelPill, AccountLevelProgress } from "@/components/tls/AccountLevel";
 import { LevelAvatarFrame, PrestigeName, useCrownFor } from "@/components/tls/LevelAvatarFrame";
+import { Avatar } from "@/components/tls/Avatar";
 import { SeasonHighlightCard } from "@/components/tls/SeasonHighlightCard";
 import { AwardBanner } from "@/components/tls/AwardBanner";
 import { HonourCard, HonoursPanel } from "@/pages/user/profile/HonoursPanel";
@@ -627,13 +628,8 @@ export default function PublicProfilePage() {
           <div ref={tiltRef} className="tls-tilt pointer-events-none relative -mt-14 sm:-mt-16 lg:-mt-20 flex flex-col md:flex-row md:flex-wrap xl:flex-nowrap md:items-end gap-4 md:gap-6" data-testid="profile-tilt">
             <div className="tls-tilt__deep shrink-0" data-vt-morph={`player-${String(profile.username || "").toLowerCase()}`}>
               <LevelAvatarFrame level={level.level} prestige={level.prestige} crown={crown} size="profile" testId="profile-avatar-frame">
-                {profile.avatar_url ? (
-                  <img src={resolveMediaUrl(profile.avatar_url)} alt={displayName} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-hero tls-type-num text-brand">
-                    {(displayName || "?").slice(0, 2).toUpperCase()}
-                  </div>
-                )}
+                {/* Platzhalter (#1319): dieselben Buchstaben und dieselbe Farbe wie in Spielerliste und Baum. */}
+                <Avatar fill size={285} src={profile.avatar_url} id={profile.id} name={displayName} alt={displayName} member={Boolean(profile.is_club_member)} testId="profile-avatar" />
               </LevelAvatarFrame>
             </div>
             <div className="tls-tilt__mid pointer-events-auto flex-1 min-w-0 md:pb-1">
