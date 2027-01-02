@@ -16,6 +16,8 @@ export type HomeItem = {
   /** Datums-Kachel (#1318): Beginn und Ende des ganzen Termins - `date` ist bei Mehrtägigem der nächste Tag. */
   tileStart?: string | null;
   tileEnd?: string | null;
+  /** Zusammengelegte Event-Tage (`schedule.multi_day`) sind ein Zeitraum, auch unter 24 Stunden - wie im Web. */
+  tileMulti?: boolean;
   status?: string | null;
   phaseState?: string | null;
   phaseLabel?: string | null;

@@ -59,10 +59,6 @@ export const defaultAskCalendar: AskCalendar = (item) => new Promise((resolve) =
   ], { cancelable: true, onDismiss: () => resolve() });
 });
 
-export function meetingWhen(meeting: Meeting): string {
-  return [formatDate(meeting.day), meeting.time ?? ""].filter(Boolean).join(" · ");
-}
-
 const RESPONSES: [string, string][] = [["yes", "Ich komme"], ["maybe", "Vielleicht"], ["no", "Ich komme nicht"]];
 
 type Props = NativeStackScreenProps<MoreStackParamList, "MemberMeetings"> & { confirmVote?: ConfirmVote; askCalendar?: AskCalendar };

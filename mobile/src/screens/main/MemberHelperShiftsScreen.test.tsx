@@ -43,6 +43,9 @@ test("Schichten mit Stand; Anfrage nach Rückfrage, abgelehnt schickt nichts; R�
   const { rerender } = await render(<MemberHelperShiftsScreen navigation={navigation} route={route} confirmShift={no} />);
   await waitFor(() => expect(screen.getByTestId("helper-event-5")).toBeTruthy());
   expect(shiftWhen(shift(51))).toMatch(/ · 14:00–16:00$/);
+  // Datums-Kachel (#1318): der Tag der Veranstaltung in der Kachel, daneben der Ort ohne Datum.
+  expect(screen.getByTestId("helper-event-5-tile")).toHaveTextContent(/10Okt$/);
+  expect(screen.getByText("Vereinsheim")).toBeTruthy();
   expect(screen.getByTestId("shift-53-mine")).toBeTruthy();
   expect(screen.getByText(/einem Dienst/)).toBeTruthy();
 
@@ -130,4 +133,13 @@ test("In den Kalender (#1272): Knopf an der eigenen Schicht, nach „Ich helfe�
   expect(asked.title).toBe("Helferschicht: Dienst 51 · Sommerfest 2026");
   expect(asked.start).toBe("2026-10-10T12:00:00.000Z");
   expect(asked.end).toBe("2026-10-10T14:00:00.000Z");
+});
+
+// Datums-Kachel (#1318): eine Veranstaltung über mehrere Tage zeigt den Zeitraum und liest ihn vor.
+test("eine mehrtägige Veranstaltung zeigt den Zeitraum in der Kachel", async () => {
+  mockGet.mockResolvedValue({ data: { available: true, events: [{ ...event, day: "2026-10-30", end_day: "2026-11-01" }], my_count: 1, open_places: 2 } });
+  await render(<MemberHelperShiftsScreen navigation={navigation} route={route} />);
+  await waitFor(() => expect(screen.getByTestId("helper-event-5-tile")).toHaveTextContent(/30\.–1\.Okt–Nov$/));
+  expect(screen.getByLabelText(/^Freitag, 30\. Oktober( 2026)? bis Sonntag, 1\. November/)).toBeTruthy();
+  expect(screen.getByText("Vereinsheim")).toBeTruthy();
 });

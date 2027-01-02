@@ -47,7 +47,7 @@ type Scope = "all" | "club";
 type CalendarScope = "all" | "mine";
 // Ein Vereinstermin aus /calendar (#1190): Versammlung oder eigene Helferschicht - nur für Mitglieder, der Server entscheidet.
 type ClubCalendarItem = { id: string; kind: string; club_kind?: string; title: string; start: string; end?: string | null; mine?: boolean; path?: string | null; all_day?: boolean; day?: string | null; location?: string | null };
-type HubBase = { id: string; title: string; date?: string | null; endDate?: string | null; status?: string; phase?: string; image?: string | null; game?: PlaqueGame; detail?: string; visibility?: string | null; own?: string | null; ownKind?: StatusKindName; phaseState?: string | null };
+type HubBase = { id: string; title: string; date?: string | null; endDate?: string | null; multi?: boolean; status?: string; phase?: string; image?: string | null; game?: PlaqueGame; detail?: string; visibility?: string | null; own?: string | null; ownKind?: StatusKindName; phaseState?: string | null };
 type HubItem =
   | (HubBase & { kind: "event"; raw: ClubEvent })
   | (HubBase & { kind: "tournament"; raw: Tournament })
@@ -82,6 +82,8 @@ function toHub(kind: GroupKind, raw: AnyDoc, mine: OwnState | null = null): HubI
     const event = raw as ClubEvent;
     return {
       kind: "event", id: event.slug || event.id, title: event.title || event.name || "Event", date: event.start_date || event.date, endDate: event.end_date,
+      // Zusammengelegte Event-Tage sind ein Zeitraum, auch unter 24 Stunden - wie tileSpan im Web (#1318).
+      multi: Boolean(event.schedule?.multi_day),
       status: event.status, phase: event.public_phase?.label, phaseState: event.public_phase?.state, image: event.banner_url, visibility: event.visibility, own, ownKind, raw: event,
       detail: [formatEventType(event.event_type || event.type), ...placeParts(event.location, event.city)].filter(Boolean).join(" · "),
     };
@@ -545,7 +547,7 @@ function HubContentCard({ item, onPress, hint = null }: { item: HubItem; onPress
       game={item.game}
       date={item.date}
       // Datums-Kachel (#1318): der Tag links, mehrtägig der Zeitraum - daneben nur die Uhrzeit.
-      tile={{ start: item.date, end: item.endDate }}
+      tile={{ start: item.date, end: item.endDate, multi: item.multi }}
       phase={item.phaseState || item.phase ? { state: item.phaseState, label: item.phase } : null}
       status={item.status}
       detail={[item.detail, hint].filter(Boolean).join(" · ")}

@@ -69,7 +69,7 @@ export function ContentCard({
   status?: string | null;
   /**
    * Datums-Kachel (#1318) links in der Karte - für Termin-Listen (Events-Tab, Home). Daneben steht dann nur noch die
-   * Uhrzeit; das ganze Datum liest die Karte weiter im Satz vor.
+   * Uhrzeit; das ganze Datum liest die Karte im Satz vor, mehrtägig den Zeitraum der Kachel.
    */
   tile?: DateTileSpan | null;
   title?: string | null;
@@ -116,7 +116,8 @@ export function ContentCard({
 
   // Vorlesen (#1155): die Karte klingt wie ein Satz - „Turnier, FC 26 Cup, Samstag, 23. Mai, 18:00 Uhr, Anmeldung offen“ -
   // statt Stück für Stück.
-  const sentence = cardSentence({ kind, title, game: spokenGame(game), date, phase, label, status, secondaryLabel, internal });
+  // Mehrtägig liest die Karte den Zeitraum der Kachel („Freitag, 27. November bis Sonntag, 29. November“), nicht nur einen Tag.
+  const sentence = cardSentence({ kind, title, game: spokenGame(game), date, spokenDate: span?.multi ? span.label : null, phase, label, status, secondaryLabel, internal });
   if (!onPress) return <View style={styles.card} accessible accessibilityLabel={sentence} {...cardLiftTouch(perch)}>{content}</View>;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={sentence} testID="content-card" style={({ pressed }) => [styles.card, pressed && styles.pressed]} {...cardLiftTouch(perch)}>
@@ -134,10 +135,10 @@ export function spokenWhen(value?: string | null): string {
 }
 
 /** Eine Karte als ein Satz (#1155): Art, Titel, Spiel (#1317), Datum, Zustand, eigener Zustand, intern. */
-export function cardSentence({ kind, title, game, date, phase, label, status, secondaryLabel, internal }: { kind: ContentCardKind; title?: string | null; game?: string | null; date?: string | null; phase?: { label?: string | null; state?: string | null } | string | null; label?: string | null; status?: string | null; secondaryLabel?: string | null; internal?: string | null }): string {
+export function cardSentence({ kind, title, game, date, spokenDate, phase, label, status, secondaryLabel, internal }: { kind: ContentCardKind; title?: string | null; game?: string | null; date?: string | null; spokenDate?: string | null; phase?: { label?: string | null; state?: string | null } | string | null; label?: string | null; status?: string | null; secondaryLabel?: string | null; internal?: string | null }): string {
   // Wie die Karte selbst: ein Zustand nur, wenn einer da ist (der Chip steht sonst nicht).
   const state = label || phase || status ? statusText({ label, phase, status }) : "";
-  return [labelForKind(kind), title, game, spokenWhen(date), state, secondaryLabel, internal].map((part) => String(part || "").trim()).filter(Boolean).join(", ");
+  return [labelForKind(kind), title, game, spokenDate || spokenWhen(date), state, secondaryLabel, internal].map((part) => String(part || "").trim()).filter(Boolean).join(", ");
 }
 
 function labelForKind(kind: ContentCardKind) {

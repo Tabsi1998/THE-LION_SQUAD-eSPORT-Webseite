@@ -1,6 +1,6 @@
 import React from "react";
 import { AccessibilityInfo, Animated } from "react-native";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { breaksInsideWord, DashboardScreen, HeroTitle } from "./DashboardScreen";
 
 // Gestaffelte Listen (#1085) auf „Start“: die Karten jedes Abschnitts blenden beim ersten Erscheinen nacheinander ein
@@ -280,4 +280,22 @@ test("ein Turnier unter den nächsten Terminen trägt die Plakette statt des Cov
   expect(screen.getByText("MK8", { includeHiddenElements: true })).toBeTruthy();
   expect(mockImageUris).not.toContain("/uploads/mk8-cover.jpg");
   expect(mockImageUris).not.toContain("/uploads/mk8-logo.png");
+});
+
+// Datums-Kachel (#1318): zwei Event-Tage unter 24 Stunden (Fr 18:00 bis Sa 16:00) sind ein Zeitraum wie im Web. Am Samstag
+// ist `date` der nächste Tag - die Karte nennt dann nicht „Fr 8“ mit der Uhrzeit des Samstags, sondern den ganzen Zeitraum.
+test("ein Event über zwei Tage unter 24 Stunden zeigt auf „Start“ den Zeitraum und keine Uhrzeit eines anderen Tages", async () => {
+  const night = {
+    id: "e-night", slug: "nacht-lan", title: "Nacht-LAN", name: "Nacht-LAN", start_date: "2030-03-08T17:00:00Z", end_date: "2030-03-09T15:00:00Z", status: "registration_open",
+    schedule: { multi_day: true, count: 2, label: "2 Tage · Fr – Sa", range_label: "", next_at: "2030-03-09T09:00:00Z", now: { state: "before", text: "" }, days: [
+      { index: 1, date: "2030-03-08", start_at: "2030-03-08T17:00:00Z", end_at: "2030-03-08T22:00:00Z", state: "done" },
+      { index: 2, date: "2030-03-09", start_at: "2030-03-09T09:00:00Z", end_at: "2030-03-09T15:00:00Z", state: "upcoming" },
+    ] },
+  };
+  dashboard = { ...dashboard, me: { tournaments: [], events: [night], matches: [], staff_matches: [], actions: [] } };
+  await render(<DashboardScreen navigation={navigation} route={route} />);
+  const card = await screen.findByLabelText(/^Event, Nacht-LAN, Freitag, 8\. März 2030 bis Samstag, 9\. März 2030/);
+  expect(within(card).getByTestId("content-date-tile", { includeHiddenElements: true })).toHaveTextContent(/8\.–9\.Mär$/);
+  expect(within(card).queryByTestId("content-clock")).toBeNull();
+  expect(within(card).queryByText("10:00")).toBeNull();
 });
