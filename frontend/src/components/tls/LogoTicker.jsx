@@ -4,13 +4,15 @@
  * Logos, darunter stehen sie zentriert. Hover und Tastaturfokus halten an, „Bewegung reduzieren“ auch (index.css).
  * Jedes Logo ist genau einmal ein Ziel (#937): die nahtlose Kopie ist Deko - ohne Tab-Stopp und für Vorleseprogramme
  * verborgen.
- * Jedes Logo ist höchstens einmal im Bild (TAB-745): passen alle Logos in die Breite, steht das Band still; sonst läuft
- * genau eine Runde plus Kopie. Die Runde ist dann breiter als das Band, also steht kein Logo zweimal darin.
+ * Das Band ist endlos und lückenlos: Passen alle Logos in die Breite, wiederholt sich die Runde, bis sie das Band füllt.
+ * Auf breiten Bildschirmen steht ein Logo dann mehrfach im Bild, das ist gewollt (Fabian, 28.12.2026, löst TAB-745 ab).
+ * Mit „Bewegung reduzieren“ stehen die Logos zentriert und einmal, wenn alle hineinpassen.
  */
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { resolveMediaUrl } from "@/lib/api";
 import { SmartLogo } from "@/components/tls/SmartLogo";
+import { useReducedMotion } from "@/hooks/useLiveChanges";
 
 export function marqueeDuration(itemCount, secondsPerItem, minSeconds) {
   return Math.max(minSeconds, itemCount * secondsPerItem);
@@ -24,32 +26,33 @@ const STILL_PADDING = 32;
 // Breite einer Runde: die Kästen haben feste Breiten (boxClassFor), dazu die Abstände dazwischen. Gemessen an der
 // ersten Gruppe bzw. der stillen Reihe - beide haben dieselben Kästen und Abstände, also kippt die Entscheidung nicht hin
 // und her. Ohne Layout (Tests, noch nicht im Bild) gibt es keine Breite: dann `null`, das Band bleibt bei der Anzahl.
-function measureFits(band, row, padding) {
+function measureRound(band, row, count) {
   const bandWidth = band?.clientWidth || 0;
-  const logos = row ? [...row.children].filter((child) => child.title) : [];
+  const logos = row ? [...row.children].filter((child) => child.title).slice(0, count) : [];
   if (!bandWidth || !logos.length) return null;
   const gap = Number.parseFloat(window.getComputedStyle(row).columnGap) || 0;
-  const roundWidth = logos.reduce((sum, logo) => sum + logo.offsetWidth, 0) + gap * (logos.length - 1);
-  return roundWidth <= bandWidth - padding;
+  const widths = logos.map((logo) => logo.offsetWidth);
+  return { bandWidth, gap, roundWidth: widths.reduce((sum, width) => sum + width, 0) + gap * (logos.length - 1) };
 }
 
 /**
  * Passt eine Runde Logos ins Band? `bandRef` an das Band, `rowRef` an die Reihe mit einer Runde (still: die Reihe,
  * laufend: die erste Gruppe). `true`/`false` nach Messung, `null` ohne Layout. Misst neu, wenn sich die Breite ändert.
+ * `round` sind die Maße dazu (Band, Runde, Abstand).
  */
 export function useBandFit(count, padding = 0) {
   const bandRef = useRef(null);
   const rowRef = useRef(null);
-  const [fits, setFits] = useState(null);
-  const measure = useCallback(() => setFits(measureFits(bandRef.current, rowRef.current, padding)), [padding]);
+  const [round, setRound] = useState(null);
+  const measure = useCallback(() => setRound(measureRound(bandRef.current, rowRef.current, count)), [count]);
   useLayoutEffect(() => {
     measure();
     if (typeof window.ResizeObserver !== "function") return undefined;
     const observer = new window.ResizeObserver(() => measure());
     if (bandRef.current) observer.observe(bandRef.current);
     return () => observer.disconnect();
-  }, [measure, count]);
-  return { bandRef, rowRef, fits };
+  }, [measure]);
+  return { bandRef, rowRef, round, fits: round ? round.roundWidth <= round.bandWidth - padding : null };
 }
 
 // Kleine Überschrift über einem Band im Footer - dieselbe Schrift wie die Spaltenköpfe dort (Verein, eSports …).
@@ -68,9 +71,15 @@ export function LogoTicker({
   testId = "logo-ticker",
   className = "",
 }) {
-  const { bandRef, rowRef, fits } = useBandFit(items.length, STILL_PADDING);
-  const shouldMarquee = items.length >= minForMarquee && fits !== true;
-  const speed = marqueeDuration(items.length, secondsPerItem, minSeconds);
+  const { bandRef, rowRef, round, fits } = useBandFit(items.length, STILL_PADDING);
+  const reducedMotion = useReducedMotion();
+  const shouldMarquee = items.length >= minForMarquee && !(reducedMotion && fits);
+  // So oft, dass eine Gruppe allein das Band füllt: Dann ist beim Umspringen auf die Kopie nie eine Lücke zu sehen. Die
+  // Dauer wächst mit, damit das Tempo gleich bleibt.
+  const rounds = round ? Math.max(1, Math.ceil(round.bandWidth / (round.roundWidth + round.gap))) : 1;
+  const filled = Array.from({ length: rounds }, () => items).flat();
+  const speed = marqueeDuration(items.length, secondsPerItem, minSeconds) * rounds;
+  const groupClass = `flex shrink-0 items-center ${gapClass} ${groupPaddingClass}`;
   const renderLogo = (item, i, groupIndex = 0, duplicate = false) => {
     const key = `${groupIndex}-${item.key}-${i}`;
     const decor = duplicate ? { tabIndex: -1, "aria-hidden": "true" } : {};
@@ -102,11 +111,11 @@ export function LogoTicker({
       >
         {shouldMarquee ? (
           <>
-            <div ref={rowRef} className={`flex shrink-0 items-center ${gapClass} ${groupPaddingClass}`}>
-              {items.map((item, i) => renderLogo(item, i, 0))}
+            <div ref={rowRef} className={groupClass}>
+              {filled.map((item, i) => renderLogo(item, i, 0, i >= items.length))}
             </div>
-            <div className={`flex shrink-0 items-center ${gapClass} ${groupPaddingClass}`} aria-hidden="true">
-              {items.map((item, i) => renderLogo(item, i, 1, true))}
+            <div className={groupClass} aria-hidden="true">
+              {filled.map((item, i) => renderLogo(item, i, 1, true))}
             </div>
           </>
         ) : items.map((item, i) => renderLogo(item, i))}

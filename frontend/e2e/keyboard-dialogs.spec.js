@@ -128,16 +128,13 @@ test.describe("Tastatur und Dialoge (#937)", () => {
     });
   }
 
-  // Drei Partner passen bei 1440 px in die Breite: das Band steht still und zeigt jedes Logo einmal (TAB-745). Läuft es,
-  // ist die Kopie Deko - das prüft LogoTicker.test.jsx.
+  // Das Band läuft mit einer Runde plus Kopie. Die Kopie ist Deko: kein Tab-Stopp, für Vorleseprogramme verborgen.
   test("Logo-Laufband: drei Partner sind drei Tab-Stopps, nichts doppelt", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockServer(page);
     await page.goto("/");
     const band = page.getByTestId("partner-ticker").locator("[data-marquee]");
-    await expect(band).toHaveAttribute("data-marquee", "0");
-    const titles = await band.locator("a").evaluateAll((links) => links.map((link) => link.title));
-    expect(titles).toEqual(["Kiwi Kabel", "Neon Netz", "Donner Drinks"]);
+    await expect(band).toHaveAttribute("data-marquee", "1");
     const reachable = await band.locator("a").evaluateAll((links) => links
       .filter((link) => link.getAttribute("tabindex") !== "-1" && !link.closest("[aria-hidden='true']"))
       .map((link) => link.title));

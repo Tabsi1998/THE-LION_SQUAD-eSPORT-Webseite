@@ -36,7 +36,7 @@ test("läuft ab drei Logos: zwei Gruppen mit je einer Runde, die zweite ohne Tab
 });
 
 // TAB-745: Raiffeisen stand im Footer-Band zweimal nebeneinander - das Band füllte 5 Logos auf 15 auf. Jetzt gilt:
-// Passen alle Logos in die Breite, steht das Band still; sonst läuft es, ohne dass ein Logo zweimal im Bild ist.
+// Seit 28.12.2026 gilt wieder: Das Band ist endlos und lückenlos, Logos dürfen sich auf breiten Bildschirmen wiederholen.
 function fakeLayout({ bandWidth, logoWidth, gap }) {
   const spies = [
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function clientWidth() {
@@ -55,7 +55,27 @@ function fakeLayout({ bandWidth, logoWidth, gap }) {
   return () => spies.forEach((spy) => spy.mockRestore());
 }
 
-test("passen alle Logos in die Breite, steht das Band still und jedes Logo genau einmal da", () => {
+test("passen alle Logos in die Breite, wiederholt sich die Runde, bis das Band gefüllt ist - gleiches Tempo", () => {
+  const restore = fakeLayout({ bandWidth: 1920, logoWidth: 200, gap: 48 });
+  try {
+    render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} secondsPerItem={10} testId="band" /></MemoryRouter>);
+    const band = screen.getByTestId("band");
+    expect(band).toHaveAttribute("data-marquee", "1");
+    const [round, copy] = band.firstChild.children;
+    // Eine Runde ist mit Abstand 744 px breit: dreimal füllt sie 1920 px, und statt 30 s dauert sie 90 s.
+    expect(round.children).toHaveLength(9);
+    expect(copy.children).toHaveLength(9);
+    expect(band.firstChild.style.getPropertyValue("--tls-logo-ticker-speed")).toBe("90s");
+    // Die Wiederholungen sind Deko: drei Logos bleiben drei Tab-Stopps.
+    expect([...band.querySelectorAll("a")].filter((link) => link.getAttribute("tabindex") !== "-1")).toHaveLength(3);
+  } finally {
+    restore();
+  }
+});
+
+test("mit „Bewegung reduzieren“ stehen die Logos zentriert, wenn alle hineinpassen - jedes genau einmal", () => {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query.includes("reduce"), addEventListener() {}, removeEventListener() {} });
   const restore = fakeLayout({ bandWidth: 1920, logoWidth: 200, gap: 48 });
   try {
     render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
@@ -65,21 +85,23 @@ test("passen alle Logos in die Breite, steht das Band still und jedes Logo genau
     for (const name of ["Alpha", "Beta", "Gamma"]) expect(screen.getAllByTitle(name)).toHaveLength(1);
   } finally {
     restore();
+    window.matchMedia = original;
   }
 });
 
-test("ist die Runde breiter als das Band, läuft es - und eine Runde ist breiter als das Bild, nichts steht doppelt drin", () => {
+test("ist die Runde breiter als das Band, läuft sie einmal plus Kopie", () => {
   const restore = fakeLayout({ bandWidth: 500, logoWidth: 200, gap: 48 });
   try {
     render(<MemoryRouter><LogoTicker items={ITEMS} boxClassFor={() => "h-10 w-40"} testId="band" /></MemoryRouter>);
     expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
     expect(screen.getAllByTitle("Alpha")).toHaveLength(2);
+    expect(screen.getByTestId("band").firstChild.firstChild.children).toHaveLength(3);
   } finally {
     restore();
   }
 });
 
-test("wird das Fenster breiter, hält das Band an", () => {
+test("wird das Fenster breiter, füllt das Band weiter auf", () => {
   let observed = null;
   const original = window.ResizeObserver;
   window.ResizeObserver = class {
@@ -94,7 +116,8 @@ test("wird das Fenster breiter, hält das Band an", () => {
     expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
     width = 1920;
     act(() => observed([]));
-    expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "0");
+    expect(screen.getByTestId("band")).toHaveAttribute("data-marquee", "1");
+    expect(screen.getByTestId("band").firstChild.firstChild.children).toHaveLength(9);
   } finally {
     restore();
     window.ResizeObserver = original;
