@@ -24,7 +24,8 @@ import { liveCountLine, nextCountdownTarget, timelineSignature } from "@/lib/liv
 import { SkeletonCards, SkeletonDetailHeader } from "@/components/tls/Skeleton";
 import { ArrowRight, Flag, Trophy, Calendar, ListOrdered, Newspaper, Pin, Radio, Timer, Users } from "lucide-react";
 import { leagueSeatsLine, leagueSortTime, leagueTimelineItem, periodLine } from "@/lib/leagueHome";
-import { formatWhen } from "@/lib/datetime";
+import { formatClock } from "@/lib/datetime";
+import { DateTile } from "@/components/tls/DateTile";
 import { KIND_COLORS, ROLE_COLORS } from "@/lib/categoryColors";
 import { withoutRepeatedBanners } from "@/lib/newsCards";
 import { NewsTextCard } from "@/components/tls/NewsTextCard";
@@ -452,19 +453,23 @@ function NextUp({ items }) {
           const league = item.kind === "league";
           // Liga (#2324): freie Startplätze statt Live-Zahlen, der Zeitraum der Season statt eines Termins.
           const counts = league ? leagueSeatsLine(item) : liveCountLine(item);
-          const when = league ? periodLine(item) : item.start_date && (scheduleLine(item.schedule) || formatWhen(item.start_date));
+          // Datums-Kachel (#1318): das Datum steht links als Kachel, rechts nur noch Uhrzeit bzw. der Stand mehrtägiger Events.
+          const multi = league || Boolean(item.schedule?.multi_day);
+          const when = league ? periodLine(item) : item.start_date && (multi ? multiDayLine(item.schedule) : formatClock(item.start_date));
           return (
             <Link
               key={key}
               to={item.url}
               data-testid={`home-next-${item.kind}-${item.slug || item.id}`}
               data-changed={isChanged ? "true" : undefined}
-              className={`-mx-2 flex flex-col sm:flex-row sm:items-center gap-3 rounded-sm px-2 py-3 hover:bg-white/[0.04] focus-visible:bg-white/[0.04] transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
+              className={`-mx-2 flex items-center gap-3 rounded-sm px-2 py-3 hover:bg-white/[0.04] focus-visible:bg-white/[0.04] transition duration-300 min-w-0 ${isChanged ? "tls-changed" : ""}`}
             >
-              <div className="flex items-center gap-3 min-w-0 w-full">
-                <KindIcon kind={item.kind} accent={item.accent_color} />
+              {/* Datums-Kachel (#1318) links über die ganze Zeile; daneben Titel und Stand - am Handy untereinander. */}
+              <DateTile start={item.start_date} end={multi ? item.end_date : null} kind={item.kind} testId={`home-next-tile-${item.kind}-${item.slug || item.id}`} />
+              <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-x-3 gap-y-2">
                 <div className="min-w-0 flex-1">
                   <div className="font-bold leading-tight flex items-center gap-2 flex-wrap">
+                    <KindIcon kind={item.kind} accent={item.accent_color} />
                     <span className="tls-wrap">{item.label}</span>
                     {isChanged && <span className="tls-new-chip" data-testid="home-next-new">Neu</span>}
                   </div>
@@ -475,11 +480,11 @@ function NextUp({ items }) {
                     </div>
                   )}
                 </div>
-              </div>
-              {/* Einzeilig (#832, #1306): das Schild bricht nie um, der Countdown steht daneben oder darunter. */}
-              <div className="w-full sm:w-auto sm:shrink-0 sm:min-w-[12rem] flex flex-col gap-2 sm:items-start">
-                {when && <div className="tls-type-small text-white/45" data-testid={league ? `home-next-period-${item.slug}` : undefined}>{when}</div>}
-                {(item.public_phase || item.status) && <PhaseBadge phase={item.public_phase} status={item.status} className="self-start" />}
+                {/* Einzeilig (#832, #1306): das Schild bricht nie um, der Countdown steht daneben oder darunter. */}
+                <div className="sm:shrink-0 sm:min-w-[12rem] flex flex-col gap-2 sm:items-start">
+                  {when && <div className="tls-type-small text-white/45" data-testid={league ? `home-next-period-${item.slug}` : undefined}>{when}</div>}
+                  {(item.public_phase || item.status) && <PhaseBadge phase={item.public_phase} status={item.status} className="self-start" />}
+                </div>
               </div>
             </Link>
           );
@@ -599,6 +604,16 @@ function normalizeTimelineItem(item, kind, source, sourcePriority) {
   const label = kind === "event" ? item.name : item.title;
   const url = kind === "event" ? `/events/${slug}` : kind === "tournament" ? `/tournaments/${slug}` : `/fastlap/${slug}`;
   return { ...item, kind, source, sourcePriority, url, label };
+}
+
+/**
+ * Neben der Datums-Kachel (#1318) ein mehrtägiges Event ohne zweites Datum: „3 Tage“, läuft es, dazu der Stand
+ * („3 Tage · Tag 2 läuft“). Ohne Zahl der Tage bleibt die ganze Zeile vom Server.
+ */
+function multiDayLine(schedule) {
+  if (!schedule?.count) return scheduleLine(schedule);
+  const now = ["running", "break"].includes(schedule.now?.state) ? schedule.now.text : "";
+  return [`${schedule.count} Tage`, now].filter(Boolean).join(" · ");
 }
 
 const MAX_LEAGUE_ROWS = 2;

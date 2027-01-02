@@ -1,7 +1,8 @@
 import {
   agenda, currentMonth, dayKey, dayLabel, feedUrls, filterKinds, filterMine, itemsByDay, mergeEventDays, monthMatrix, nextAfter, preferredView, shiftMonth,
-  spanLabel, splitSpans, startPhrase, upcomingItems, weekBars,
+  spanLabel, splitSpans, startPhrase, upcomingItems, weekBars, tileSpan, clockLabel,
 } from "./calendar";
+import { dateTileParts } from "./datetime";
 import { runAtTestClock } from "@/testClock";
 
 // Feste Uhr (#1307): die Datums-Texte lassen das laufende Jahr weg und sagen „heute“/„morgen“.
@@ -159,4 +160,41 @@ test("„Nur meine“ (#1189) behält nur, was der Server als „angemeldet“ k
   expect(filterMine(rows, true).map((row) => row.id)).toEqual(["a", "c"]);
   expect(filterMine(rows, false)).toBe(rows);
   expect(filterMine(null, true)).toEqual([]);
+});
+
+// Datums-Kachel (#1318): was die Kachel einer Kalender-Zeile zeigt und was daneben steht - dieselbe Regel wie isMultiDay.
+describe("tileSpan und clockLabel", () => {
+  const now = new Date("2026-11-20T10:00:00Z");
+
+  test("zwei Event-Tage unter 24 Stunden: Kachel Sa–So, daneben keine Uhrzeit", () => {
+    const [lan] = mergeEventDays([
+      { id: "d1", kind: "event", marker: "event_day", event_id: "lan", start: "2026-11-14T13:00:00Z", end: "2026-11-14T22:00:00Z" },
+      { id: "d2", kind: "event", marker: "event_day", event_id: "lan", start: "2026-11-15T09:00:00Z", end: "2026-11-15T11:00:00Z" },
+    ]);
+    const span = tileSpan(lan);
+    expect(span.multi).toBe(true);
+    expect(clockLabel(lan)).toBe("");
+    expect(dateTileParts(span.start, span.end, { now, multi: span.multi })).toMatchObject({
+      head: "Sa", day: "14.–15.", month: "Nov", label: "Samstag, 14. November bis Sonntag, 15. November",
+    });
+  });
+
+  test("eine Nacht unter 24 Stunden bleibt ein Tag mit Uhrzeit", () => {
+    const night = { id: "n", kind: "club", start: "2026-11-28T21:00:00Z", end: "2026-11-29T00:00:00Z" };
+    const span = tileSpan(night);
+    expect(span).toMatchObject({ end: null, multi: false });
+    expect(clockLabel(night)).toBe("22:00");
+    expect(dateTileParts(span.start, span.end, { now, multi: span.multi })).toMatchObject({ day: "28", month: "Nov" });
+  });
+
+  test("ganztägig: der Kalendertag, daneben „ganztägig“", () => {
+    const day = { id: "a", kind: "club", all_day: true, day: "2026-11-27", start: "2026-11-26T23:00:00Z" };
+    expect(tileSpan(day)).toEqual({ start: "2026-11-27", end: null, multi: false });
+    expect(clockLabel(day)).toBe("ganztägig");
+  });
+
+  test("ohne Beginn keine Kachel und keine Uhrzeit", () => {
+    expect(tileSpan({ id: "x" })).toEqual({ start: null, end: null, multi: false });
+    expect(clockLabel({ id: "x" })).toBe("");
+  });
 });

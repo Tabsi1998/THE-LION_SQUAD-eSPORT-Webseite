@@ -535,6 +535,25 @@ docker compose exec -T backend python scripts/zeitwerte_zaehlen.py > /tmp/zeitwe
 Die Tabelle je Sammlung.Feld (mit Zone, ohne Zone, reiner Tag, BSON-Datum, leer, unlesbar) steht auf stderr, der
 JSON-Bericht auf stdout; die letzte Zeile lautet „Betroffen: N Werte ohne Zone in M Feldern“.
 
+### Datums-Kachel (#1318)
+
+Fabians Variante A: links in jeder Termin-Zeile `components/tls/DateTile.jsx` – oben der Wochentag („heute“, wenn der
+Termin heute ist oder gerade läuft) weiß auf der dunklen Farbe der Art (`KIND_COLORS_DARK`: Event Violett, Turnier
+Cyan, Fast Lap Türkis, Verein Gold, jede mit mindestens 4,5 : 1), groß der Tag, darunter der Monat kurz („Jän“).
+Mehrtägiges (ab 24 Stunden) zeigt „30.–2.“ und beide Monate („Nov–Dez“). Vorlesehilfen hören „Freitag, 30. November“
+bzw. „… bis Mittwoch, 2. Dezember“; die Kachel ist ein `<time dateTime>`. Größen `sm` 44, `md` 52 (Vorgabe), `lg` 64 px;
+`grow` wächst ab 1024 px auf 64 px (Kalender „Als Nächstes“). Die Teile rechnet `dateTileParts` in `lib/datetime.js`
+(Wiener Tage), Maße und Fälle stehen in `frontend/src/lib/dateTile.cases.json` – die App nimmt dieselbe Datei.
+Neben der Kachel steht nur noch die Uhrzeit, nicht noch einmal das Datum; mehrtägige Events auf der Startseite sagen
+„3 Tage“ und, wenn sie laufen, den Stand. Ausnahme: Ligen behalten den Zeitraum der Season (`periodLine`), weil die
+Kachel das Jahr nicht zeigt. Zusammengefasste Event-Tage im Kalender sind ein
+Zeitraum, auch unter 24 Stunden (`tileSpan` gibt `multi` an die Kachel).
+
+Im Einsatz: Startseite („Nächste Termine“), Kalender (Liste, „Mein Kalender“, „Als Nächstes“), Dashboard („Nächste
+Termine“), Mitgliederbereich (nächste Versammlung, Helferdienste). Noch offen: Event-Liste und Turnierliste (dort heute
+Karten mit Bild, die Kachel kommt mit dem Karten-Umbau) und die App. Tests: `lib/dateTile.test.js`,
+`components/tls/DateTile.test.jsx`, `e2e/datums-kachel.spec.js` (390/768/1440/2560 px, axe-Kontrast des Kopfs).
+
 ## Ein Wort je Sache (#1238, #2477)
 
 Website, Server (Meldungen, Mails) und App nehmen dieselben Wörter: „Anmelden“ statt „Login“ oder „einloggen“, „Konto“
