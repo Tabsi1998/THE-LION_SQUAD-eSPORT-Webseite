@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Banknote, CreditCard, Search, UserX, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
@@ -289,11 +289,13 @@ function TeamMembers({ row }) {
   );
 }
 
-/** Die Rückfrage in der Zeile - kein Browser-Dialog. Fokus auf „Abbrechen“, Escape bricht ab. */
+/** Die Rückfrage in der Zeile - kein Browser-Dialog. Fokus auf „Abbrechen“, Escape bricht ab. Fokus und Escape hängen
+ *  im Layout-Effekt, also im selben Commit wie die Frage: ein normaler Effekt liefe erst danach, und ein schnelles
+ *  Escape (oder ein Test unter Last) träfe eine Frage ohne Zuhörer. */
 function RowQuestion({ row, kind, title, text, confirmLabel, confirmTone, onConfirm, onCancel }) {
   const cancel = useRef(null);
   const close = useLatestRef(onCancel);
-  useEffect(() => {
+  useLayoutEffect(() => {
     cancel.current?.focus();
     const onKey = (event) => { if (event.key === "Escape") close.current(); };
     document.addEventListener("keydown", onKey);
