@@ -111,8 +111,11 @@ test("Zusage in der Karte: ohne Seitenwechsel, die Zahl in der Leiste geht weg",
   renderPage();
   const card = await screen.findByTestId("member-area-meeting-7");
   expect(card).toHaveTextContent("Generalversammlung 2026");
-  expect(card).toHaveTextContent("Okt");
-  expect(card).toHaveTextContent("Sa 24. Oktober");
+  // Datums-Kachel (#1318) in Vereinsgold: Wochentag, Tag, Monat - vorgelesen das ganze Datum.
+  const tile = within(card).getByTestId("member-area-date-tile");
+  expect(tile).toHaveAttribute("data-kind", "club");
+  expect(tile).toHaveTextContent("Okt");
+  expect(tile).toHaveTextContent("Samstag, 24. Oktober");
   expect(screen.getByTestId("member-area-answer")).toHaveTextContent("Deine Antwort: noch keine Antwort");
   fireEvent.click(screen.getByTestId("member-area-answer-yes"));
   await waitFor(() => expect(screen.getByTestId("member-area-answer")).toHaveTextContent("Deine Antwort: zugesagt"));

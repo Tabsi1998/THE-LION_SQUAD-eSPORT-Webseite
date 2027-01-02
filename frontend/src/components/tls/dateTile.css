@@ -1,0 +1,72 @@
+/* Datums-Kachel (#1318, components/tls/DateTile.jsx): Kopf in der dunklen Farbe der Art, Tag groß, Monat klein und grau.
+   Maße aus lib/dateTile.cases.json - lib/dateTile.test.js hält sie hier gleich. Fläche surface-3, 1 px Linie. */
+.tls-date-tile {
+  --tls-date-tile-width: 52px;
+  --tls-date-tile-day: 24px;
+  --tls-date-tile-day-multi: 13px;
+  --tls-date-tile-head-size: 11px;
+  --tls-date-tile-month: 11px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-shrink: 0;
+  width: var(--tls-date-tile-width);
+  min-width: var(--tls-date-tile-width);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 2px;
+  background: var(--tls-surface-3);
+  text-align: center;
+  white-space: nowrap;
+}
+.tls-date-tile--sm {
+  --tls-date-tile-width: 44px;
+  --tls-date-tile-day: 20px;
+  --tls-date-tile-day-multi: 11px;
+  --tls-date-tile-head-size: 10px;
+  --tls-date-tile-month: 10px;
+}
+.tls-date-tile--lg {
+  --tls-date-tile-width: 64px;
+  --tls-date-tile-day: 28px;
+  --tls-date-tile-day-multi: 16px;
+  --tls-date-tile-head-size: 12px;
+  --tls-date-tile-month: 12px;
+}
+/* Wächst ab dem PC auf die große Fassung - am Handy bleibt die Zeile schmal. */
+@media (min-width: 1024px) {
+  .tls-date-tile--grow {
+    --tls-date-tile-width: 64px;
+    --tls-date-tile-day: 28px;
+    --tls-date-tile-day-multi: 16px;
+    --tls-date-tile-head-size: 12px;
+    --tls-date-tile-month: 12px;
+  }
+}
+.tls-date-tile__head {
+  display: block;
+  padding: 2px 2px 1px;
+  background: var(--tls-date-tile-head);
+  color: var(--tls-white);
+  font-size: var(--tls-date-tile-head-size);
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+}
+.tls-date-tile__day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--tls-date-tile-day) * 1.15);
+  padding: 3px 2px 0;
+  color: var(--tls-white);
+  font-size: var(--tls-date-tile-day);
+}
+.tls-date-tile[data-multi] .tls-date-tile__day { font-size: var(--tls-date-tile-day-multi); letter-spacing: -0.02em; }
+.tls-date-tile__month {
+  display: block;
+  padding: 1px 2px 3px;
+  color: var(--tls-muted);
+  font-size: var(--tls-date-tile-month);
+  font-weight: 600;
+  line-height: 1.2;
+}
