@@ -484,6 +484,21 @@ test("club members render gamertag-first cards", async ({ page }) => {
   await expect(card.getByText("Obmann")).toBeVisible();
 });
 
+// #1536: Mitglieder ohne Zustimmung zur Nennung stehen nach den Karten nur als Figuren mit Zahl da - ohne Namen und Bild.
+test("club members without consent appear only as an anonymous count", async ({ page }) => {
+  await page.route("**/api/membership/profiles", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify([
+    { id: "member-1", slug: "tabsi98", display_name: "Fabian Tabelander", gamertag: "Tabsi98", role_title: "Obmann", photo_url: "", games: [], platforms: [] },
+  ]) }));
+  await page.route("**/api/membership/count", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ members: 4, listed: 1, anonymous: 3 }) }));
+
+  await page.goto("/members");
+  await acceptCookies(page);
+  await expect(page.getByTestId("member-card-tabsi98")).toBeVisible();
+  const anonymous = page.getByTestId("members-anonymous");
+  await expect(anonymous).toHaveText("Dazu 3 weitere Mitglieder ohne Namen und Bild – sie haben der Nennung hier nicht zugestimmt.");
+  await expect(anonymous.locator("a, img")).toHaveCount(0);
+});
+
 test("level frames: the drawn frame of the rank sits with its ring exactly on the photo (#1454)", async ({ page }) => {
   // Löwen-Rang: die Grafiken sind nicht genau mittig gezeichnet - der gemessene Ring (cx, cy, r) muss auf dem Foto liegen.
   await mockPublicChrome(page);

@@ -12,7 +12,7 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("@/hooks/useApiInvalidation", () => ({ useApiInvalidation: () => {} }));
 vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 
-const { default: MembersDirectoryPage, memberInitials } = await import("./MembersDirectoryPage");
+const { default: MembersDirectoryPage, memberInitials, anonymousText } = await import("./MembersDirectoryPage");
 
 const MEMBERS = [
   { id: "p1", slug: "paula", display_name: "Paula Beispiel", gamertag: "PaulaGG", role_title: "Mitglied", games: ["F1 25"], platforms: ["PC"], age: 24, level: 24, source: "member", linked_account: { username: "paula", achievement_level: { level: 7 } } },
@@ -20,6 +20,7 @@ const MEMBERS = [
 ];
 
 beforeEach(() => {
+  apiMock.get.mockReset();
   apiMock.get.mockResolvedValue({ data: MEMBERS });
   authState.isClubMember = false;
 });
@@ -62,4 +63,28 @@ test("Mitglieder: Ladefehler mit „Nochmal versuchen“, danach die Liste", asy
   expect(await screen.findByTestId("public-error-state")).toBeInTheDocument();
   fireEvent.click(screen.getByTestId("public-error-retry"));
   expect(await screen.findByTestId("member-card-paula")).toBeInTheDocument();
+});
+
+// #1536: Mitglieder ohne Zustimmung zur Nennung stehen nur als Zahl da - ohne Namen und Bild, nicht verlinkt.
+test("anonyme Mitglieder erscheinen als Figuren mit Zahl, ohne Namen", async () => {
+  apiMock.get.mockImplementation(async (url) => ({ data: url === "/membership/count" ? { members: 5, listed: 2, anonymous: 3 } : MEMBERS }));
+  render(<MemoryRouter><MembersDirectoryPage /></MemoryRouter>);
+  const block = await screen.findByTestId("members-anonymous");
+  expect(block).toHaveTextContent("Dazu 3 weitere Mitglieder ohne Namen und Bild – sie haben der Nennung hier nicht zugestimmt.");
+  expect(block.querySelectorAll("a, img")).toHaveLength(0);
+  expect(screen.getByTestId("member-card-paula")).toBeInTheDocument();
+});
+
+test("nur anonyme Mitglieder: statt „noch niemand“ steht die Zahl da", async () => {
+  apiMock.get.mockImplementation(async (url) => ({ data: url === "/membership/count" ? { anonymous: 1 } : [] }));
+  render(<MemoryRouter><MembersDirectoryPage /></MemoryRouter>);
+  expect(await screen.findByTestId("members-anonymous")).toHaveTextContent("1 Mitglied ohne Namen und Bild – es hat der Nennung hier nicht zugestimmt.");
+  expect(screen.queryByText("Noch keine öffentlichen Mitglieder")).toBeNull();
+});
+
+test("ohne anonyme Zahl bleibt die Seite wie bisher", async () => {
+  render(<MemoryRouter><MembersDirectoryPage /></MemoryRouter>);
+  await screen.findByTestId("member-card-paula");
+  expect(screen.queryByTestId("members-anonymous")).toBeNull();
+  expect(anonymousText(30, true)).toBe("Dazu 30 weitere Mitglieder ohne Namen und Bild – sie haben der Nennung hier nicht zugestimmt.");
 });

@@ -51,8 +51,17 @@ DIRECTORY_SOURCE = "dolibarr"
 FIELD_MAP_COLUMNS = ("gamertag", "bio", "games", "platforms")
 DEFAULT_FIELD_MAP = {"gamertag": "gamertag", "bio": "bio", "games": "games", "platforms": "platforms"}
 CONSENT_WITHDRAWN = "consent_withdrawn"
+# Ohne Einwilligung kein Name und kein Foto im Verzeichnis (#1536) - egal, wer das Profil angelegt hat.
+NO_CONSENT = "no_consent"
+# In Dolibarr gelöscht (#1536): das Profil geht offline, auch ohne verknüpftes Website-Konto.
+MEMBER_GONE = "member_gone"
+# Gründe, die der Abgleich selbst setzt - nur die hebt er bei gegebener Einwilligung wieder auf. Was der Vorstand
+# offline schaltet, bleibt offline.
+SYNC_OFFLINE_REASONS = (CONSENT_WITHDRAWN, NO_CONSENT, "membership_ended", MEMBER_GONE)
 DIRECTORY_CHANGES = ("created", "activated", "deactivated", "updated", "merged")
 DUPLICATE = "duplicate"
+# Offline durch den Vorstand (#1536): diesen Grund hebt der Abgleich nie auf, nur der Vorstand selbst.
+BOARD_OFFLINE = "board"
 # Foto der Mitgliedskarte (#255): als Datei unter den Uploads, benannt nach Profil und Prüfsumme.
 PHOTO_PREFIX = "member-photo-"
 PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
@@ -241,27 +250,42 @@ async def _member_website_profile(client: DolibarrClient, member_id: int) -> dic
     return data
 
 
+def _follows_dolibarr(profile: dict, column: str, current) -> bool:
+    """Eine Quelle je Feld (#1536): ein leeres Feld füllt der Abgleich; ein Feld, das er selbst gefüllt hat, führt er
+    weiter, solange es auf der Website niemand geändert hat. Was der Vorstand pflegt, überschreibt er nie."""
+    if current in (None, "", []):
+        return True
+    taken = profile.get("dolibarr_values") or {}
+    return column in taken and taken[column] == current
+
+
 async def _apply_dolibarr_profile(db, client: DolibarrClient, profile: dict, member_id: int, data: dict | None = None) -> bool:
-    """Was der Verein in Dolibarr am Website-Profil pflegt (Gamertag, Kurztext, Spiele, Plattformen, Foto),
-    führt; was dort leer ist, lässt den Stand der Website stehen. Liefert True, wenn sich etwas geändert hat."""
+    """Was der Verein in Dolibarr am Website-Profil pflegt (Gamertag, Kurztext, Spiele, Plattformen, Foto), füllt leere
+    Felder und führt die, die von dort kommen; was auf der Website gepflegt ist, bleibt stehen (#1536). Liefert True,
+    wenn sich etwas geändert hat."""
     if data is None:
         data = await _member_website_profile(client, member_id)
     if not data:
         return False
     update: dict = {}
+    taken = dict(profile.get("dolibarr_values") or {})
     fields = [f for f in (data.get("fields") or []) if isinstance(f, dict) and f.get("code")]
     field_map = await directory_field_map(db)
     by_code = {str(f["code"]): f for f in fields}
-    for column, limit in (("gamertag", 40), ("bio", 2000)):
+    for column, limit in (("gamertag", 40), ("bio", 2000), ("games", 20), ("platforms", 20)):
         field = by_code.get(field_map.get(column) or "")
-        value = _field_text(field)[:limit] if field else ""
-        if value and value != (profile.get(column) or ""):
+        if column in ("games", "platforms"):
+            value = _field_list(field)[:limit] if field else []
+        else:
+            value = _field_text(field)[:limit] if field else ""
+        current = profile.get(column) or ([] if column in ("games", "platforms") else "")
+        if not value:
+            continue
+        if value == current:
+            taken[column] = value  # gleich wie in Dolibarr: ab jetzt führt Dolibarr das Feld
+        elif _follows_dolibarr(profile, column, current):
             update[column] = value
-    for column in ("games", "platforms"):
-        field = by_code.get(field_map.get(column) or "")
-        values = _field_list(field)[:20] if field else []
-        if values and values != (profile.get(column) or []):
-            update[column] = values
+            taken[column] = value
     mapped = {code for code in field_map.values() if code}
     extra = [{"code": str(f["code"]), "label": str(f.get("label") or f["code"]), "value": _field_text(f)} for f in fields if str(f["code"]) not in mapped and _field_text(f)]
     if extra != (profile.get("extra_fields") or []):
@@ -270,15 +294,25 @@ async def _apply_dolibarr_profile(db, client: DolibarrClient, profile: dict, mem
         await _remember_website_fields(db, fields)
     photo = data.get("photo") if isinstance(data.get("photo"), dict) else None
     if photo and photo.get("sha256") and photo.get("sha256") != profile.get("dolibarr_photo_sha"):
-        url = await _store_member_photo(client, member_id, photo, profile["id"])
-        if url:
-            update.update({"photo_url": url, "dolibarr_photo_sha": photo["sha256"]})
+        current_photo = profile.get("photo_url") or ""
+        ours = current_photo.startswith(f"/api/static/uploads/{PHOTO_PREFIX}{profile['id']}-")
+        if ours or _follows_dolibarr(profile, "photo_url", current_photo):
+            url = await _store_member_photo(client, member_id, photo, profile["id"])
+            if url:
+                update.update({"photo_url": url, "dolibarr_photo_sha": photo["sha256"]})
+                taken["photo_url"] = url
+    if taken != (profile.get("dolibarr_values") or {}):
+        update["dolibarr_values"] = taken
     if not update:
         return False
-    update.update({"dolibarr_profile_at": now_utc().isoformat(), "updated_at": now_utc().isoformat(), "updated_by": ACTOR})
+    changed = set(update) - {"dolibarr_values"}
+    update["updated_at"] = now_utc().isoformat()
+    update["updated_by"] = ACTOR
+    if changed:
+        update["dolibarr_profile_at"] = update["updated_at"]
     await db.club_member_profiles.update_one({"id": profile["id"]}, {"$set": update})
     profile.update(update)
-    return True
+    return bool(changed)
 
 
 async def directory_field_map(db) -> dict:
@@ -409,23 +443,59 @@ async def _merge_duplicate_profile(db, primary: dict, dup: dict) -> None:
     logger.info("[dolibarr] Verzeichnis: Doppel %s in %s zusammengeführt (%s)", dup["id"], primary["id"], "entfernt" if untouched else "offline")
 
 
+async def directory_consent_code(db, settings: dict) -> str:
+    """Die Einwilligung, aus der das Verzeichnis folgt: der auf der Website gewählte Code, sonst der des Moduls."""
+    code = str(settings.get("directory_consent_code") or "").strip()
+    if not code:
+        code = str((await sync_state(db)).get("website_profile_consent") or "").strip()
+    return code
+
+
+async def directory_follows_consent(db, settings: dict | None = None) -> bool:
+    """Führt die Dolibarr-Einwilligung das Verzeichnis (#1536)? Nur im Modus `live` mit einem Code."""
+    settings = settings if settings is not None else await load_settings(db)
+    return settings.get("mode") == "live" and bool(await directory_consent_code(db, settings))
+
+
+async def _note_anonymous(db, member_id: int, anonymous: bool) -> None:
+    """Die Nummern aktiver Mitglieder ohne Einwilligung (#1536) - öffentlich erscheint davon nur die Zahl."""
+    op = {"$addToSet": {"directory_anonymous_ids": int(member_id)}} if anonymous else {"$pull": {"directory_anonymous_ids": int(member_id)}}
+    await db.settings.update_one({"id": STATE_ID}, op, upsert=anonymous)
+
+
+async def anonymous_member_count(db) -> int:
+    """Wie viele aktive Mitglieder ohne Einwilligung es gibt - 0, wenn die Einwilligung das Verzeichnis nicht führt."""
+    if not await directory_follows_consent(db):
+        return 0
+    return len((await sync_state(db)).get("directory_anonymous_ids") or [])
+
+
+async def take_gone_member_offline(db, member_id: int) -> bool:
+    """In Dolibarr gelöscht (#1536): jedes Verzeichnisprofil mit dieser Nummer geht offline, ein Konto braucht es nicht."""
+    await _note_anonymous(db, member_id, False)
+    result = await db.club_member_profiles.update_many(
+        {"dolibarr_member_id": int(member_id), "is_active": {"$ne": False}},
+        {"$set": {"is_active": False, "deactivated_reason": MEMBER_GONE, "updated_at": now_utc().isoformat(), "updated_by": ACTOR}},
+    )
+    return bool(result.modified_count)
+
+
 async def sync_directory_entry(db, settings: dict, client: DolibarrClient, link: dict | None, summary: dict) -> str:
     """Ein Eintrag im Mitgliederverzeichnis folgt der Einwilligung in Dolibarr (Code `directory_consent_code`):
     „given“ legt ihn an oder schaltet ihn frei - Name aus der Mitgliederverwaltung, Foto und Spiele vom Konto,
     alles Weitere pflegt der Vorstand und bleibt beim nächsten Abgleich stehen. Der Klarname folgt der
     Mitgliederverwaltung nur, solange der Vorstand ihn nicht selbst geändert hat (etwa nur der Vorname, wenn
-    der Nachname nicht öffentlich stehen soll); leer heißt wieder aus Dolibarr. „withdrawn“ nimmt ihn
-    offline, auch einen Eintrag, den das Mitglied selbst angelegt hat. Ohne Code passiert nichts.
+    der Nachname nicht öffentlich stehen soll); leer heißt wieder aus Dolibarr. Ohne gegebene Einwilligung geht
+    jeder Eintrag dieses Mitglieds offline (#1536), auch einer vom Vorstand oder vom Mitglied selbst; das Mitglied
+    zählt dann nur anonym. Ohne Code passiert nichts.
     Ist auf der Website kein Code gewählt, gilt der, den das Modul für das Website-Profil nennt. Mit
-    Einwilligung führt außerdem, was der Verein in Dolibarr am Website-Profil pflegt (#255).
+    Einwilligung füllt außerdem, was der Verein in Dolibarr am Website-Profil pflegt, leere Felder (#255, #1536).
     Ein Website-Konto ist keine Voraussetzung (#505): ohne Zuordnung (`link` None) entsteht das Profil aus
     der Vereinsakte allein. Ein bestehendes Profil wird gefunden, nie verdoppelt (#504).
     Liefert `created|activated|deactivated|updated|merged|unchanged|skipped`."""
     if settings.get("mode") != "live":
         return "skipped"
-    code = str(settings.get("directory_consent_code") or "").strip()
-    if not code:
-        code = str((await sync_state(db)).get("website_profile_consent") or "").strip()
+    code = await directory_consent_code(db, settings)
     if not code:
         return "skipped"
     try:
@@ -442,6 +512,8 @@ async def sync_directory_entry(db, settings: dict, client: DolibarrClient, link:
     active_member = summary.get("status") == "active"
     name = _full_name(summary)
     listed = state == "given" and active_member
+    # Aktive Mitglieder ohne Einwilligung erscheinen nur anonym (#1536, Entscheidung 08.12.2026) - gezählt über die Nummer.
+    await _note_anonymous(db, member_id, active_member and state != "given")
     website = await _member_website_profile(client, member_id) if listed else None
     website_gamertag = await _website_gamertag(db, website)
     user = (await db.users.find_one({"id": user_id}, {"_id": 0, "username": 1, "display_name": 1, "avatar_url": 1, "favorite_games": 1,
@@ -473,6 +545,8 @@ async def sync_directory_entry(db, settings: dict, client: DolibarrClient, link:
                 "consent": consent_info, "dolibarr_name": name or None,
                 "created_at": now, "created_by": ACTOR, "updated_at": now, "updated_by": ACTOR,
             }
+            # Was hier vom Konto kommt, ist Vorbelegung (#1536): Dolibarr darf es später ersetzen, der Vorstand auch.
+            doc["dolibarr_values"] = {key: doc[key] for key in ("gamertag", "photo_url", "games", "platforms") if doc[key]}
             await db.club_member_profiles.insert_one(doc)
             logger.info("[dolibarr] Verzeichnis-Eintrag angelegt für Mitglied %s%s", member_id, "" if user_id else " (ohne Konto)")
             await _apply_dolibarr_profile(db, client, doc, member_id, website)
@@ -485,7 +559,8 @@ async def sync_directory_entry(db, settings: dict, client: DolibarrClient, link:
         if name and profile.get("real_name") != name and not overridden:
             update["real_name"] = name  # der Klarname folgt Dolibarr, solange der Vorstand ihn nicht selbst gesetzt hat
         reactivate = (not profile.get("is_active", True) and not profile.get("directory_blocked")
-                      and (profile.get("deactivated_reason") == CONSENT_WITHDRAWN or profile.get("source") == DIRECTORY_SOURCE))
+                      and (profile.get("deactivated_reason") in SYNC_OFFLINE_REASONS
+                           or (profile.get("source") == DIRECTORY_SOURCE and profile.get("deactivated_reason") not in (DUPLICATE, BOARD_OFFLINE))))
         if reactivate:
             update.update({"is_active": True, "deactivated_reason": None})
         changed = await _apply_dolibarr_profile(db, client, profile, member_id, website)
@@ -497,10 +572,13 @@ async def sync_directory_entry(db, settings: dict, client: DolibarrClient, link:
 
     if profile is None:
         return "unchanged"
-    goes_offline = profile.get("is_active", True) and (state == "withdrawn" or profile.get("source") == DIRECTORY_SOURCE)
+    # Veröffentlicht wird nur mit Einwilligung (#1536): auch ein vom Vorstand oder vom Mitglied selbst angelegtes
+    # Profil geht ohne sie offline.
+    goes_offline = profile.get("is_active", True) is not False
     update = {"consent": consent_info, **claim}
     if goes_offline:
-        update.update({"is_active": False, "deactivated_reason": CONSENT_WITHDRAWN if state == "withdrawn" or active_member else "membership_ended"})
+        reason = "membership_ended" if not active_member else (CONSENT_WITHDRAWN if state == "withdrawn" else NO_CONSENT)
+        update.update({"is_active": False, "deactivated_reason": reason})
     if (profile.get("consent") or {}) == consent_info and not goes_offline and not claim:
         return "unchanged"
     update.update({"updated_at": now, "updated_by": ACTOR})
@@ -610,11 +688,19 @@ async def run_sync(db=None, *, full: bool | None = None) -> dict:
                 except DolibarrError as exc:
                     if exc.kind == "not_found":
                         await end_membership_of_gone_member(db, link)
+                        if await take_gone_member_offline(db, link["member_id"]):
+                            counts["directory"] += 1
                         counts["gone"] += 1
+                        seen_ids.add(int(link["member_id"]))
                     continue
                 counts[await apply_summary(db, settings, link, summary)] += 1
                 if await sync_directory_entry(db, settings, client, link, summary) in DIRECTORY_CHANGES:
                     counts["directory"] += 1
+                seen_ids.add(int(link["member_id"]))
+            # Verzeichnisprofile ohne Konto (#1536): auch sie gehören in den Vollabgleich - gefunden über die Nummer.
+            await _sweep_directory_profiles(db, settings, client, seen_ids, counts)
+            if await directory_follows_consent(db, settings):
+                counts["directory"] += await _take_unmatched_profiles_offline(db)
     except DolibarrError as exc:
         # Fehlversuche in Folge (#3123): der Alarm wartet bei Netzfehlern auf mehrere davon (``report_outcome``).
         streak = int(state.get("fail_streak") or 0) + 1
@@ -637,6 +723,41 @@ async def run_sync(db=None, *, full: bool | None = None) -> dict:
         fields["last_full_at"] = fields["last_ok_at"]
     await _save_state(db, fields)
     return {"ok": True, "full": bool(full), "live": live, **counts}
+
+
+async def _sweep_directory_profiles(db, settings: dict, client: DolibarrClient, seen_ids: set[int], counts: dict) -> None:
+    """Nach dem Vollabgleich: jedes Profil mit Mitgliedsnummer, das der Lauf nicht gesehen hat, einzeln nachlesen.
+    Gibt es das Mitglied nicht mehr, geht das Profil offline; sonst gilt die Einwilligung wie bei allen anderen.
+    Die Nummern aktiver Mitglieder ohne Einwilligung, die der Lauf nicht mehr sieht, fallen aus der Zählung."""
+    member_ids = {int(row["dolibarr_member_id"]) async for row in db.club_member_profiles.find(
+        {"dolibarr_member_id": {"$ne": None}}, {"_id": 0, "dolibarr_member_id": 1}) if row.get("dolibarr_member_id")}
+    for member_id in sorted(member_ids - seen_ids):
+        try:
+            summary = await client.member_summary(member_id)
+        except DolibarrError as exc:
+            if exc.kind == "not_found" and await take_gone_member_offline(db, member_id):
+                counts["directory"] += 1
+            continue
+        seen_ids.add(member_id)
+        link = await verified_link_for_member(db, settings, member_id)
+        if await sync_directory_entry(db, settings, client, link, summary) in DIRECTORY_CHANGES:
+            counts["directory"] += 1
+    stale = [mid for mid in (await sync_state(db)).get("directory_anonymous_ids") or [] if mid not in seen_ids]
+    if stale:
+        await db.settings.update_one({"id": STATE_ID}, {"$pull": {"directory_anonymous_ids": {"$in": stale}}})
+
+
+async def _take_unmatched_profiles_offline(db) -> int:
+    """Nach dem Vollabgleich (#1536): ein öffentliches Profil, das keinem Mitglied zugeordnet ist, hat keine Einwilligung -
+    etwa ein altes, von Hand angelegtes ohne Nummer und Konto. Es geht offline (Grund `no_consent`). Findet ein späterer
+    Lauf das Mitglied mit Einwilligung, schaltet er es wieder ein."""
+    result = await db.club_member_profiles.update_many(
+        {"is_active": {"$ne": False}, "dolibarr_member_id": None},
+        {"$set": {"is_active": False, "deactivated_reason": NO_CONSENT, "updated_at": now_utc().isoformat(), "updated_by": ACTOR}},
+    )
+    if result.modified_count:
+        logger.info("[dolibarr] Verzeichnis: %s Profile ohne Zuordnung offline", result.modified_count)
+    return int(result.modified_count)
 
 
 # ---------------------------------------------------------------- Alarm (#517, entprellt #3123)
@@ -764,6 +885,7 @@ async def process_pending(db=None) -> dict:
             if exc.kind == "not_found":
                 if link:
                     await end_membership_of_gone_member(db, link)
+                await take_gone_member_offline(db, entry["member_id"])  # auch ohne Konto (#1536)
                 await db.dolibarr_pending.delete_one({"key": entry["key"]})
             else:
                 await retry_or_drop(db, entry)

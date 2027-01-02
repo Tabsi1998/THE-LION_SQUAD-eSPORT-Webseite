@@ -110,21 +110,21 @@ async def test_directory_entry_follows_the_consent_in_dolibarr(flow, fake):
     assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
     assert (await profile_of(flow, paula))["is_active"] is False
 
-    # Ein vom Mitglied selbst angelegter Eintrag geht bei Widerruf ebenfalls offline; ohne Einwilligung bleibt er, wie er ist.
+    # Ein vom Mitglied selbst angelegter Eintrag ist ohne Einwilligung nicht öffentlich (#1536) - erst recht nach einem Widerruf.
     max_ = await linked_member(flow, fake, "max", 13, firstname="Max", lastname="Muster")
     await flow.db.club_member_profiles.insert_one({"id": "cp-max", "user_id": max_["id"], "slug": "max", "display_name": "Max", "gamertag": "max", "is_active": True, "source": "member"})
-    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
-    assert (await profile_of(flow, max_))["is_active"] is True
-    fake.member_consents[13] = {"verzeichnis": {"state": "withdrawn", "version": 1, "moment": "2026-09-25T10:00:00+00:00"}}
     assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 1
-    assert (await profile_of(flow, max_))["deactivated_reason"] == "consent_withdrawn"
+    assert (await profile_of(flow, max_))["is_active"] is False and (await profile_of(flow, max_))["deactivated_reason"] == "no_consent"
+    fake.member_consents[13] = {"verzeichnis": {"state": "withdrawn", "version": 1, "moment": "2026-09-25T10:00:00+00:00"}}
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0, "schon offline"
+    assert (await profile_of(flow, max_))["consent"]["state"] == "withdrawn"
 
     # Der Admin sieht Herkunft, Einwilligung und Grund.
     admin = await flow.add_user(role="superadmin", name="admin")
     flow.act_as(admin)
     rows = {row["user_id"]: row for row in (await flow.get("/api/membership/profiles/admin/all")).json()}
     assert rows[paula["id"]]["source"] == "dolibarr" and rows[paula["id"]]["consent"]["state"] == "given"
-    assert rows[max_["id"]]["deactivated_reason"] == "consent_withdrawn"
+    assert rows[max_["id"]]["deactivated_reason"] == "no_consent" and rows[max_["id"]]["consent"]["state"] == "withdrawn"
     features = {row["key"]: row for row in (await flow.get("/api/admin/dolibarr/status")).json()["features"]}
     assert features["directory"]["enabled"] is True and features["directory"]["state"] == "Einwilligung „verzeichnis“ · 1 Einträge aus Dolibarr"
     assert features["directory"]["where"] == "/admin/dolibarr?tab=features"  # alle Schalter an einem Ort (#510)
@@ -201,14 +201,28 @@ async def test_profile_fields_and_photo_come_from_dolibarr_when_the_club_keeps_t
     assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
     assert len([call for call in fake.calls if call[0].endswith("/photo")]) == photo_calls
 
-    # Leer in Dolibarr: die Website behält ihren Stand. Gefüllt in Dolibarr: Dolibarr führt, auch über eine Änderung des Vorstands hinweg.
-    fake.member_profiles[12]["bio"] = ""
-    await flow.db.club_member_profiles.update_one({"id": profile["id"]}, {"$set": {"bio": "Von der Website gepflegt."}})
-    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
-    assert (await profile_of(flow, paula))["bio"] == "Von der Website gepflegt."
+    # Was aus Dolibarr kam und niemand geändert hat, folgt Dolibarr weiter.
     fake.member_profiles[12]["bio"] = "Neu aus Dolibarr."
     assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 1
     assert (await profile_of(flow, paula))["bio"] == "Neu aus Dolibarr."
+
+    # Eine Quelle je Feld (#1536): was der Vorstand auf der Website pflegt, überschreibt der Abgleich nicht mehr -
+    # weder wenn Dolibarr leer ist noch wenn dort etwas Neues steht.
+    flow.act_as(await flow.add_user(role="club_admin", name="vorstand"))
+    edited = await flow.patch(f"/api/membership/profiles/admin/{profile['id']}", json={"bio": "Von der Website gepflegt.", "games": ["LS22"]})
+    assert edited.status_code == 200, edited.text
+    fake.member_profiles[12]["bio"] = ""
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
+    assert (await profile_of(flow, paula))["bio"] == "Von der Website gepflegt."
+    fake.member_profiles[12].update({"bio": "Noch neuer aus Dolibarr.", "games": ["F1 25"]})
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
+    profile = await profile_of(flow, paula)
+    assert profile["bio"] == "Von der Website gepflegt." and profile["games"] == ["LS22"] and profile["platforms"] == ["PC"]
+    # Leert der Vorstand das Feld, füllt es der Abgleich wieder aus Dolibarr.
+    await flow.patch(f"/api/membership/profiles/admin/{profile['id']}", json={"bio": ""})
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 1
+    assert (await profile_of(flow, paula))["bio"] == "Noch neuer aus Dolibarr."
+    flow.act_as(paula)
 
     # Ein neues Foto auf der Mitgliedskarte: neue Datei, neue Adresse; ohne Foto in Dolibarr bleibt das alte stehen.
     fake.member_profiles[12]["photo"] = PNG + b"-neu"
@@ -218,6 +232,11 @@ async def test_profile_fields_and_photo_come_from_dolibarr_when_the_club_keeps_t
     fake.member_profiles[12]["photo"] = None
     assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
     assert (await profile_of(flow, paula))["photo_url"] == profile["photo_url"]
+    # Ein Foto, das der Vorstand hochlädt, bleibt - auch wenn auf der Mitgliedskarte ein neues auftaucht (#1536).
+    await flow.db.club_member_profiles.update_one({"id": profile["id"]}, {"$set": {"photo_url": "/api/static/uploads/vorstand-paula.png"}})
+    fake.member_profiles[12]["photo"] = PNG + b"-noch-neuer"
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
+    assert (await profile_of(flow, paula))["photo_url"] == "/api/static/uploads/vorstand-paula.png"
 
     # Widerruf: der Eintrag geht offline, das Modul gibt das Profil nicht mehr heraus.
     fake.member_consents[12]["profil"]["state"] = "withdrawn"
@@ -343,3 +362,164 @@ def test_module_1_1_profile_is_read_as_fields():
         {"code": "bio", "label": "Kurztext", "type": "textarea", "editable": False, "value": None, "max_length": 2000},
         {"code": "games", "label": "Spiele", "type": "text", "editable": False, "value": "TFT, Rocket League", "max_length": 255},
     ]
+
+
+async def consent_code(flow, fake, code="verzeichnis"):
+    await flow.db.settings.update_one({"id": "dolibarr"}, {"$set": {"directory_consent_code": code}})
+    fake.consent_texts.append({"code": code, "label": "Nennung", "version": 1, "text": "…"})
+
+
+GIVEN = {"state": "given", "version": 1, "moment": "2026-09-25T09:00:00+00:00"}
+
+
+@pytest.mark.asyncio
+async def test_a_member_deleted_in_dolibarr_goes_offline_even_without_an_account(flow, fake):
+    """#1536: Verschwindet ein Mitglied in Dolibarr, geht sein Verzeichnisprofil offline - gefunden über die Nummer,
+    auch wenn kein Website-Konto verknüpft ist. Der Vollabgleich liest dafür jedes Profil mit Nummer nach; das
+    Nachlesen per Webhook macht dasselbe."""
+    await connect(flow)
+    await consent_code(flow, fake)
+    for member_id, first in ((13, "Max"), (14, "Mia")):
+        fake.add(member(member_id, firstname=first, lastname="Muster"))
+        fake.member_consents[member_id] = {"verzeichnis": dict(GIVEN)}
+    await dolibarr_sync.run_sync(flow.db, full=True)
+    assert await flow.db.club_member_profiles.count_documents({"is_active": True}) == 2
+
+    # Vollabgleich: Max fehlt in der Liste und ist auch einzeln nicht mehr da.
+    del fake.members[13]
+    result = await dolibarr_sync.run_sync(flow.db, full=True)
+    assert result["directory"] == 1
+    gone = await flow.db.club_member_profiles.find_one({"dolibarr_member_id": 13}, {"_id": 0})
+    assert gone["is_active"] is False and gone["deactivated_reason"] == "member_gone" and gone["user_id"] is None
+    flow.act_as(None)
+    assert [p["display_name"] for p in (await flow.get("/api/membership/profiles")).json()] == ["Mia Muster"]
+
+    # Webhook: Mia wird gelöscht, das Nachlesen bekommt 404.
+    del fake.members[14]
+    settings = await dolibarr_client.load_settings(flow.db)
+    delay = dolibarr_sync.PENDING_DELAY_SECONDS
+    dolibarr_sync.PENDING_DELAY_SECONDS = 0
+    try:
+        await dolibarr_sync.queue_member(flow.db, settings, 14)
+        await dolibarr_sync.process_pending(flow.db)
+    finally:
+        dolibarr_sync.PENDING_DELAY_SECONDS = delay
+    assert (await flow.db.club_member_profiles.find_one({"dolibarr_member_id": 14}, {"_id": 0}))["deactivated_reason"] == "member_gone"
+    assert (await flow.get("/api/membership/profiles")).json() == []
+
+
+@pytest.mark.asyncio
+async def test_members_without_consent_are_counted_anonymously_and_stay_offline(flow, fake):
+    """#1536, Entscheidung 08.12.2026: aktive Mitglieder ohne Einwilligung erscheinen nur anonym - öffentlich steht ihre
+    Zahl, kein Name und kein Bild. Ein vom Vorstand angelegtes Profil geht ohne Einwilligung offline, der Vorstand
+    kann es nicht freischalten; gibt das Mitglied die Einwilligung, ist es sofort wieder mit Namen da. Einen eigenen
+    Schalter hat das Mitglied nicht mehr."""
+    await connect(flow)
+    await consent_code(flow, fake)
+    paula = await linked_member(flow, fake, "paula", 12)
+    await flow.db.memberships.insert_one({"id": "m-paula", "user_id": paula["id"], "member_status": "active", "membership_type": "ordinary"})
+    manual = await manual_profile(flow, slug="killerketchup_2000", user_id=paula["id"])
+    fake.add(member(13, firstname="Max", lastname="Muster"))
+    fake.add(member(14, status="terminated", firstname="Ex", lastname="Mitglied"))
+
+    flow.act_as(None)
+    assert (await flow.get("/api/membership/count")).json()["anonymous"] == 0, "vor dem ersten Abgleich weiß die Website nichts"
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 1
+    row = await flow.db.club_member_profiles.find_one({"id": manual["id"]}, {"_id": 0})
+    assert row["is_active"] is False and row["deactivated_reason"] == "no_consent" and row["bio"] == "Farmt seit 2019.", "die Pflege bleibt"
+    assert (await flow.get("/api/membership/profiles")).json() == []
+    assert (await flow.get("/api/membership/profiles/killerketchup_2000")).status_code == 404
+    count = (await flow.get("/api/membership/count")).json()
+    assert count["anonymous"] == 2 and count["listed"] == 0, "Paula und Max anonym, das ehemalige Mitglied gar nicht"
+
+    # Das Mitglied sieht, warum es nicht mit Namen dasteht - und kann sich nicht selbst eintragen.
+    flow.act_as(paula)
+    own = (await flow.get("/api/membership/me/directory")).json()
+    assert own["eligible"] is True and own["listed"] is False and own["anonymous"] is True and own["follows_consent"] is True
+    assert own["consent_state"] == "none" and own["slug"] is None
+    assert (await flow.put("/api/membership/me/directory", json={"listed": True})).status_code == 405
+
+    # Der Vorstand kann das Profil ohne Einwilligung nicht freischalten, aber weiter pflegen.
+    vorstand = await flow.add_user(role="club_admin", name="vorstand")
+    flow.act_as(vorstand)
+    refused = await flow.patch(f"/api/membership/profiles/admin/{manual['id']}", json={"is_active": True})
+    assert refused.status_code == 409 and "Einwilligung" in refused.json()["detail"]
+    assert (await flow.patch(f"/api/membership/profiles/admin/{manual['id']}", json={"bio": "Neu.", "is_active": False})).status_code == 200
+    # Der Vorstand kann es weiter einem Vorstandsposten zuordnen.
+    assert manual["id"] in [p["id"] for p in (await flow.get("/api/board/assignable-users")).json()]
+
+    # Einwilligung gegeben: wieder online mit Namen, nicht mehr anonym.
+    fake.member_consents[12] = {"verzeichnis": dict(GIVEN)}
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 1
+    flow.act_as(None)
+    assert [p["gamertag"] for p in (await flow.get("/api/membership/profiles")).json()] == ["KillerKetchup_2000"]
+    assert (await flow.get("/api/membership/count")).json()["anonymous"] == 1
+    flow.act_as(paula)
+    own = (await flow.get("/api/membership/me/directory")).json()
+    assert own["listed"] is True and own["anonymous"] is False and own["slug"] == "killerketchup_2000" and own["consent_state"] == "given"
+
+    # Was der Vorstand selbst offline nimmt, schaltet der Abgleich nicht wieder ein.
+    flow.act_as(vorstand)
+    assert (await flow.patch(f"/api/membership/profiles/admin/{manual['id']}", json={"is_active": False})).json()["deactivated_reason"] == "board"
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
+    assert (await flow.db.club_member_profiles.find_one({"id": manual["id"]}))["is_active"] is False
+    # Paula hat eingewilligt: offline durch den Vorstand ist nicht „anonym“.
+    flow.act_as(paula)
+    own = (await flow.get("/api/membership/me/directory")).json()
+    assert own["listed"] is False and own["consent_state"] == "given" and own["anonymous"] is False
+
+    # Max tritt aus: er fällt aus der anonymen Zahl.
+    fake.members[13]["status"] = "terminated"
+    await dolibarr_sync.run_sync(flow.db, full=True)
+    flow.act_as(None)
+    assert (await flow.get("/api/membership/count")).json()["anonymous"] == 0
+
+
+@pytest.mark.asyncio
+async def test_board_offline_holds_for_a_profile_the_sync_created(flow, fake):
+    """#1536: Auch ein Profil, das der Abgleich selbst angelegt hat, bleibt offline, wenn der Vorstand es ausschaltet -
+    trotz Einwilligung. Erst der Vorstand schaltet es wieder ein."""
+    await connect(flow)
+    await consent_code(flow, fake)
+    fake.add(member(13, firstname="Max", lastname="Muster"))
+    fake.member_consents[13] = {"verzeichnis": dict(GIVEN)}
+    await dolibarr_sync.run_sync(flow.db, full=True)
+    row = await flow.db.club_member_profiles.find_one({"dolibarr_member_id": 13}, {"_id": 0})
+    assert row["source"] == "dolibarr" and row["is_active"] is True
+
+    flow.act_as(await flow.add_user(role="club_admin", name="vorstand"))
+    off = await flow.patch(f"/api/membership/profiles/admin/{row['id']}", json={"is_active": False})
+    assert off.json()["deactivated_reason"] == "board"
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
+    assert (await flow.db.club_member_profiles.find_one({"id": row["id"]}))["is_active"] is False
+    back = await flow.patch(f"/api/membership/profiles/admin/{row['id']}", json={"is_active": True})
+    assert back.status_code == 200 and back.json()["is_active"] is True
+
+
+@pytest.mark.asyncio
+async def test_profiles_the_sync_cannot_match_are_not_public(flow, fake):
+    """#1536 Nachtrag: Ein lokal angelegter Eintrag ist ohne Einwilligung nie öffentlich. Ein neues Profil vom Vorstand
+    wartet offline, bis der Abgleich das Mitglied mit Einwilligung findet. Ein altes Profil ohne Nummer und Konto, das der
+    Vollabgleich keinem Mitglied zuordnet, geht offline. Am Vorstandsposten steht dann der Name, aber kein Foto."""
+    await connect(flow)
+    await consent_code(flow, fake)
+    legacy = await manual_profile(flow, id="p-alt", slug="alt", display_name="Alt Profil", gamertag="AltProfil", real_name="Alt Profil")
+    await flow.db.board_positions.insert_one({"id": "pos-1", "slug": "kassier", "title_male": "Kassier", "user_id": legacy["id"], "is_active": True, "order_index": 1})
+    fake.add(member(13, firstname="Max", lastname="Muster"))
+    fake.member_consents[13] = {"verzeichnis": dict(GIVEN)}
+
+    flow.act_as(await flow.add_user(role="club_admin", name="vorstand"))
+    created = (await flow.post("/api/membership/profiles/admin", json={"display_name": "Max Muster", "real_name": "Max Muster", "gamertag": "MaxPower"})).json()
+    assert created["is_active"] is False and created["deactivated_reason"] == "no_consent"
+    refused = await flow.patch(f"/api/membership/profiles/admin/{created['id']}", json={"is_active": True})
+    assert refused.status_code == 409
+
+    await dolibarr_sync.run_sync(flow.db, full=True)
+    rows = {r["id"]: r for r in await flow.db.club_member_profiles.find({}, {"_id": 0}).to_list(10)}
+    assert len(rows) == 2, "keine zweite Karte für Max"
+    assert rows[created["id"]]["is_active"] is True and rows[created["id"]]["dolibarr_member_id"] == 13
+    assert rows[legacy["id"]]["is_active"] is False and rows[legacy["id"]]["deactivated_reason"] == "no_consent"
+    flow.act_as(None)
+    assert [p["gamertag"] for p in (await flow.get("/api/membership/profiles")).json()] == ["MaxPower"]
+    holder = next(p for p in (await flow.get("/api/board", params={"manual": "true"})).json() if p["id"] == "pos-1")["user"]
+    assert holder["display_name"] == "Alt Profil" and holder["photo_url"] is None and holder["profile_url"] is None

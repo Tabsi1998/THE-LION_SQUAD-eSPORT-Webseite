@@ -62,33 +62,35 @@ test("ohne Zuordnung lässt sie sich anfragen – bestätigt wird sie vom Vorsta
   await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/membership/dolibarr/link-request", { member_ref: "12" }));
 });
 
-test("aktive Mitglieder tragen sich ins Verzeichnis ein und pflegen ihren Eintrag (#410)", async () => {
-  const user = userEvent.setup();
+test("der Eintrag im Verzeichnis ist nur Anzeige: mit Einwilligung mit Namen, ohne anonym (#1536)", async () => {
   const me = { membership, is_active_member: true, dolibarr: null };
-  let directory = { eligible: true, listed: false, blocked: false, editorial: false, slug: null, entry: { display_name: "Paula", gamertag: "paula", photo_url: "", bio: "", games: ["Rocket League"], platforms: ["PC"] } };
+  let directory = { eligible: true, listed: true, blocked: false, editorial: true, slug: "paula", follows_consent: true, consent_state: "given", anonymous: false, entry: { display_name: "Paula", gamertag: "paula", photo_url: "", bio: "", games: [], platforms: [] } };
   apiMock.get.mockImplementation(async (url) => ({ data: url === "/membership/me/directory" ? directory : me }));
-  apiMock.put.mockImplementation(async (url, body) => {
-    directory = { ...directory, ...(body.listed !== undefined ? { listed: body.listed, slug: "paula" } : {}), entry: { ...directory.entry, ...(body.gamertag !== undefined ? { gamertag: body.gamertag, games: body.games, platforms: body.platforms, bio: body.bio } : {}) } };
-    return { data: directory };
-  });
-  renderPage();
-  const toggle = await screen.findByTestId("membership-directory-switch");
-  expect(toggle).toHaveAttribute("aria-checked", "false");
-  expect(screen.queryByTestId("membership-directory-form")).toBeNull();
-
-  await user.click(toggle);
-  await waitFor(() => expect(apiMock.put).toHaveBeenCalledWith("/membership/me/directory", { listed: true }));
-  expect(await screen.findByTestId("membership-directory-form")).toBeInTheDocument();
+  const { unmount } = renderPage();
+  expect(await screen.findByTestId("membership-directory-status")).toHaveTextContent("Du stehst mit Namen und Foto im Mitgliederverzeichnis.");
   expect(screen.getByTestId("membership-directory-link")).toHaveAttribute("href", "/members/paula");
-  expect(screen.getByTestId("membership-directory-games")).toHaveValue("Rocket League");
+  expect(screen.getByTestId("membership-directory-source")).toHaveTextContent("Gesteuert über deine Einwilligungen. Bio, Foto und Funktion pflegt der Vorstand.");
+  // Kein Schalter und kein Formular mehr: das Mitglied trägt sich nicht selbst ein oder aus.
+  expect(screen.queryByTestId("membership-directory-switch")).toBeNull();
+  expect(screen.queryByTestId("membership-directory-form")).toBeNull();
+  unmount();
 
-  await user.clear(screen.getByTestId("membership-directory-gamertag"));
-  await user.type(screen.getByTestId("membership-directory-gamertag"), "PaulaGG");
-  await user.clear(screen.getByTestId("membership-directory-games"));
-  await user.type(screen.getByTestId("membership-directory-games"), "F1 25, Rocket League");
-  await user.click(screen.getByTestId("membership-directory-save"));
-  await waitFor(() => expect(apiMock.put).toHaveBeenLastCalledWith("/membership/me/directory", { gamertag: "PaulaGG", games: ["F1 25", "Rocket League"], platforms: ["PC"], bio: "" }));
-  expect(toastMock.success).toHaveBeenCalledWith("Eintrag gespeichert.");
+  directory = { ...directory, listed: false, slug: null, consent_state: "none", anonymous: true };
+  renderPage();
+  expect(await screen.findByTestId("membership-directory-status")).toHaveTextContent("nur anonym, ohne Namen und Bild");
+  expect(screen.queryByTestId("membership-directory-link")).toBeNull();
+  expect(screen.getByTestId("membership-directory-consents")).toHaveAttribute("href", "/einstellungen/datenschutz?tab=einwilligungen");
+  expect(apiMock.put).not.toHaveBeenCalled();
+});
+
+test("eingewilligt, aber offline: kein Text über anonym und kein Weg zu den Einwilligungen (#1536)", async () => {
+  const me = { membership, is_active_member: true, dolibarr: null };
+  const directory = { eligible: true, listed: false, blocked: false, editorial: true, slug: null, follows_consent: true, consent_state: "given", anonymous: false, entry: { display_name: "Paula", gamertag: "paula", photo_url: "", bio: "", games: [], platforms: [] } };
+  apiMock.get.mockImplementation(async (url) => ({ data: url === "/membership/me/directory" ? directory : me }));
+  renderPage();
+  expect(await screen.findByTestId("membership-directory-status")).toHaveTextContent("Dein Eintrag ist gerade offline.");
+  expect(screen.getByTestId("membership-directory-status")).not.toHaveTextContent("anonym");
+  expect(screen.queryByTestId("membership-directory-consents")).toBeNull();
 });
 
 test("Einwilligungen aus der Mitgliederverwaltung: Stand, Zustimmen nur nach dem Lesen, Widerruf sofort (#329)", async () => {
