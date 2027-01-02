@@ -93,6 +93,26 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
   für die ganze App die Layout-Animationen aus; es kamen spürbar weniger Bilder durch. Deshalb gleitet die Unterseite als
   Ganzes. Neu versuchen, wenn Reanimated die Funktion ohne Versuchs-Schalter anbietet.
 
+## Profilbild und Platzhalter (#1319)
+
+- Personen und Teams ohne Bild bekommen überall denselben Platzhalter: `components/tls/Avatar.jsx` im Web,
+  `mobile/src/components/Avatar.tsx` in der App. Mit Foto zeigt der Baustein das Bild in passender Größe
+  (`SizedImage` bzw. `MediaImage`), sonst zwei Buchstaben auf einem dunklen Verlauf.
+- Die Rechnung steht in `lib/avatarPlaceholder.js` (Web) und `mobile/src/lib/avatarPlaceholder.ts` (App): Buchstaben aus
+  den ersten zwei Wörtern (ein zusammengeschriebener Name zählt an seinen Großbuchstaben), sonst die ersten zwei
+  Zeichen; eine von sechs ruhigen Farben aus der Konto-ID, ohne Konto aus dem Namen. Teams bekommen nie die Konto-ID
+  dessen, der sie angemeldet hat, sondern ihre Farbe aus dem Namen. Beide Tests lesen dieselben festen Beispiele aus
+  `mobile/src/lib/avatarPlaceholder.examples.json` – wer die Rechnung ändert, ändert sie auf beiden Seiten.
+- Fotos laden verzögert; oben im Bild (großes Profilbild) `priority`, im Chat-Kopf `loading="eager"`.
+- Rund, 24, 32, 40, 48 oder 96 px; im Level-Rahmen `fill`. `member` setzt die kleine goldene Krone – nur, wo die
+  Mitgliedschaft schon sichtbar ist (Spielerliste, Profil, eigenes Dashboard).
+- Umgestellt: Spielerliste, Profil, Dashboard, Turnierbaum, Freunde und Chat-Kopf im Web; Profil, Kopf der Einstellungen,
+  Freunde und Chats in der App. Die übrigen eigenen Ersatz-Bilder folgen: Community (graues Personen-Symbol),
+  Teilnehmer, Spielplan, Podium, TV, Teamseite, Vereinsverzeichnis, Turnierweg im Profil und Benachrichtigungen; in der
+  App Teams, Teilnehmer, Profil-Bearbeitung und Benachrichtigungen.
+- Prüfung: `e2e/platzhalter.spec.js` (Buchstaben, Farbe, Krone, Team nach Namen) bei jedem Lauf, dazu der
+  Bildvergleich `e2e/bildvergleich/platzhalter.spec.js` mit denselben Daten (`platzhalter-daten.js`).
+
 ## Laden ohne Springen (#1679)
 
 - Beim Laden steht ein Skelett in der Form des Inhalts, nie ein Kreisel: `components/tls/Skeleton.jsx` (`SkeletonLines`,

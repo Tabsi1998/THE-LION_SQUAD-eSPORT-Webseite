@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, resolveMediaUrl } from "@/lib/api";
+import { api } from "@/lib/api";
 import { missingLabels } from "@/lib/profileCompleteness";
 import { useAuth } from "@/context/AuthContext";
 import { PublicLayout } from "@/components/tls/PublicLayout";
@@ -12,7 +12,7 @@ import { DiscordLinkHint } from "@/components/tls/DiscordLinkHint";
 import { AchievementsTile, useAchievementSummary } from "@/components/tls/AchievementsTile";
 import { AccountLevelProgress, accountLevelTier } from "@/components/tls/AccountLevel";
 import { LevelAvatarFrame, PrestigeName, useCrownFor } from "@/components/tls/LevelAvatarFrame";
-import { LazyImg } from "@/components/tls/LazyImg";
+import { Avatar } from "@/components/tls/Avatar";
 import { useZuTunDaten } from "@/hooks/useZuTunDaten";
 import { DashboardNotifications } from "./DashboardNotifications";
 import { dashboardActions, registrationLabel, seasonLine, splitHomeTimeline, timelineItems } from "@/lib/dashboard";
@@ -48,23 +48,13 @@ const OPEN_MATCH_STATUSES = new Set(["ready", "scheduled", "in_progress", "waiti
 
 // Löwen-Rahmen (#2753): derselbe Rahmen wie im Profil - mit Level-Schild, Rang und Krone.
 function DashboardFrame({ user, level }) {
-  const [imageFailed, setImageFailed] = useState(false);
   const crown = useCrownFor(user?.id);
-  const avatarUrl = user?.avatar_url ? resolveMediaUrl(user.avatar_url) : "";
-  const label = user?.display_name || user?.username || "Profil";
-  const initials = (label || "TLS").slice(0, 2).toUpperCase();
-
-  useEffect(() => {
-    setImageFailed(false);
-  }, [avatarUrl]);
-
+  const label = user?.display_name || user?.username || "";
+  // Platzhalter (#1319): dieselben Buchstaben und dieselbe Farbe wie in Spielerliste und Baum. Die eigene
+  // Mitgliedschaft sieht man selbst ohnehin - daher die kleine Krone.
   return (
     <LevelAvatarFrame level={level?.level || 1} prestige={level?.prestige || 0} crown={crown} size="card" className="shrink-0" testId="dashboard-avatar-frame">
-      {avatarUrl && !imageFailed ? (
-        <LazyImg src={avatarUrl} widths={[160, 320]} sizes="150px" alt="" className="w-full h-full object-cover" onError={() => setImageFailed(true)} />
-      ) : (
-        <div className="w-full h-full bg-gradient-to-br from-brand/20 to-[#121212] flex items-center justify-center tls-type-section tls-type-num text-brand">{initials}</div>
-      )}
+      <Avatar fill size={150} src={user?.avatar_url} id={user?.id} name={label} member={Boolean(user?.is_club_member)} testId="dashboard-avatar" />
     </LevelAvatarFrame>
   );
 }

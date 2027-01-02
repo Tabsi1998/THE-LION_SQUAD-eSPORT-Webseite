@@ -2,11 +2,10 @@ import { treeSlotLabel } from "@/lib/bracketNames";
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { animate } from "framer-motion";
 import { Link, useInRouterContext } from "react-router-dom";
-import { resolveMediaUrl } from "@/lib/api";
+import { Avatar } from "@/components/tls/Avatar";
 import { formatMatchStatus, stationText } from "@/lib/tournamentLabels";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
-import { initials } from "@/lib/slotSource";
 import { InlineMatchClock } from "@/components/tls/live/MatchClock";
 import { MOTION, motionAllowed } from "@/lib/motion";
 import { heatText, isDone, isLive, isOut, isWalkover, markedNoShow, matchFate, slotDraw, soloAdvance } from "@/lib/bracketGraph";
@@ -168,16 +167,15 @@ function CountUp({ value, run = false, delay = 0 }) {
   return <span ref={ref} className="tabular-nums">{value}</span>;
 }
 
-/** Bild oder Kürzel (#833) - gestrichelt nur für freie Plätze. */
-function SlotAvatar({ avatar, label, empty }) {
-  if (avatar) return <img src={resolveMediaUrl(avatar)} alt="" className="tls-bracket-avatar w-5 h-5 rounded-sm object-cover shrink-0" />;
-  const short = empty ? "" : initials(label);
-  if (!short) return <span className="tls-bracket-avatar w-5 h-5 rounded-sm border border-dashed border-white/15 shrink-0" aria-hidden="true" />;
-  return (
-    <span className="tls-bracket-avatar w-5 h-5 rounded-sm border border-white/10 bg-white/[0.05] tls-type-small font-bold text-white/65 flex items-center justify-center shrink-0" aria-hidden="true" data-testid="bracket-initials">
-      {short}
-    </span>
-  );
+/**
+ * Bild oder Platzhalter (#833, #1319) - gestrichelt nur für freie Plätze. Der Platzhalter ist derselbe wie in Spielerliste
+ * und Profil: zwei Buchstaben auf der Farbe des Kontos, ohne Konto (Gast, Team) auf der Farbe des Namens. Bei einem Team
+ * geht keine Konto-ID mit - `user_id` ist dort, wer das Team angemeldet hat, und das wechselt von Turnier zu Turnier. Die
+ * Mitgliedschaft ist im Baum nicht sichtbar, daher keine Krone.
+ */
+function SlotAvatar({ avatar, accountId, label, empty }) {
+  if (empty) return <span className="tls-bracket-avatar w-6 h-6 rounded-full border border-dashed border-white/15 shrink-0" aria-hidden="true" />;
+  return <Avatar className="tls-bracket-avatar" size={24} src={avatar} id={accountId} name={label} testId="bracket-initials" />;
 }
 
 function podiumMeta(rank) {
@@ -236,7 +234,7 @@ function PlayerRow({ match, slot, regMap, findMatch, result, played, isWinner, i
       className={`tls-bracket-row ${isWinner || qualified ? "is-winner" : ""} ${sweep ? "tls-winner-sweep" : ""} ${podium ? "is-podium" : ""}`}
     >
       <span className="w-4 shrink-0 text-right tls-type-small tls-type-num text-quiet">{seed || ""}</span>
-      <SlotAvatar avatar={reg?.user?.avatar_url || reg?.avatar_url} label={label} empty={!reg} />
+      <SlotAvatar avatar={reg?.user?.avatar_url || reg?.avatar_url} accountId={reg?.team_id ? null : reg?.user?.id || reg?.user_id} label={label} empty={!reg} />
       {/* Feste Kartenbreite im Baum: lange Namen und Platzhalter („Verlierer aus Winner Runde 1“) stehen mit 12 px in einer
           Zeile statt abgeschnitten - die begründete Ausnahme zur Stufe „Klein“ (14 px), wie vor der Schrift-Treppe. Passt
           ein Name trotzdem nicht, bricht er in eine zweite Zeile um, nie mit „…“ (#1314): an Leerzeichen und Bindestrich,

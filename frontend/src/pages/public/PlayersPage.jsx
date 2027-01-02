@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api, resolveMediaUrl } from "@/lib/api";
+import { api } from "@/lib/api";
 import { nameWrapClass } from "@/lib/headName";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { Reveal } from "@/components/tls/Reveal";
 import { useApiInvalidation } from "@/hooks/useApiInvalidation";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { Search, Crown } from "lucide-react";
+import { Search } from "lucide-react";
 import { AccountLevelPill, accountLevelFrameClass } from "@/components/tls/AccountLevel";
 import { LevelAvatarFrame, PrestigeName, useCrowns } from "@/components/tls/LevelAvatarFrame";
+import { Avatar } from "@/components/tls/Avatar";
 import { SkeletonList } from "@/components/tls/Skeleton";
 import { FriendsPanel } from "@/pages/user/profile/FriendsPanel";
 import { useAuth } from "@/context/AuthContext";
@@ -140,13 +141,8 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
               {/* Seitenübergang (#1678): das Bild fliegt ins Profil (PublicProfilePage, gleicher Schlüssel). */}
               <div className="relative shrink-0" data-vt-morph={`player-${String(p.username).toLowerCase()}`}>
                 <LevelAvatarFrame level={accountLevel} prestige={p.achievement_level?.prestige || 0} crown={crowns?.[p.id] || null} compact>
-                  {p.avatar_url ? (
-                    <img src={resolveMediaUrl(p.avatar_url)} alt={p.display_name} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <span className={`font-black ${isMember ? "text-honor" : "text-quiet"}`}>{(p.display_name || p.username)[0]}</span>
-                    </div>
-                  )}
+                  {/* Platzhalter (#1319): überall dieselben zwei Buchstaben und dieselbe Farbe, Mitglieder mit Krone. */}
+                  <Avatar fill size={92} src={p.avatar_url} id={p.id} name={p.display_name || p.username} alt={p.display_name || p.username} member={isMember} testId={`player-avatar-${p.username}`} />
                 </LevelAvatarFrame>
                 {p.profile_completeness != null && (
                   <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#0A0A0A] border border-white/20 flex items-center justify-center" title={`Profil ${p.profile_completeness}% komplett`}>
@@ -157,7 +153,6 @@ function PlayerGrid({ players, memberUsernames, crowns }) {
               <div className="flex-1 min-w-0 md:w-full xl:w-auto">
                 <div className="tls-card__title tls-type-card text-white flex items-baseline gap-1.5">
                   <span className={nameWrapClass(p.display_name || p.username)}><PrestigeName name={<BreakableName>{p.display_name || p.username}</BreakableName>} prestige={p.achievement_level?.prestige} testId={`player-name-${p.username}`} /></span>
-                  {isMember && <Crown className="w-3 h-3 text-honor shrink-0" />}
                 </div>
                 <div className={`tls-type-small text-white/45 ${nameWrapClass(p.username)}`}><BreakableName>{`@${p.username}`}</BreakableName></div>
               </div>

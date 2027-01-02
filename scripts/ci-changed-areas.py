@@ -105,6 +105,8 @@ WEB_UNIT_READS = {
     "mobile/src/lib/teamColors.ts",
     # gamePlaque.parity.test.js (#1317): die Plakette der App rechnet wie die im Web.
     "mobile/src/lib/gamePlaque.ts",
+    # avatarPlaceholder.test.js (#1319): die Platzhalter-Farben der App sind dieselben wie im Web.
+    "mobile/src/lib/avatarPlaceholder.ts", "mobile/src/lib/avatarPlaceholder.examples.json",
     "backend/models.py", "backend/services/round_labels.py", "backend/services/levels.py",
     "backend/services/public_phase.py", "backend/services/team_colors.py",
     # gamePlaque.test.js (#1317): dieselben Ersatzfarben wie der Server.
