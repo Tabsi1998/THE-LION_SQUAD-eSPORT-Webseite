@@ -677,48 +677,24 @@ export function ConsentsCard() {
   );
 }
 
-function toDirectoryForm(entry) {
-  return { gamertag: entry?.gamertag || "", games: (entry?.games || []).join(", "), platforms: (entry?.platforms || []).join(", "), bio: entry?.bio || "" };
-}
-
-function splitList(value) {
-  return String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
-}
-
-// Der eigene Eintrag im Mitgliederverzeichnis (#410): einschalten, Gamertag, Spiele, Plattformen
-// und eine kurze Bio pflegen; Name und Foto kommen vom Konto. Gesperrt heißt: nur der Vorstand
-// kann das aufheben.
+// Der eigene Eintrag im Mitgliederverzeichnis (#410, #1536): nur noch Anzeige. Ob jemand dort steht, folgt der
+// Mitgliedschaft und der Einwilligung in der Mitgliederverwaltung; Bio, Foto und Funktion pflegt der Vorstand.
+// Ohne Einwilligung zählt das Mitglied dort anonym, ohne Namen und Bild. Gesperrt heißt: nur der Vorstand hebt das auf.
 function DirectoryCard() {
   const [entry, setEntry] = useState(null);
-  const [form, setForm] = useState(toDirectoryForm(null));
-  const [busy, setBusy] = useState(false);
-  const load = useCallback(() => {
+  useEffect(() => {
     api.get("/membership/me/directory").then(({ data }) => {
-      if (data && typeof data.eligible === "boolean") { setEntry(data); setForm(toDirectoryForm(data.entry)); }
+      if (data && typeof data.eligible === "boolean") setEntry(data);
     }).catch(toastLoadFailed("Dein Eintrag im Mitgliederverzeichnis konnte nicht geladen werden."));
   }, []);
-  useEffect(() => { load(); }, [load]);
   if (!entry?.eligible) return null;
 
-  const save = async (patch, successText) => {
-    setBusy(true);
-    try {
-      const { data } = await api.put("/membership/me/directory", patch);
-      setEntry(data);
-      setForm(toDirectoryForm(data.entry));
-      toast.success(successText);
-    } catch (err) {
-      toast.error(formatApiError(err?.response?.data?.detail) || "Speichern hat nicht geklappt.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
-  const submit = (e) => {
-    e.preventDefault();
-    save({ gamertag: form.gamertag, games: splitList(form.games), platforms: splitList(form.platforms), bio: form.bio }, "Eintrag gespeichert.");
-  };
-  const inputClass = "w-full bg-[#0A0A0A] border border-white/10 focus:border-honor px-3 py-2 rounded-sm text-white tls-type-small focus:outline-none";
+  let status = "Deinen Eintrag legt der Vorstand an. Sobald er da ist, siehst du ihn hier.";
+  if (entry.blocked) status = null;
+  else if (entry.listed) status = "Du stehst mit Namen und Foto im Mitgliederverzeichnis.";
+  else if (entry.anonymous) status = entry.consent_state === "withdrawn"
+    ? "Du hast deine Einwilligung zur Nennung auf der Website widerrufen. Im Mitgliederverzeichnis zählst du deshalb nur anonym, ohne Namen und Bild."
+    : "Ohne deine Einwilligung zur Nennung auf der Website zählst du im Mitgliederverzeichnis nur anonym, ohne Namen und Bild.";
 
   return (
     <div className="mt-6 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="membership-directory-card">
@@ -729,39 +705,14 @@ function DirectoryCard() {
       {entry.blocked ? (
         <p className="mt-3 tls-type-body text-warn" data-testid="membership-directory-blocked">Dein Eintrag ist von der Vereinsverwaltung gesperrt. Wenn du meinst, das stimmt nicht, melde dich beim Vorstand.</p>
       ) : (
-        <div className="mt-3">
-          <SwitchRow
-            label="Im Mitgliederverzeichnis zeigen"
-            description="Auf der öffentlichen Seite „Vereinsmitglieder“ mit Gamertag, Foto, Spielen und Plattformen. Du kannst das jederzeit wieder ausschalten."
-            checked={entry.listed}
-            onCheckedChange={(next) => save({ listed: next }, next ? "Du stehst jetzt im Mitgliederverzeichnis." : "Dein Eintrag ist nicht mehr öffentlich.")}
-            disabled={busy}
-            testId="membership-directory-switch"
-          />
-        </div>
+        <p className="mt-3 tls-type-body text-white/75" data-testid="membership-directory-status">{status}</p>
       )}
-      {entry.listed && !entry.blocked && (
-        <form onSubmit={submit} className="mt-4 space-y-3" data-testid="membership-directory-form">
-          <div className="grid sm:grid-cols-3 gap-3">
-            <label className="block tls-type-label text-white/65">Gamertag
-              <input value={form.gamertag} onChange={(e) => set("gamertag", e.target.value)} maxLength={40} data-testid="membership-directory-gamertag" className={`mt-1 ${inputClass} normal-case tracking-normal font-normal`} />
-            </label>
-            <label className="block tls-type-label text-white/65">Spiele
-              <input value={form.games} onChange={(e) => set("games", e.target.value)} placeholder="F1 25, Rocket League" data-testid="membership-directory-games" className={`mt-1 ${inputClass} normal-case tracking-normal font-normal`} />
-            </label>
-            <label className="block tls-type-label text-white/65">Plattformen
-              <input value={form.platforms} onChange={(e) => set("platforms", e.target.value)} placeholder="PC, PS5" data-testid="membership-directory-platforms" className={`mt-1 ${inputClass} normal-case tracking-normal font-normal`} />
-            </label>
-          </div>
-          <label className="block tls-type-label text-white/65">Kurze Bio
-            <textarea value={form.bio} onChange={(e) => set("bio", e.target.value)} rows={3} maxLength={2000} data-testid="membership-directory-bio" className={`mt-1 ${inputClass} normal-case tracking-normal font-normal`} />
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={busy} data-testid="membership-directory-save" className="px-4 py-2 bg-honor text-black tls-type-label rounded-sm disabled:opacity-50">Eintrag speichern</button>
-            <span className="tls-type-small text-white/45">{entry.editorial ? "Name, Foto und Funktion pflegt die Vereinsverwaltung an deinem Profil." : "Name und Foto kommen von deinem Konto (Profil bearbeiten)."}</span>
-          </div>
-        </form>
+      {entry.anonymous && !entry.blocked && (
+        <Link to={`${BEREICH}/datenschutz?tab=einwilligungen`} data-testid="membership-directory-consents" className="tls-btn tls-btn--secondary mt-3 inline-flex min-h-11 items-center px-3 py-2 rounded-sm tls-type-label">Zu deinen Einwilligungen</Link>
       )}
+      <p className="mt-2 tls-type-small text-white/45" data-testid="membership-directory-source">
+        {entry.follows_consent ? "Gesteuert über deine Einwilligungen. " : ""}Bio, Foto und Funktion pflegt der Vorstand.
+      </p>
     </div>
   );
 }

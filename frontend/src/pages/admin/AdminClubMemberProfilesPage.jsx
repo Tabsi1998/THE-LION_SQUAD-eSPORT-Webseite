@@ -17,6 +17,15 @@ import { SkeletonList } from "@/components/tls/Skeleton";
 import { formatWhen } from "@/lib/datetime";
 
 import { ROLE_COLORS } from "@/lib/categoryColors";
+
+// Warum ein Profil offline ist (#410, #1536) - die Gründe setzt der Abgleich mit der Mitgliederverwaltung oder der Vorstand.
+const OFFLINE_REASONS = {
+  consent_withdrawn: "Einwilligung widerrufen – offline, zählt anonym",
+  no_consent: "Keine Einwilligung – offline, zählt anonym",
+  membership_ended: "Mitgliedschaft beendet – offline",
+  member_gone: "In der Mitgliederverwaltung gelöscht – offline",
+};
+
 const emptyForm = {
   display_name: "",
   gamertag: "",
@@ -166,7 +175,7 @@ export function ClubMemberProfilesAdminContent() {
                     {profile.source === "dolibarr" && <p className="mt-1 tls-type-label text-brand" data-testid={`club-member-dolibarr-${profile.id}`}>aus der Dolibarr-Einwilligung{profile.consent?.moment ? ` (${formatWhen(profile.consent.moment, { time: false })})` : ""}</p>}
                     {/* Mitgliedsnummer aus Dolibarr (#504): darüber findet der Abgleich die Karte wieder - ohne Konto heißt: Konto noch nicht verknüpft */}
                     {profile.dolibarr_member_id && <p className="tls-type-small text-quiet" data-testid={`club-member-number-${profile.id}`}>Mitglied Nr. {profile.dolibarr_member_id}{!profile.user_id ? " · ohne Konto" : ""}</p>}
-                    {profile.deactivated_reason === "consent_withdrawn" && <p className="tls-type-small font-bold text-warn" data-testid={`club-member-withdrawn-${profile.id}`}>Einwilligung widerrufen – offline</p>}
+                    {OFFLINE_REASONS[profile.deactivated_reason] && <p className="tls-type-small font-bold text-warn" data-testid={`club-member-offline-${profile.id}`}>{OFFLINE_REASONS[profile.deactivated_reason]}</p>}
                     {profile.directory_blocked && <p className="tls-type-label text-warn" data-testid={`club-member-blocked-${profile.id}`}>gesperrt</p>}
                   </div>
                   <span className="tls-type-small text-quiet font-mono">#{profile.order_index || 0}</span>
@@ -296,7 +305,8 @@ function ProfileModal({ entry, profiles = [], onClose, onSaved }) {
           <TextField label="Sortierung" type="number" value={form.order_index} onChange={(v) => set("order_index", v)} />
           <CheckField label="Öffentlich anzeigen" checked={form.is_active} onChange={(v) => set("is_active", v)} accent={ROLE_COLORS.honor} className="self-end pb-2" />
         </FormGrid>
-        <CheckField label="Für das Mitglied sperren" checked={form.directory_blocked} onChange={(v) => set("directory_blocked", v)} accent={ROLE_COLORS.warn} testId="club-member-blocked" hint="Der Eintrag geht offline, und das Mitglied kann ihn unter „Meine Mitgliedschaft“ nicht wieder einschalten, bis die Sperre weg ist." />
+        <p className="tls-type-small text-white/50" data-testid="club-member-consent-hint">Öffentlich mit Namen und Foto nur mit der Einwilligung des Mitglieds in der Mitgliederverwaltung – ohne sie zählt es im Verzeichnis anonym.</p>
+        <CheckField label="Sperren" checked={form.directory_blocked} onChange={(v) => set("directory_blocked", v)} accent={ROLE_COLORS.warn} testId="club-member-blocked" hint="Der Eintrag geht offline und bleibt es, auch wenn das Mitglied einwilligt – bis die Sperre weg ist." />
       </FormSection>
     </AdminSheet>
   );

@@ -463,17 +463,27 @@ den Eintrag an: Name aus der Mitgliederverwaltung, Foto und Spiele vom Website-K
 Weitere – Foto, Bio, Spiele, Anzeigename – pflegt der Vorstand unter *Mitglieder → Mitglieder → Öffentliche Profile*;
 der nächste Abgleich lässt es stehen. Der Klarname folgt der Mitgliederverwaltung nur, solange der
 Vorstand ihn nicht selbst gesetzt hat – soll bei jemandem der Nachname nicht öffentlich stehen,
-trägt der Vorstand nur den Vornamen ein; ein leeres Feld holt den Namen wieder aus Dolibarr. Ein
-Widerruf in Dolibarr nimmt den Eintrag beim nächsten Abgleich offline – auch einen Eintrag, den das
-Mitglied selbst per Opt-in angelegt hat; eine neue Zustimmung holt ihn samt Pflege zurück. Ein vom
-Vorstand gesperrter Eintrag bleibt gesperrt. Ohne ausgewählte Einwilligung ändert der Abgleich am
-Verzeichnis nichts.
+trägt der Vorstand nur den Vornamen ein; ein leeres Feld holt den Namen wieder aus Dolibarr.
+
+**Öffentlich nur mit Einwilligung (#1536):** Ob ein Profil mit Namen und Foto im Verzeichnis steht,
+folgt allein der Einwilligung und der aktiven Mitgliedschaft. Fehlt die Einwilligung oder ist sie
+widerrufen, geht jedes Profil dieses Mitglieds beim nächsten Abgleich offline – auch eins, das der
+Vorstand angelegt oder das Mitglied früher selbst eingetragen hat; die Pflege bleibt, eine Zustimmung
+holt es zurück. Der Vorstand kann ein solches Profil nicht freischalten. Einen eigenen Schalter hat das
+Mitglied nicht mehr. Aktive Mitglieder ohne Einwilligung zeigt das Verzeichnis nur als Zahl („Dazu 3
+weitere Mitglieder ohne Namen und Bild“); die Website merkt sich dafür nur die Mitgliedsnummern. Ein
+gesperrter Eintrag bleibt gesperrt, und was der Vorstand selbst offline schaltet, schaltet der Abgleich
+nicht wieder ein. Wird ein Mitglied in Dolibarr gelöscht, geht sein Profil offline, auch ohne
+verknüpftes Konto: Der Vollabgleich liest jedes Profil mit Mitgliedsnummer nach, das er nicht mehr in
+der Liste sieht, und das Nachlesen per Webhook macht dasselbe. Ohne ausgewählte Einwilligung ändert der
+Abgleich am Verzeichnis nichts.
 
 **Profil in Dolibarr pflegen (ab Vereine 1.1):** Auf der Mitgliedskarte, Reiter *Verein*, Abschnitt
 *Website-Profil*, pflegt der Vorstand wahlweise Gamertag, Kurztext, Spiele und Plattformen; das Foto
-ist das Foto der Mitgliedskarte. Was dort steht, führt – die Website übernimmt es beim nächsten
-Abgleich (das Foto als Datei unter den Uploads, nur wenn es sich geändert hat); was dort leer bleibt,
-pflegt ihr weiter auf der Website. Die Einwilligung dafür wählt ihr im Modul unter *Einrichtung >
+ist das Foto der Mitgliedskarte. Eine Quelle je Feld (#1536): Ist ein Feld auf der Website leer, füllt
+es der Abgleich von dort (das Foto als Datei unter den Uploads, nur wenn es sich geändert hat), und
+solange es niemand auf der Website ändert, folgt es weiter Dolibarr. Was auf der Website gepflegt ist,
+überschreibt der Abgleich nicht; leert der Vorstand das Feld, kommt wieder der Stand aus Dolibarr. Die Einwilligung dafür wählt ihr im Modul unter *Einrichtung >
 Einwilligungen*; die Website nimmt dieselbe für das Verzeichnis, wenn hier keine eigene gewählt ist.
 Ein Modul ohne diese Funktion ändert nichts – dann gilt nur, was auf der Website steht.
 

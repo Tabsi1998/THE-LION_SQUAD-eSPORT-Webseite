@@ -30,7 +30,7 @@ from pymongo.errors import DuplicateKeyError
 from services.dolibarr_client import DolibarrClient, DolibarrError, instance_key as dolibarr_instance_key, load_settings as load_dolibarr_settings
 from services.dolibarr_links import link_for_user, public_link, verified_link
 from services.dolibarr_policy import MAX_STATE_AGE_HOURS, club_today
-from services.dolibarr_sync import try_auto_link
+from services.dolibarr_sync import anonymous_member_count, directory_follows_consent, try_auto_link
 from services import dolibarr_helper_shifts, dolibarr_identity, dolibarr_meetings, dolibarr_self_service
 from services.rate_limit import enforce_rate_limit
 from services.log_safe import log_safe
@@ -82,15 +82,6 @@ class ClubMemberProfileUpdate(BaseModel):
     # dann nicht wieder einschalten, bis die Sperre weg ist.
     directory_blocked: bool | None = None
     creator: bool | None = None
-
-
-class DirectoryEntryUpdate(BaseModel):
-    """Was ein Mitglied an seinem eigenen Verzeichnis-Eintrag pflegt (#410)."""
-    listed: bool | None = None
-    gamertag: str | None = None
-    bio: str | None = None
-    games: list[str] | None = None
-    platforms: list[str] | None = None
 
 
 # ---------- Helpers ----------
@@ -386,16 +377,6 @@ def _dolibarr_view(membership: dict | None, link: dict | None, settings: dict) -
         "functions": [{"label": fn.get("label"), "since": fn.get("since")} for fn in state.get("functions") or []],
     })
     return view
-
-
-async def _board_profile_for(db, user_id: str) -> dict | None:
-    """Das vom Vorstand geführte Profil dieses Mitglieds ohne Konto - gefunden über die bestätigte
-    Dolibarr-Zuordnung (Mitgliedsnummer, #506). So legt ein Mitglied kein zweites Profil an."""
-    settings = await load_dolibarr_settings(db)
-    link = await verified_link(db, settings, user_id)
-    if not link or not link.get("member_id"):
-        return None
-    return await db.club_member_profiles.find_one({"dolibarr_member_id": int(link["member_id"]), "user_id": None}, {"_id": 0})
 
 
 async def _unique_profile_slug(db, slug: str, current_id: str | None = None) -> str:
@@ -1279,6 +1260,13 @@ async def admin_update_member_profile(profile_id: str, body: ClubMemberProfileUp
         elif update["user_id"]:
             update["account_unlinked_user_id"] = None
             update["account_unlinked_at"] = None
+    if "is_active" in update and bool(update["is_active"]) != (existing.get("is_active") is not False):
+        # Veröffentlicht wird nur mit Einwilligung (#1536): kennt der Abgleich das Mitglied ohne sie, schaltet auch der
+        # Vorstand das Profil nicht frei. Was der Vorstand offline nimmt, schaltet der Abgleich nicht wieder ein.
+        consent = existing.get("consent") or {}
+        if update["is_active"] and consent and consent.get("state") != "given" and await directory_follows_consent(db):
+            raise HTTPException(409, "Für dieses Mitglied fehlt die Einwilligung in der Mitgliederverwaltung. Bis es zustimmt, bleibt das Profil offline und es erscheint im Verzeichnis nur anonym.")
+        update["deactivated_reason"] = None if update["is_active"] else "board"
     if update.get("directory_blocked"):
         # Sperren heißt: sofort offline, und das Mitglied kann es nicht selbst zurückdrehen.
         update["is_active"] = False
@@ -1338,21 +1326,24 @@ async def admin_delete_member_profile(profile_id: str, me: dict = Depends(requir
     return {"ok": True}
 
 
-# ---------- Mitgliederverzeichnis per Opt-in (#410) ----------
-# Wer laut Mitgliederverwaltung aktives Mitglied ist, entscheidet selbst, ob er im Verzeichnis steht,
-# und pflegt dort Gamertag, Spiele, Plattformen und eine kurze Bio. Der Eintrag ist ein normales
-# Mitgliederprofil (`club_member_profiles`, `source: "member"`) - Verzeichnis, Profilseite, Vorstands-
-# titel und Referenzen funktionieren damit wie bei redaktionellen Profilen. Die Verwaltung kann
-# sperren; endet die Mitgliedschaft, geht der Eintrag offline.
+# ---------- Eigener Eintrag im Mitgliederverzeichnis (#410, #1536) ----------
+# Der Eintrag folgt der Mitgliedschaft und der Einwilligung in der Mitgliederverwaltung - das Mitglied schaltet
+# ihn nicht selbst ein oder aus. Bio, Foto und Funktion pflegt der Vorstand am Profil. Hier sieht das Mitglied nur,
+# ob und wie es im Verzeichnis steht; ohne Einwilligung zählt es dort anonym, ohne Namen und Bild.
 
-def _own_directory_view(profile: dict | None, membership: dict | None, user: dict) -> dict:
+def _own_directory_view(profile: dict | None, membership: dict | None, user: dict, follows_consent: bool) -> dict:
     listed = bool(profile) and profile.get("is_active") is not False
+    consent = ((profile or {}).get("consent") or {}).get("state") if follows_consent else None
     return {
         "eligible": is_active_member(membership),
         "listed": listed,
         "blocked": bool(profile and profile.get("directory_blocked")),
         "editorial": bool(profile and (profile.get("source") or "editorial") != "member"),
-        "slug": profile.get("slug") if profile else None,
+        "slug": profile.get("slug") if profile and listed else None,
+        # Führt die Einwilligung das Verzeichnis, steht hier ihr Stand am Profil (`given|withdrawn|none`, None = unbekannt).
+        "follows_consent": follows_consent,
+        "consent_state": consent,
+        "anonymous": follows_consent and is_active_member(membership) and not listed,
         "entry": {
             "display_name": (profile or {}).get("display_name") or user.get("display_name") or user.get("username"),
             "gamertag": (profile or {}).get("gamertag") or user.get("username"),
@@ -1376,70 +1367,7 @@ async def my_directory_entry(me: dict = Depends(get_current_user)):
     user = await _account_for_directory(db, me)
     membership = await get_membership(user["id"])
     profile = await db.club_member_profiles.find_one({"user_id": user["id"]}, {"_id": 0})
-    return _own_directory_view(profile, membership, user)
-
-
-@router.put("/me/directory")
-async def update_my_directory_entry(body: DirectoryEntryUpdate, me: dict = Depends(get_current_user)):
-    db = get_db()
-    user = await _account_for_directory(db, me)
-    membership = await get_membership(user["id"])
-    if not is_active_member(membership):
-        raise HTTPException(403, "Ins Mitgliederverzeichnis können sich nur aktive Vereinsmitglieder eintragen.")
-    profile = await db.club_member_profiles.find_one({"user_id": user["id"]}, {"_id": 0})
-    if profile is None:
-        # Führt der Vorstand schon ein Profil für dieses Mitglied (#506), gehört es der Person - kein zweites.
-        board = await _board_profile_for(db, user["id"])
-        if board and board.get("account_unlinked_user_id") == user["id"]:
-            raise HTTPException(409, "Der Vorstand führt dein Vereinsprofil und hat dein Konto davon gelöst – bitte beim Vorstand melden.")
-        if board:
-            await db.club_member_profiles.update_one({"id": board["id"]}, {"$set": {"user_id": user["id"], "updated_at": now_utc().isoformat()}})
-            await _audit(user["id"], "club_member_profile.self_claim", board["id"], {"dolibarr_member_id": board.get("dolibarr_member_id")})
-            profile = {**board, "user_id": user["id"]}
-    if profile and profile.get("directory_blocked"):
-        raise HTTPException(403, "Dein Eintrag ist von der Vereinsverwaltung gesperrt - bitte beim Vorstand melden.")
-    raw = body.model_dump(exclude_unset=True)
-    listed = raw.pop("listed", None)
-    fields: dict = {}
-    if "gamertag" in raw:
-        fields["gamertag"] = _clean_name(raw.get("gamertag"), 40) or None
-    if "bio" in raw:
-        fields["bio"] = str(raw.get("bio") or "").strip()[:2000]
-    if "games" in raw:
-        fields["games"] = _clean_list(raw.get("games"))
-    if "platforms" in raw:
-        fields["platforms"] = _clean_list(raw.get("platforms"))
-    now = now_utc().isoformat()
-    if profile is None:
-        if listed is not True:
-            raise HTTPException(400, "Zuerst „Im Mitgliederverzeichnis zeigen“ einschalten.")
-        name = str(user.get("display_name") or user.get("username") or "Mitglied").strip()
-        gamertag = fields.get("gamertag") or _clean_name(user.get("username"), 40)
-        doc = {
-            "id": new_id(), "display_name": name, "gamertag": gamertag, "real_name": None,
-            "slug": await _unique_profile_slug(db, gamertag or name),
-            "role_title": None, "photo_url": user.get("avatar_url") or None, "cover_url": None,
-            "bio": fields.get("bio", ""), "birth_date": None, "gender": _clean_gender(user.get("gender")),
-            "games": fields.get("games", _clean_list(user.get("favorite_games"))),
-            "platforms": fields.get("platforms", _clean_list(user.get("main_platforms"))),
-            "user_id": user["id"], "order_index": 0, "is_active": True, "source": "member",
-            "created_at": now, "created_by": user["id"], "updated_at": now,
-        }
-        await db.club_member_profiles.insert_one(doc)
-        doc.pop("_id", None)
-        await _audit(user["id"], "club_member_profile.self_create", doc["id"], {"display_name": name})
-        profile = doc
-    else:
-        update = dict(fields)
-        if listed is not None:
-            update["is_active"] = bool(listed)
-        if not update:
-            raise HTTPException(400, "Keine Änderungen.")
-        update["updated_at"] = now
-        await db.club_member_profiles.update_one({"id": profile["id"]}, {"$set": update})
-        await _audit(user["id"], "club_member_profile.self_update", profile["id"], update)
-        profile = await db.club_member_profiles.find_one({"id": profile["id"]}, {"_id": 0})
-    return _own_directory_view(profile, membership, user)
+    return _own_directory_view(profile, membership, user, await directory_follows_consent(db))
 
 
 @router.get("/count")
@@ -1450,6 +1378,8 @@ async def membership_count():
     return {
         "members": await db.memberships.count_documents({"member_status": {"$in": list(ACTIVE_STATUSES)}}),
         "listed": await db.club_member_profiles.count_documents({"is_active": {"$ne": False}}),
+        # Aktive Mitglieder ohne Einwilligung (#1536): sie erscheinen im Verzeichnis nur als Zahl, ohne Name und Bild.
+        "anonymous": await anonymous_member_count(db),
     }
 
 

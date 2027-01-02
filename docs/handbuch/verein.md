@@ -133,7 +133,7 @@ anfragen** bzw. den Einladungscode vom Vorstand). Eine Mitgliedsnummer allein re
 **Einstellungen → Mitgliedschaft** (`/einstellungen/mitgliedschaft`, früher „Meine Mitgliedschaft“): Karte, Mitgliedsart, „Mitglied seit“, Funktion im Verein, mit Dolibarr **Austritt
 erklären** (mit Wunschdatum, der letzte Tag wird in der Mitgliederverwaltung gerechnet), ohne Dolibarr eine einfache **Austrittserklärung** (mit Wunschtermin; sie geht an den Vorstand, die Person bleibt Mitglied, bis er den Status auf „Ehemalig“ setzt, und kann sie bis dahin zurücknehmen; der Vorstand bekommt beides per Mail), **Meine Einwilligungen**
 (auch in der App; **Ich stimme zu** erst nach dem Lesen der Fassung, **Widerrufen** jederzeit, der Text der zugestimmten Fassung bleibt lesbar), der eigene Eintrag im Mitgliederverzeichnis
-(**Im Mitgliederverzeichnis zeigen**, Gamertag, Spiele, Plattformen, Kurztext, **Eintrag speichern**) und der Schalter **Mitgliedsnummer öffentlich zeigen**: Das entscheidet nur das Mitglied, Standard ist aus.
+(nur Anzeige: mit Namen und Foto, anonym oder gesperrt – eintragen oder austragen kann sich das Mitglied nicht selbst, das folgt der Einwilligung) und der Schalter **Mitgliedsnummer öffentlich zeigen**: Das entscheidet nur das Mitglied, Standard ist aus.
 
 ### 3.4 Vorstand und Stellvertretungen
 
@@ -221,6 +221,15 @@ nicht ablaufen; ist ein Austritt eingetragen, zeigt Wallet ihn danach als abgela
 Plattformen. **Profil erstellen** legt nur das Vereinsprofil an; ein Profil ist **kein Konto und keine Mitgliedschaft**. Das
 Website-Konto verknüpft ihr im Profil im Kasten **Konto** (optional). Funktionen wie Obmann oder Kassier kommen automatisch aus
 dem Vorstand. Mit Dolibarr kommen Mitglieder mit Einwilligung von selbst ins Verzeichnis (`/members`).
+
+**Wer im Verzeichnis steht** (#1536): Führt Dolibarr die Mitglieder und ist die Einwilligung zur Nennung gewählt, steht mit
+Namen und Foto nur, wer aktives Mitglied ist **und** eingewilligt hat – egal, wer das Profil angelegt hat. Ohne Einwilligung
+geht das Profil beim nächsten Abgleich offline („Keine Einwilligung – offline, zählt anonym“), die Pflege bleibt, und
+**Öffentlich anzeigen** lässt sich dann nicht einschalten. Diese Mitglieder zeigt `/members` nur als Zahl, ohne Namen und
+Bild. Wer in Dolibarr gelöscht wird, geht offline, auch ohne verknüpftes Konto. **Sperren** hält ein Profil offline, auch
+wenn das Mitglied einwilligt; was ihr selbst mit **Öffentlich anzeigen** ausschaltet, schaltet der Abgleich nicht wieder
+ein. Bio, Foto, Gamertag, Spiele und Plattformen, die ihr hier pflegt, überschreibt der Abgleich nicht – er füllt nur leere
+Felder aus dem Website-Profil in Dolibarr.
 
 **Vereinsprofil und Spielerprofil** bleiben zwei Seiten: Das Vereinsprofil (`/members/…`) ist die offizielle Vertretung im
 Verein und verlinkt auf das Spielerprofil. Ist ein aktives Vereinsprofil mit dem öffentlichen Konto eines aktiven Mitglieds verknüpft, zeigt das

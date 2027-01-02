@@ -1,7 +1,7 @@
 """Vereinsprofil ↔ Website-Konto (#506): „Profil erstellen“ legt nur das Profil an - kein Konto, keine
 Mitgliedschaft; der Vorstand verknüpft, löst und verknüpft ein anderes Konto; ein Konto hat nur ein Profil;
-das Mitglied übernimmt das Vorstandsprofil über die Dolibarr-Zuordnung statt ein zweites anzulegen - außer
-der Vorstand hat sein Konto ausdrücklich gelöst."""
+der Abgleich hängt das Konto über die Dolibarr-Zuordnung an das Vorstandsprofil statt ein zweites anzulegen - außer
+der Vorstand hat es ausdrücklich gelöst. Selbst eintragen kann sich das Mitglied nicht mehr (#1536)."""
 import pathlib
 import sys
 
@@ -10,9 +10,11 @@ import pytest_asyncio
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+from dolibarr_fake import API_KEY, BASE_URL, FakeDolibarr, member  # noqa: E402
 from flow_harness import make_flow  # noqa: E402
-from services import dolibarr_client  # noqa: E402
+from services import dolibarr_client, dolibarr_sync  # noqa: E402
 from services.dolibarr_links import verify_link  # noqa: E402
+from services.secret_store import encrypt_secret  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -68,30 +70,38 @@ async def test_a_profile_is_neither_an_account_nor_a_membership_and_the_board_li
 
 
 @pytest.mark.asyncio
-async def test_a_member_takes_over_the_board_profile_through_the_dolibarr_link_instead_of_a_second_one(flow):
+async def test_the_sync_hands_the_board_profile_to_the_member_instead_of_a_second_one(flow, monkeypatch):
+    fake = FakeDolibarr()
+    monkeypatch.setattr(dolibarr_client, "_transport", fake.transport())
+    monkeypatch.setattr(dolibarr_client, "RETRY_PAUSES", (0, 0))
+    await flow.db.settings.update_one({"id": "dolibarr"}, {"$set": {
+        "id": "dolibarr", "mode": "live", "environment": "production", "base_url": BASE_URL, "api_key": encrypt_secret(API_KEY),
+        "instance": "verein", "entity": 1, "type_map": {"2": "ordinary"}, "directory_consent_code": "verzeichnis"}}, upsert=True)
+    fake.consent_texts.append({"code": "verzeichnis", "label": "Nennung", "version": 1, "text": "…"})
+    fake.member_consents[12] = {"verzeichnis": {"state": "given", "version": 1, "moment": "2026-09-25T09:00:00+00:00"}}
+
     admin = await flow.add_user(role="club_admin")
     flow.act_as(admin)
-    board = (await flow.post("/api/membership/profiles/admin", json={"display_name": "Paula Beispiel", "gamertag": "paula-b"})).json()
+    board = (await flow.post("/api/membership/profiles/admin", json={"display_name": "Paula Beispiel", "gamertag": "paula-b", "bio": "Kassierin."})).json()
     await flow.db.club_member_profiles.update_one({"id": board["id"]}, {"$set": {"dolibarr_member_id": 12}})
 
     paula = await account(flow, "paula")
-    await flow.db.memberships.insert_one({"id": "m-paula", "user_id": paula["id"], "member_status": "active", "membership_type": "ordinary"})
+    fake.add(member(12), email="paula@lionsquad-test.at")
     settings = await dolibarr_client.load_settings(flow.db)
     await verify_link(flow.db, settings, user_id=paula["id"], member_id=12, member_ref="12", source="admin", actor_id="admin")
 
-    flow.act_as(paula)
-    own = await flow.put("/api/membership/me/directory", json={"listed": True, "bio": "Spielt Rocket League."})
-    assert own.status_code == 200, own.text
+    await dolibarr_sync.run_sync(flow.db, full=True)
     assert await flow.db.club_member_profiles.count_documents({}) == 1, "kein zweites Profil"
     stored = await flow.db.club_member_profiles.find_one({"id": board["id"]}, {"_id": 0})
-    assert stored["user_id"] == paula["id"] and stored["bio"] == "Spielt Rocket League." and stored["gamertag"] == "paula-b"
-    flow.act_as(admin)
+    assert stored["user_id"] == paula["id"] and stored["bio"] == "Kassierin." and stored["gamertag"] == "paula-b"
     row = next(r for r in (await flow.get("/api/membership/profiles/admin/all")).json() if r["id"] == board["id"])
     assert row["linked_account"]["username"] == "paula"
-
-    # Der Vorstand löst das Konto ausdrücklich: das Mitglied bekommt kein zweites Profil und keins zurück.
-    assert (await flow.patch(f"/api/membership/profiles/admin/{board['id']}", json={"user_id": None})).status_code == 200
     flow.act_as(paula)
-    refused = await flow.put("/api/membership/me/directory", json={"listed": True})
-    assert refused.status_code == 409 and "Vorstand" in refused.json()["detail"]
+    assert (await flow.get("/api/membership/me/directory")).json()["slug"] == "paula-beispiel"
+
+    # Der Vorstand löst das Konto ausdrücklich: der Abgleich hängt es nicht wieder an und legt kein zweites Profil an.
+    flow.act_as(admin)
+    assert (await flow.patch(f"/api/membership/profiles/admin/{board['id']}", json={"user_id": None})).status_code == 200
+    await dolibarr_sync.run_sync(flow.db, full=True)
+    assert (await flow.db.club_member_profiles.find_one({"id": board["id"]}, {"_id": 0}))["user_id"] is None
     assert await flow.db.club_member_profiles.count_documents({}) == 1

@@ -933,8 +933,9 @@ async def delete_position(pid: str, me: dict = Depends(require_area("club"))):
 async def list_assignable_users(me: dict = Depends(require_area("club"))):
     """Returns only editable club member profiles for board assignments."""
     db = get_db()
+    # Der Vorstand ist auch ohne Einwilligung ins Verzeichnis besetzbar (#1536): offline nur wegen der Einwilligung zählt mit.
     profiles = await db.club_member_profiles.find(
-        {"is_active": {"$ne": False}},
+        {"$or": [{"is_active": {"$ne": False}}, {"deactivated_reason": {"$in": ["no_consent", "consent_withdrawn"]}}]},
         {"_id": 0, "id": 1, "slug": 1, "display_name": 1, "gamertag": 1, "real_name": 1, "photo_url": 1, "cover_url": 1, "role_title": 1, "gender": 1, "user_id": 1},
     ).sort([("order_index", 1), ("display_name", 1)]).to_list(500)
     out = []
