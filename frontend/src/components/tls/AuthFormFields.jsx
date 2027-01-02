@@ -1,34 +1,32 @@
 import { Eye, EyeOff } from "lucide-react";
+import {
+  FIELD_LABEL_CLASS,
+  FieldError,
+  FieldHint,
+  LabelText,
+  OptionalMark,
+  ValidMark,
+  describedBy,
+  keepFieldInView,
+  useValidMark,
+} from "@/components/tls/fieldParts";
 
-const inputBase =
-  "w-full bg-[#0A0A0A] border px-3 py-2.5 rounded-sm text-white placeholder:text-quiet focus:outline-none transition";
+// Felder für Registrieren, Login, Passwort und Kontakt (#1326): „freiwillig“ statt „Pflichtfeld“ (`optional`),
+// Fehler in Orange mit Symbol, grünes Häkchen nach dem Verlassen (`valid`). Aussehen in index.css (.input, .tls-field-…).
 
 function fieldIds(id, description, error) {
-  const describedBy = [
-    description ? `${id}-description` : null,
-    error ? `${id}-error` : null,
-  ].filter(Boolean).join(" ");
-
   return {
     descriptionId: `${id}-description`,
     errorId: `${id}-error`,
-    describedBy: describedBy || undefined,
+    describedBy: describedBy(description ? `${id}-description` : null, error ? `${id}-error` : null),
   };
 }
 
-function labelContent(label, required) {
-  return (
-    <span className="flex items-center justify-between gap-3">
-      <span>{label}</span>
-      {required && <span className="tls-type-small text-quiet">Pflichtfeld</span>}
-    </span>
-  );
-}
-
-function borderClass(error) {
-  return error
-    ? "border-warn focus:border-warn"
-    : "border-white/10 focus:border-brand";
+function withFocus(onFocus) {
+  return (event) => {
+    keepFieldInView(event);
+    onFocus?.(event);
+  };
 }
 
 export function AuthTextField({
@@ -38,35 +36,86 @@ export function AuthTextField({
   onChange,
   type = "text",
   required = false,
+  optional = false,
+  valid,
   minLength,
+  maxLength,
   autoComplete,
   inputMode,
+  placeholder,
   description,
   error,
   testId,
   onFocus,
 }) {
   const ids = fieldIds(id, description, error);
+  const mark = useValidMark(valid, error);
 
   return (
-    <div className="block">
-      <label htmlFor={id} className="block tls-type-label text-white/65 mb-1.5">
-        {labelContent(label, required)}
+    <div className="block min-w-0">
+      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        <LabelText label={label} optional={optional} />
       </label>
-      <input
+      <div className="relative">
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={withFocus(onFocus)}
+          onBlur={mark.onBlur}
+          required={required}
+          minLength={minLength}
+          maxLength={maxLength}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
+          placeholder={placeholder}
+          aria-invalid={!!error}
+          aria-describedby={ids.describedBy}
+          data-testid={testId}
+          className={`input ${mark.show ? "pr-10" : ""}`}
+        />
+        <ValidMark show={mark.show} testId={testId} />
+      </div>
+      <FieldHelp ids={ids} description={description} error={error} />
+    </div>
+  );
+}
+
+export function AuthTextAreaField({
+  id,
+  label,
+  value,
+  onChange,
+  rows = 6,
+  required = false,
+  optional = false,
+  minLength,
+  maxLength,
+  description,
+  error,
+  testId,
+}) {
+  const ids = fieldIds(id, description, error);
+
+  return (
+    <div className="block min-w-0">
+      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        <LabelText label={label} optional={optional} />
+      </label>
+      <textarea
         id={id}
-        type={type}
+        rows={rows}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        onFocus={onFocus}
+        onFocus={keepFieldInView}
         required={required}
         minLength={minLength}
-        autoComplete={autoComplete}
-        inputMode={inputMode}
+        maxLength={maxLength}
         aria-invalid={!!error}
         aria-describedby={ids.describedBy}
         data-testid={testId}
-        className={`${inputBase} ${borderClass(error)}`}
+        className="input"
       />
       <FieldHelp ids={ids} description={description} error={error} />
     </div>
@@ -81,6 +130,8 @@ export function AuthPasswordField({
   show,
   onToggle,
   required = false,
+  optional = false,
+  valid,
   minLength,
   autoComplete,
   description,
@@ -88,11 +139,12 @@ export function AuthPasswordField({
   testId,
 }) {
   const ids = fieldIds(id, description, error);
+  const mark = useValidMark(valid, error);
 
   return (
-    <div className="block">
-      <label htmlFor={id} className="block tls-type-label text-white/65 mb-1.5">
-        {labelContent(label, required)}
+    <div className="block min-w-0">
+      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        <LabelText label={label} optional={optional} />
       </label>
       <div className="relative">
         <input
@@ -100,20 +152,23 @@ export function AuthPasswordField({
           type={show ? "text" : "password"}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onFocus={keepFieldInView}
+          onBlur={mark.onBlur}
           required={required}
           minLength={minLength}
           autoComplete={autoComplete}
           aria-invalid={!!error}
           aria-describedby={ids.describedBy}
           data-testid={testId}
-          className={`${inputBase} pr-10 ${borderClass(error)}`}
+          className={`input ${mark.show ? "pr-20" : "pr-12"}`}
         />
+        <ValidMark show={mark.show} testId={testId} offset />
         <button
           type="button"
           onClick={onToggle}
           aria-label={show ? "Passwort verbergen" : "Passwort anzeigen"}
           aria-controls={id}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/45 hover:text-brand transition"
+          className="absolute right-0 top-0 h-11 w-11 inline-flex items-center justify-center text-white/45 hover:text-brand transition"
         >
           {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </button>
@@ -129,6 +184,7 @@ export function AuthSelectField({
   value,
   onChange,
   required = false,
+  optional = false,
   description,
   error,
   testId,
@@ -137,9 +193,9 @@ export function AuthSelectField({
   const ids = fieldIds(id, description, error);
 
   return (
-    <div className="block">
-      <label htmlFor={id} className="block tls-type-label text-white/65 mb-1.5">
-        {labelContent(label, required)}
+    <div className="block min-w-0">
+      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        <LabelText label={label} optional={optional} />
       </label>
       <select
         id={id}
@@ -149,7 +205,7 @@ export function AuthSelectField({
         aria-invalid={!!error}
         aria-describedby={ids.describedBy}
         data-testid={testId}
-        className={`${inputBase} ${borderClass(error)}`}
+        className="input"
       >
         {children}
       </select>
@@ -158,12 +214,13 @@ export function AuthSelectField({
   );
 }
 
-export function AuthCheckboxField({ id, checked, onChange, required = false, error, testId, children }) {
+/** Häkchen im Vereinsstil (.tls-check). Pflicht-Häkchen tragen kein Zeichen mehr - freiwillige „freiwillig“. */
+export function AuthCheckboxField({ id, checked, onChange, required = false, optional = false, error, testId, children }) {
   const ids = fieldIds(id, null, error);
 
   return (
     <div>
-      <label className="flex items-start gap-2 tls-type-small text-white/75">
+      <label className="tls-check-row tls-type-small text-white/75">
         <input
           id={id}
           type="checkbox"
@@ -173,11 +230,11 @@ export function AuthCheckboxField({ id, checked, onChange, required = false, err
           aria-invalid={!!error}
           aria-describedby={ids.describedBy}
           data-testid={testId}
-          className="mt-1 accent-brand"
+          className="tls-check"
         />
         <span className="min-w-0">
           {children}
-          {required && <span className="ml-1 text-quiet" aria-label="Pflichtfeld">*</span>}
+          {optional && <>{" "}<OptionalMark className="ml-1" /></>}
         </span>
       </label>
       <FieldHelp ids={ids} error={error} />
@@ -199,11 +256,16 @@ export function AuthFormAlert({ id, tone = "error", children }) {
   );
 }
 
+/** „Alle Felder sind nötig.“ über einem Formular, in dem nichts freiwillig ist (#1326, wie #1241). */
+export function AllFieldsNeeded({ testId }) {
+  return <p className="tls-type-small text-white/60" data-testid={testId}>Alle Felder sind nötig.</p>;
+}
+
 function FieldHelp({ ids, description, error }) {
   return (
     <>
-      {description && <div id={ids.descriptionId} className="mt-1 tls-type-small text-white/45">{description}</div>}
-      {error && <div id={ids.errorId} role="alert" className="mt-1 tls-type-small text-warn">{error}</div>}
+      <FieldHint id={ids.descriptionId}>{description}</FieldHint>
+      <FieldError id={ids.errorId}>{error}</FieldError>
     </>
   );
 }

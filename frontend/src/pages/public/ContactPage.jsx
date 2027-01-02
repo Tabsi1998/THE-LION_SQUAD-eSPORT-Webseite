@@ -11,7 +11,7 @@ import { usePublicSiteSettings } from "@/hooks/usePublicSiteSettings";
 import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
 import { useSpamGuard } from "@/hooks/useSpamGuard";
 import { reportablePath } from "@/lib/reportPath";
-import { AuthFormAlert } from "@/components/tls/AuthFormFields";
+import { AllFieldsNeeded, AuthCheckboxField, AuthFormAlert, AuthSelectField, AuthTextAreaField, AuthTextField } from "@/components/tls/AuthFormFields";
 import { SpamGuardFields } from "@/components/tls/SpamGuardFields";
 import { toast } from "sonner";
 import { Mail, MessageSquare, MapPin, Send, Check } from "lucide-react";
@@ -19,6 +19,15 @@ import { nameWithSubtitle } from "@/lib/words";
 import { ShortCaps } from "@/components/tls/ShortCaps";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN = { name: 2, subject: 2, message: 5 };
+
+/** Leer: Bitte um den Wert. Zu kurz: wie viel noch fehlt (#1326, „Noch 4 Zeichen“). Passt: null. */
+function lengthProblem(value, min, empty) {
+  const length = [...String(value || "").trim()].length;
+  if (!length) return empty;
+  const missing = min - length;
+  return missing > 0 ? `Noch ${missing} Zeichen - mindestens ${min}.` : null;
+}
 
 /**
  * Was eine Fehlermeldung mitbringt: die Seite aus der Adresse (`?from=`, nur ein Pfad ohne Kennungen - nie eine fremde
@@ -77,12 +86,15 @@ export default function ContactPage() {
 
   const validate = () => {
     const errors = {};
-    if (form.name.trim().length < 2) errors.name = "Bitte gib deinen Namen mit mindestens 2 Zeichen ein.";
+    const nameProblem = lengthProblem(form.name, MIN.name, "Bitte gib deinen Namen ein.");
+    if (nameProblem) errors.name = nameProblem;
     if (!form.email.trim()) errors.email = "Bitte gib deine E-Mail-Adresse ein.";
     else if (!EMAIL_RE.test(form.email.trim())) errors.email = "Bitte gib eine gültige E-Mail-Adresse ein.";
     if (!form.topic) errors.topic = "Bitte wähle ein Thema aus.";
-    if (form.subject.trim().length < 2) errors.subject = "Bitte gib einen Betreff mit mindestens 2 Zeichen ein.";
-    if (form.message.trim().length < 5) errors.message = "Bitte beschreibe dein Anliegen mit mindestens 5 Zeichen.";
+    const subjectProblem = lengthProblem(form.subject, MIN.subject, "Bitte gib einen Betreff ein.");
+    if (subjectProblem) errors.subject = subjectProblem;
+    const messageProblem = lengthProblem(form.message, MIN.message, "Bitte beschreibe dein Anliegen.");
+    if (messageProblem) errors.message = messageProblem;
     if (!form.accept_privacy) errors.accept_privacy = "Bitte akzeptiere den Datenschutz-Hinweis.";
     setFieldErrors(errors);
     const first = ["name", "email", "topic", "subject", "message", "accept_privacy"].find((field) => errors[field]);
@@ -154,8 +166,8 @@ export default function ContactPage() {
             )}
           </div>
 
-          {/* Formular */}
-          <div className="mt-10 border border-white/10 rounded-sm bg-[#121212] p-6 md:p-8">
+          {/* Formular - höchstens 560 px breit, wie alle Formulare (#1326). */}
+          <div className="mt-10 max-w-[35rem] border border-white/10 rounded-sm bg-[#121212] p-6 md:p-8" data-testid="contact-form-box">
             {done ? (
               <div className="text-center py-12" data-testid="contact-success" role="status" aria-live="polite">
                 <div className="w-14 h-14 rounded-full bg-ok/10 border-2 border-ok flex items-center justify-center mx-auto mb-4">
@@ -173,26 +185,19 @@ export default function ContactPage() {
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-4" noValidate>
-                <h2 className="tls-type-section mb-2">Schreib uns</h2>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <Field id="contact-name" label="Name *" error={fieldErrors.name}>
-                    <input id="contact-name" required maxLength={120} value={form.name} onChange={(e) => updateField("name", e.target.value)} data-testid="contact-name" aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? "contact-name-error" : undefined} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-                  </Field>
-                  <Field id="contact-email" label="E-Mail *" error={fieldErrors.email}>
-                    <input id="contact-email" type="email" required value={form.email} onChange={(e) => updateField("email", e.target.value)} data-testid="contact-email-input" aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? "contact-email-error" : undefined} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-                  </Field>
+                <div>
+                  <h2 className="tls-type-section">Schreib uns</h2>
+                  <div className="mt-1"><AllFieldsNeeded testId="contact-all-needed" /></div>
                 </div>
-                <Field id="contact-topic" label="Thema *" error={fieldErrors.topic}>
-                  <select id="contact-topic" required value={form.topic} onChange={(e) => updateField("topic", e.target.value)} data-testid="contact-topic" aria-invalid={!!fieldErrors.topic} aria-describedby={fieldErrors.topic ? "contact-topic-error" : undefined} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm">
-                    {topics.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                  </select>
-                </Field>
-                <Field id="contact-subject" label="Betreff *" error={fieldErrors.subject}>
-                  <input id="contact-subject" required minLength={2} maxLength={200} value={form.subject} onChange={(e) => updateField("subject", e.target.value)} data-testid="contact-subject" aria-invalid={!!fieldErrors.subject} aria-describedby={fieldErrors.subject ? "contact-subject-error" : undefined} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm" />
-                </Field>
-                <Field id="contact-message" label="Nachricht *" error={fieldErrors.message}>
-                  <textarea id="contact-message" required minLength={5} maxLength={4000} rows={6} value={form.message} onChange={(e) => updateField("message", e.target.value)} data-testid="contact-message" aria-invalid={!!fieldErrors.message} aria-describedby={fieldErrors.message ? "contact-message-error" : undefined} className="w-full bg-[#0A0A0A] border border-white/10 px-3 py-2 rounded-sm text-sm resize-y" />
-                </Field>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <AuthTextField id="contact-name" label="Name" value={form.name} onChange={(value) => updateField("name", value)} required maxLength={120} autoComplete="name" valid={!lengthProblem(form.name, MIN.name, "-")} error={fieldErrors.name} testId="contact-name" />
+                  <AuthTextField id="contact-email" label="E-Mail" type="email" value={form.email} onChange={(value) => updateField("email", value)} required autoComplete="email" valid={EMAIL_RE.test(form.email.trim())} error={fieldErrors.email} testId="contact-email-input" />
+                </div>
+                <AuthSelectField id="contact-topic" label="Thema" value={form.topic} onChange={(value) => updateField("topic", value)} required error={fieldErrors.topic} testId="contact-topic">
+                  {topics.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </AuthSelectField>
+                <AuthTextField id="contact-subject" label="Betreff" value={form.subject} onChange={(value) => updateField("subject", value)} required minLength={MIN.subject} maxLength={200} valid={!lengthProblem(form.subject, MIN.subject, "-")} error={fieldErrors.subject} testId="contact-subject" />
+                <AuthTextAreaField id="contact-message" label="Nachricht" value={form.message} onChange={(value) => updateField("message", value)} required minLength={MIN.message} maxLength={4000} rows={6} error={fieldErrors.message} testId="contact-message" />
                 {isBugReport && (
                   <div className="border border-white/10 rounded-sm p-3 tls-type-small text-white/60" data-testid="contact-bug-context">
                     <div className="font-bold text-white/75 mb-1">Das schicken wir mit, damit wir den Fehler finden:</div>
@@ -203,10 +208,9 @@ export default function ContactPage() {
                     </ul>
                   </div>
                 )}
-                <label className="flex items-start gap-2 tls-type-small text-white/70">
-                  <input id="contact-privacy" type="checkbox" required checked={form.accept_privacy} onChange={(e) => updateField("accept_privacy", e.target.checked)} data-testid="contact-privacy" aria-invalid={!!fieldErrors.accept_privacy} aria-describedby={fieldErrors.accept_privacy ? "contact-privacy-error" : undefined} className="mt-1 accent-brand" />
-                  <span>Ich habe die <Link to="/privacy" className="text-brand hover:underline">Datenschutzhinweise</Link> gelesen und stimme der Speicherung meiner Angaben zur Bearbeitung der Anfrage zu.{fieldErrors.accept_privacy && <span id="contact-privacy-error" role="alert" className="block mt-1 tls-type-small text-warn">{fieldErrors.accept_privacy}</span>}</span>
-                </label>
+                <AuthCheckboxField id="contact-privacy" checked={form.accept_privacy} onChange={(value) => updateField("accept_privacy", value)} required error={fieldErrors.accept_privacy} testId="contact-privacy">
+                  Ich habe die <Link to="/privacy" className="text-brand hover:underline">Datenschutzhinweise</Link> gelesen und stimme der Speicherung meiner Angaben zur Bearbeitung der Anfrage zu.
+                </AuthCheckboxField>
                 <SpamGuardFields guard={guard} idPrefix="contact" />
                 {submitError && <AuthFormAlert id="contact-submit-error">{submitError}</AuthFormAlert>}
                 <button type="submit" disabled={submitting} data-testid="contact-submit" className="tls-btn tls-btn--primary inline-flex items-center gap-2 px-6 py-3 font-bold uppercase tracking-wider rounded-sm disabled:opacity-50">
@@ -232,12 +236,3 @@ export default function ContactPage() {
   );
 }
 
-function Field({ id, label, error, children }) {
-  return (
-    <label htmlFor={id} className="block">
-      <div className="tls-type-label text-white/60 mb-1.5">{label}</div>
-      {children}
-      {error && <div id={`${id}-error`} role="alert" className="mt-1 tls-type-small text-warn">{error}</div>}
-    </label>
-  );
-}

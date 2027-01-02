@@ -56,6 +56,20 @@ test("Der Auslöser nennt Beschriftung und Wert; Hinweis, Beschreibung und Fehle
   expect(trigger).toHaveAccessibleDescription("Wie im Ausweis. Nur für den Verein. Bitte prüfen.");
 });
 
+// #1326: wie die anderen Felder - „freiwillig“ statt „Pflichtfeld“, Fehler in Orange mit Symbol, Rand über data-invalid.
+test("freiwillig statt Pflichtfeld, Fehler färbt das Feld", () => {
+  const { container, rerender } = render(<GermanDateField id="d" label="Geburtsdatum" value="" onChange={() => {}} optional testId="d" />);
+  expect(container).not.toHaveTextContent("Pflichtfeld");
+  expect(screen.getByTestId("d")).toHaveAccessibleName("Geburtsdatum freiwillig Datum wählen");
+  expect(screen.getByTestId("d")).toHaveClass("input");
+  expect(screen.getByTestId("d")).not.toHaveAttribute("data-invalid");
+  rerender(<GermanDateField id="d" label="Geburtsdatum" value="" onChange={() => {}} error="Bitte wähle ein Datum." testId="d" />);
+  expect(container).not.toHaveTextContent("freiwillig");
+  expect(screen.getByTestId("d")).toHaveAttribute("data-invalid", "true");
+  expect(screen.getByRole("alert")).toHaveClass("tls-field-error");
+  expect(screen.getByRole("alert").querySelector("svg")).not.toBeNull();
+});
+
 test("Tastatur im Kalender: Fokus auf dem gewählten Tag, Pfeile wandern, Enter wählt, Fokus zurück zum Auslöser", async () => {
   const user = userEvent.setup();
   const onChange = vi.fn();

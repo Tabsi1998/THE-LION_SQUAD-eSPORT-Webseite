@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { FIELD_LABEL_CLASS, FieldError, FieldHint, LabelText } from "@/components/tls/fieldParts";
 
 // Wie im Rest der Seite (lib/vienna.js, #943): „Jänner“ statt „Januar“ (#2723).
 const MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -25,7 +26,7 @@ export function GermanDateField({
   onChange,
   description,
   error,
-  required = false,
+  optional = false,
   minYear = 1930,
   maxYear = null,
   allowFuture = false,
@@ -118,13 +119,11 @@ export function GermanDateField({
   const showClear = Boolean(value) && !disabled;
 
   return (
-    <div className="block">
+    <div className="block min-w-0">
       {label && (
-        <label htmlFor={id} id={`${id}-label`} className="block tls-type-label text-white/65 mb-1.5">
-          <span className="flex items-center justify-between gap-3">
-            <span>{label}</span>
-            {required && <span className="tls-type-small text-quiet">Pflichtfeld</span>}
-          </span>
+        // „freiwillig“ statt „Pflichtfeld“ (#1326) - steht in der Beschriftung und damit im Namen des Knopfs.
+        <label htmlFor={id} id={`${id}-label`} className={FIELD_LABEL_CLASS}>
+          <LabelText label={label} optional={optional} />
         </label>
       )}
       <Popover open={open && !disabled} onOpenChange={(next) => { if (!disabled) handleOpen(next); }}>
@@ -142,11 +141,11 @@ export function GermanDateField({
               // Fehler meldet sich zusätzlich als Hinweis) - aria-invalid gibt es für Knöpfe nicht (#937, #2412).
               aria-labelledby={label ? `${id}-label ${id}-value` : undefined}
               aria-describedby={describedBy}
-              className={`w-full bg-[#0A0A0A] border pl-3 py-2.5 rounded-sm text-left flex items-center justify-between gap-2 transition focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${showClear ? "pr-14" : "pr-3"} ${
-                error ? "border-warn focus:border-warn" : "border-white/10 focus:border-brand hover:border-white/25"
-              }`}
+              // Dasselbe Feld wie die Eingaben (.input, #1326); der Fehler färbt den Rand über data-invalid.
+              data-invalid={error ? "true" : undefined}
+              className={`input text-left flex items-center justify-between gap-2 cursor-pointer disabled:cursor-not-allowed ${showClear ? "pr-14" : ""}`}
             >
-              <span id={`${id}-value`} className={value ? "text-white" : "text-muted-text"}>
+              <span id={`${id}-value`} className={`min-w-0 ${value ? "text-white" : "text-muted-text"}`}>
                 {value ? formatGermanDate(value) : "Datum wählen"}
               </span>
               <CalendarDays className="w-4 h-4 shrink-0 text-muted-text" aria-hidden="true" />
@@ -258,9 +257,9 @@ export function GermanDateField({
           </div>
         </PopoverContent>
       </Popover>
-      {hint && <div id={`${id}-hint`} className="mt-1 tls-type-small text-white/45">{hint}</div>}
-      {description && <div id={`${id}-description`} className="mt-1 tls-type-small text-white/45">{description}</div>}
-      {error && <div id={`${id}-error`} role="alert" className="mt-1 tls-type-small text-warn">{error}</div>}
+      <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
+      <FieldHint id={`${id}-description`}>{description}</FieldHint>
+      <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>
   );
 }

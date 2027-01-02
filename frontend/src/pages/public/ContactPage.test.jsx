@@ -168,3 +168,23 @@ test("nach dem Absenden zeigt die Seite den Ticket-Kanal, aber nie eine fremde A
   await screen.findByTestId("contact-success");
   expect(screen.queryByTestId("contact-ticket")).toBeNull();
 });
+
+// Formular-Felder (#1326): alles ist nötig - oben steht ein Satz statt Sternen; zu kurz sagt, wie viel noch fehlt.
+test("ein Satz statt Sternen, „Noch 4 Zeichen“ unter der Nachricht, verbunden mit dem Feld", async () => {
+  const { default: userEvent } = await import("@testing-library/user-event");
+  serveToken();
+  const user = userEvent.setup();
+  const { container } = render(<MemoryRouter initialEntries={["/contact"]}><ContactPage /></MemoryRouter>);
+  await screen.findByRole("option", { name: "Allgemeine Anfrage" });
+  expect(screen.getByTestId("contact-all-needed")).toHaveTextContent("Alle Felder sind nötig.");
+  expect(container.querySelector("form")).not.toHaveTextContent("*");
+  expect(screen.getByRole("textbox", { name: "Nachricht" })).toBe(screen.getByTestId("contact-message"));
+  await user.type(screen.getByTestId("contact-message"), "a");
+  await user.click(screen.getByTestId("contact-submit"));
+  const message = screen.getByTestId("contact-message");
+  expect(message).toHaveAttribute("aria-invalid", "true");
+  expect(message).toHaveAccessibleDescription("Noch 4 Zeichen - mindestens 5.");
+  expect(screen.getByTestId("contact-name")).toHaveAccessibleDescription("Bitte gib deinen Namen ein.");
+  expect(screen.getByTestId("contact-name")).toHaveFocus();
+  expect(apiMock.post).not.toHaveBeenCalled();
+});

@@ -115,6 +115,32 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
 - Prüfung: `e2e/platzhalter.spec.js` (Buchstaben, Farbe, Krone, Team nach Namen) bei jedem Lauf, dazu der
   Bildvergleich `e2e/bildvergleich/platzhalter.spec.js` mit denselben Daten (`platzhalter-daten.js`).
 
+## Formular-Felder (#1326)
+
+- Bausteine: `components/tls/AuthFormFields.jsx` (Gäste und Mitglieder: Text, Passwort, Auswahl, Textfeld, Häkchen),
+  `components/tls/FormFields.jsx` (Verwaltung) und `components/tls/GermanDateField.jsx`. Die gemeinsamen Teile
+  (Beschriftung, „freiwillig“, Fehler, Häkchen im Feld) stehen in `components/tls/fieldParts.jsx`, das Aussehen in
+  `index.css` (`.input`, `.tls-field-…`, `.tls-check`) in der Tailwind-Ebene `components` – Tailwind-Klassen am Feld
+  (`pr-12`, `text-sm`) gewinnen also.
+- Feld: 44 px hoch, Fläche `surface-2`, 1 px Linie, beim Tippen 1 px Cyan mit leichtem Schein, Platzhalter `quiet`.
+  Beschriftung `tls-type-small` (14 px, normal geschrieben, Weiß 85 %).
+- Kein „Pflichtfeld“ und kein Stern: Freiwillige Felder tragen `optional` und zeigen klein und grau „freiwillig“ (das
+  Wort steht im vorgelesenen Namen). Ist alles nötig, steht oben `AllFieldsNeeded` („Alle Felder sind nötig.“).
+  Übergang in der Verwaltung: `FormFields` zeigt an `required`-Feldern noch den leisen Stern (nicht vorgelesen), bis
+  jede Verwaltungsseite ihre freiwilligen Felder mit `optional` auszeichnet – sonst sähen dort beide gleich aus.
+- Fehler (`error`): Orange (`warn`) mit Symbol und einem Satz unter dem Feld, der sagt, was fehlt („Noch 4 Zeichen -
+  mindestens 5.“). Verbunden über `aria-describedby`, vorgelesen als Hinweis (`role="alert"`). Nie Rot.
+- Richtig (`valid`, nur Gäste-Bausteine): grünes Häkchen (`ok`) rechts im Feld, erst nachdem man das Feld verlassen hat.
+- Häkchen und Auswahlknöpfe: `.tls-check` – 20 px, 2 px Rand, gewählt Cyan mit dunklem Haken; Tastatur-Fokus mit den
+  Ecken-Klammern. Die Zeile (`.tls-check-row`) ist mindestens 44 px hoch, Links darin sind unterstrichen.
+- Am Handy holt `keepFieldInView` das aktive Feld über die Tastatur. Formulare sind höchstens 560 px breit.
+- Prüfung: `e2e/formularfelder.spec.js` (Registrieren und Kontakt bei 390, 768, 1440 und 2560 px, Fehler, axe, 200 %),
+  Bildvergleich `e2e/bildvergleich/formularfelder.spec.js`.
+- Umgestellt: Registrieren, Anmelden, Passwort vergessen, E-Mail bestätigen und Kontakt. Die Verwaltungs-Formulare mit
+  `FormFields` haben das neue Aussehen; „freiwillig“ tragen dort erst die Felder, die vorher „(optional)“ im Text hatten.
+  Offen: `optional` an den übrigen freiwilligen Verwaltungs-Feldern (danach fällt der Stern), Seiten mit eigenen Feldern
+  (Mitgliedsantrag, Profil bearbeiten, Event-Anmeldung, Setup-Assistent, Verwaltungsseiten mit eigenen `<input>`).
+
 ## Laden ohne Springen (#1679)
 
 - Beim Laden steht ein Skelett in der Form des Inhalts, nie ein Kreisel: `components/tls/Skeleton.jsx` (`SkeletonLines`,

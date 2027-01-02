@@ -131,3 +131,34 @@ test("Passwort-Hinweis mit Umlauten (#2908)", () => {
   renderAt("/register");
   expect(document.body).toHaveTextContent("Groß-/Kleinbuchstaben, Zahlen und Sonderzeichen erhöhen die Sicherheit.");
 });
+
+// Formular-Felder (#1326): „freiwillig“ an Discord, Geschlecht und Newsletter, kein „Pflichtfeld“ und kein Stern;
+// richtig ausgefüllt zeigt nach dem Verlassen ein Häkchen.
+test("freiwillige Felder tragen „freiwillig“, Pflichtfelder nichts; Häkchen nach dem Verlassen", async () => {
+  const user = userEvent.setup();
+  const { container } = renderAt("/register");
+  const form = container.querySelector("form");
+  expect(form).not.toHaveTextContent("Pflichtfeld");
+  expect(form).not.toHaveTextContent("*");
+  expect(screen.getByRole("textbox", { name: "Discord freiwillig" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Geschlecht freiwillig" })).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: /Newsletter.*freiwillig/ })).toBe(screen.getByTestId("register-newsletter"));
+  expect(screen.getByRole("textbox", { name: "Benutzername" })).toBe(screen.getByTestId("register-username"));
+  await user.type(screen.getByTestId("register-email"), "neonfalke@lionsquad-test.at");
+  expect(screen.queryByTestId("register-email-ok")).toBeNull();
+  await user.tab();
+  expect(screen.getByTestId("register-email-ok")).toBeInTheDocument();
+});
+
+test("„schon angemeldet“ vom Server steht orange an der E-Mail, das Häkchen geht weg (#1326)", async () => {
+  const user = userEvent.setup();
+  authState.register.mockResolvedValue({ ok: false, error: "E-Mail bereits registriert", cause: new Error("409") });
+  const { container } = renderAt("/register");
+  await fillAndSubmit(user);
+  const email = screen.getByTestId("register-email");
+  await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+  expect(email).toHaveAccessibleDescription(expect.stringContaining("Diese E-Mail ist schon angemeldet."));
+  expect(email).toHaveFocus();
+  expect(screen.queryByTestId("register-email-ok")).toBeNull();
+  expect(container.querySelector("#register-error")).toBeNull();
+});

@@ -243,7 +243,7 @@ export default function AdminAboutPage() {
                   </div>
                   <RowTools index={index} count={form.timeline.length} onMove={moveIn("timeline")} onRemove={removeIn("timeline")} label={`Eintrag ${index + 1}`} />
                 </div>
-                <TextField label="Satz dazu (optional)" value={entry.text} onChange={(v) => setRow("timeline", index, { text: v })} maxLength={400} testId={`about-timeline-text-${index}`} placeholder="42 Gäste, zwei Turniere." />
+                <TextField label="Satz dazu" optional value={entry.text} onChange={(v) => setRow("timeline", index, { text: v })} maxLength={400} testId={`about-timeline-text-${index}`} placeholder="42 Gäste, zwei Turniere." />
                 <ImageUpload value={entry.image_url} onChange={(url) => setRow("timeline", index, { image_url: url })} label="Bild (optional)" testId={`about-timeline-image-${index}`} variant="wide" allowLibrary />
               </li>
             ))}
