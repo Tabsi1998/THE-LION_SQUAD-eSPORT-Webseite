@@ -576,7 +576,7 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
         {/* „Ort“ hieß bisher zweideutig; es ist der Name des Veranstaltungsorts. Die Karte sucht die Adresse (#204). */}
         {eventMode !== "online" && !usesLocationList && !usesPlans && (
           <FormGrid>
-            <TextField label="Veranstaltungsort (Name, optional)" value={form.location} onChange={(v) => set("location", v)} placeholder="Vereinsheim, Gemeindesaal Telfs" testId="event-location-name" />
+            <TextField label="Veranstaltungsort (Name)" optional value={form.location} onChange={(v) => set("location", v)} placeholder="Vereinsheim, Gemeindesaal Telfs" testId="event-location-name" />
             <TextField label="Adresse" value={form.address} onChange={(v) => set("address", v)} placeholder="Maria-Theresien-Str. 1" />
           </FormGrid>
         )}
@@ -602,11 +602,11 @@ function EventForm({ event, meta, partners = [], onDone, onReload = () => {} }) 
                 <TextField label="Preisangabe" value={form.entry_price} onChange={(v) => set("entry_price", v)} placeholder="ab 12 € oder Tageskarte 15 €, Wochenende 25 €" maxLength={80} testId="event-entry-price" />
               ) : null}
               {form.entry_mode !== "unknown" ? (
-                <TextField label="Ticket-Link (optional)" value={form.entry_ticket_url} onChange={(v) => set("entry_ticket_url", v)} placeholder="https://…" testId="event-entry-ticket-url" />
+                <TextField label="Ticket-Link" optional value={form.entry_ticket_url} onChange={(v) => set("entry_ticket_url", v)} placeholder="https://…" testId="event-entry-ticket-url" />
               ) : null}
             </FormGrid>
             {form.entry_mode !== "unknown" ? (
-              <TextField label="Hinweis zum Eintritt (optional)" value={form.entry_note} onChange={(v) => set("entry_note", v)} placeholder="Kinder bis 6 frei" maxLength={120} testId="event-entry-note" />
+              <TextField label="Hinweis zum Eintritt" optional value={form.entry_note} onChange={(v) => set("entry_note", v)} placeholder="Kinder bis 6 frei" maxLength={120} testId="event-entry-note" />
             ) : null}
             <p className="tls-type-small text-quiet">Preise in Euro. Der Ticket-Link öffnet den Shop des Veranstalters in einem neuen Tab – nur https.</p>
           </div>

@@ -149,3 +149,16 @@ test("freiwillige Felder tragen „freiwillig“, Pflichtfelder nichts; Häkchen
   await user.tab();
   expect(screen.getByTestId("register-email-ok")).toBeInTheDocument();
 });
+
+test("„schon angemeldet“ vom Server steht orange an der E-Mail, das Häkchen geht weg (#1326)", async () => {
+  const user = userEvent.setup();
+  authState.register.mockResolvedValue({ ok: false, error: "E-Mail bereits registriert", cause: new Error("409") });
+  const { container } = renderAt("/register");
+  await fillAndSubmit(user);
+  const email = screen.getByTestId("register-email");
+  await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+  expect(email).toHaveAccessibleDescription(expect.stringContaining("Diese E-Mail ist schon angemeldet."));
+  expect(email).toHaveFocus();
+  expect(screen.queryByTestId("register-email-ok")).toBeNull();
+  expect(container.querySelector("#register-error")).toBeNull();
+});

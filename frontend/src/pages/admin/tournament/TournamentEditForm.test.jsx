@@ -52,7 +52,7 @@ test("kein Statusfeld mehr im Formular - der Status steht nur oben", async () =>
 // Deutsch statt Technik (#2111, TA27): „Adresse“ statt „Slug“, Jahreswertung ohne „grosses/regulaeres“.
 test("Adresse statt Slug, Jahreswertung in richtigem Deutsch", async () => {
   render(<TournamentEditForm tournament={BASE} onSaved={() => {}} />);
-  expect((await screen.findByTestId("tr-edit-slug")).closest("label")).toHaveTextContent("Adresse (URL)");
+  expect(await screen.findByTestId("tr-edit-slug")).toHaveAccessibleName(expect.stringContaining("Adresse (URL)"));
   const weights = [...document.querySelectorAll("option")].map((option) => option.textContent).join(" | ");
   expect(weights).toContain("Major – großes Turnier (×3)");
   expect(weights).not.toMatch(/grosses|regulaeres|Slug|Seeding/);
@@ -182,12 +182,12 @@ test("Mindestpause nur vor Ort und hybrid, Runden je Lauf bei Mehrspieler, kein 
   unmount();
   const second = render(<TournamentEditForm tournament={{ ...BASE, status: "draft", event_mode: "local", format: "ffa" }} onSaved={() => {}} />);
   expect(await screen.findByTestId("tr-edit-break")).toBeInTheDocument();
-  expect(screen.getByTestId("tr-edit-bo").closest("label")).toHaveTextContent("Runden je Lauf");
+  expect(screen.getByTestId("tr-edit-bo")).toHaveAccessibleName(expect.stringContaining("Runden je Lauf"));
   second.unmount();
   render(<TournamentEditForm tournament={{ ...BASE, status: "draft", format: "swiss" }} onSaved={() => {}} />);
   await screen.findByTestId("tr-edit-title");
   expect(screen.queryByTestId("tr-edit-save-rebuild")).toBeNull();
-  expect(screen.getByTestId("tr-edit-bo").closest("label")).toHaveTextContent(/^Best of/);
+  expect(screen.getByTestId("tr-edit-bo")).toHaveAccessibleName(/^Best of/);
 });
 
 // Setzliste (#2111, T3): „Ranking“ verhielt sich wie „Manuell“ - es steht als „Manuell“ da und geht unverändert nicht mit.
@@ -246,7 +246,7 @@ test("Schweizer System: Abschlussregel, automatische Runde und Reihenfolge - ges
   expect(screen.queryByTestId("tr-edit-table-settings")).toBeNull();
 
   fireEvent.change(rule, { target: { value: "rounds" } });
-  expect(screen.getByTestId("tr-edit-swiss-rounds").closest("label")).toHaveTextContent("bei 16 Teilnehmern 4");
+  expect(screen.getByTestId("tr-edit-swiss-rounds")).toHaveAccessibleDescription(expect.stringContaining("bei 16 Teilnehmern 4"));
   fireEvent.change(screen.getByTestId("tr-edit-swiss-rounds"), { target: { value: "5" } });
   fireEvent.change(screen.getByTestId("tr-edit-swiss-top-n"), { target: { value: "8" } });
   fireEvent.click(screen.getByTestId("tr-edit-swiss-auto"));

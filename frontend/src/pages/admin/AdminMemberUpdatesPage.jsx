@@ -155,7 +155,7 @@ function NoteSheet({ note, onClose, onSaved }) {
       <TextAreaField label="Text" value={form.text} onChange={(v) => set("text", v)} rows={6} required testId="member-update-text"
         placeholder="Was ist neu, und was hast du davon? Ohne Technik-Wörter, so wie du es einem Mitglied erzählen würdest."
         hint={<span className={hint.ok ? "" : "text-warn"} data-testid="member-update-hint">{hint.text}</span>} />
-      <TextField label="Version (optional)" value={form.version} onChange={(v) => set("version", v)} placeholder="1.140.0" testId="member-update-version" />
+      <TextField label="Version" optional value={form.version} onChange={(v) => set("version", v)} placeholder="1.140.0" testId="member-update-version" />
       <ImageUpload value={form.image_url} onChange={(v) => set("image_url", v)} label="Bild (optional)" testId="member-update-image" variant="wide" allowLibrary />
     </AdminSheet>
   );

@@ -124,6 +124,8 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
   Beschriftung `tls-type-small` (14 px, normal geschrieben, Weiß 85 %).
 - Kein „Pflichtfeld“ und kein Stern: Freiwillige Felder tragen `optional` und zeigen klein und grau „freiwillig“ (das
   Wort steht im vorgelesenen Namen). Ist alles nötig, steht oben `AllFieldsNeeded` („Alle Felder sind nötig.“).
+  Übergang in der Verwaltung: `FormFields` zeigt an `required`-Feldern noch den leisen Stern (nicht vorgelesen), bis
+  jede Verwaltungsseite ihre freiwilligen Felder mit `optional` auszeichnet – sonst sähen dort beide gleich aus.
 - Fehler (`error`): Orange (`warn`) mit Symbol und einem Satz unter dem Feld, der sagt, was fehlt („Noch 4 Zeichen -
   mindestens 5.“). Verbunden über `aria-describedby`, vorgelesen als Hinweis (`role="alert"`). Nie Rot.
 - Richtig (`valid`, nur Gäste-Bausteine): grünes Häkchen (`ok`) rechts im Feld, erst nachdem man das Feld verlassen hat.
@@ -132,9 +134,10 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
 - Am Handy holt `keepFieldInView` das aktive Feld über die Tastatur. Formulare sind höchstens 560 px breit.
 - Prüfung: `e2e/formularfelder.spec.js` (Registrieren und Kontakt bei 390, 768, 1440 und 2560 px, Fehler, axe, 200 %),
   Bildvergleich `e2e/bildvergleich/formularfelder.spec.js`.
-- Umgestellt: Registrieren, Anmelden, Passwort vergessen, E-Mail bestätigen, Kontakt und alle Verwaltungs-Formulare
-  mit `FormFields`. Offen: Seiten mit eigenen Feldern (Mitgliedsantrag, Profil bearbeiten, Event-Anmeldung und
-  Verwaltungsseiten mit eigenen `<input>`) – sie nehmen die Bausteine oder `.input` mit `optional`/`error` noch nicht.
+- Umgestellt: Registrieren, Anmelden, Passwort vergessen, E-Mail bestätigen und Kontakt. Die Verwaltungs-Formulare mit
+  `FormFields` haben das neue Aussehen; „freiwillig“ tragen dort erst die Felder, die vorher „(optional)“ im Text hatten.
+  Offen: `optional` an den übrigen freiwilligen Verwaltungs-Feldern (danach fällt der Stern), Seiten mit eigenen Feldern
+  (Mitgliedsantrag, Profil bearbeiten, Event-Anmeldung, Setup-Assistent, Verwaltungsseiten mit eigenen `<input>`).
 
 ## Laden ohne Springen (#1679)
 

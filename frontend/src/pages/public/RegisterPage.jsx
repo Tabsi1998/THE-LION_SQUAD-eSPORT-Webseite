@@ -108,6 +108,14 @@ export default function RegisterPage() {
     return Object.keys(errors).length === 0;
   };
 
+  // Antworten des Servers, die zu einem Feld gehören (#1326): Sie stehen orange am Feld statt oben über dem Formular,
+  // und das Feld verliert sein grünes Häkchen. Alles andere bleibt der Satz oben.
+  const SERVER_FIELD_ERRORS = {
+    "E-Mail bereits registriert": ["email", "Diese E-Mail ist schon angemeldet."],
+    "Benutzername bereits vergeben": ["username", "Dieser Benutzername ist schon vergeben."],
+    "Benutzername ist reserviert": ["username", "Dieser Benutzername ist reserviert."],
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     if (!validate()) return;
@@ -143,7 +151,15 @@ export default function RegisterPage() {
         nav(next);
       }
     } else {
-      setErr(guard.handleError(res.cause) || res.error);
+      const guardError = guard.handleError(res.cause);
+      const fieldError = !guardError && SERVER_FIELD_ERRORS[res.error];
+      if (fieldError) {
+        const [field, text] = fieldError;
+        setFieldErrors({ [field]: text });
+        document.getElementById(`register-${field}`)?.focus();
+        return;
+      }
+      setErr(guardError || res.error);
     }
   };
 

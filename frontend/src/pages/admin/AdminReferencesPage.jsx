@@ -822,7 +822,7 @@ function ReferenceForm({ reference, games, memberProfiles, partners = [], lineag
           <SelectField label="Spiel" value={form.game_id || ""} onChange={(v) => set("game_id", v)} options={[["", "— Spiel wählen —"], ...selectableGames(games, form.game_id).map((game) => [game.id, gameOptionLabel(game)])]} testId="reference-game" />
           <GermanDateField id="reference-start-date" label="Datum" value={(form.start_date || "").slice(0, 10)} onChange={setDay} testId="reference-start-date" allowFuture />
         </FormGrid>
-        <TextField label="Link (optional)" value={form.external_url} onChange={(v) => set("external_url", v)} placeholder="https://..." testId="reference-link" hint="Turnierseite oder Ergebnis. Weitere Links unter „Weitere Angaben“." />
+        <TextField label="Link" optional value={form.external_url} onChange={(v) => set("external_url", v)} placeholder="https://..." testId="reference-link" hint="Turnierseite oder Ergebnis. Weitere Links unter „Weitere Angaben“." />
       </FormSection>
 
       <FormSection title="Wer und Platz" hint="Ein Team oder ein Spieler aus den Vereinsprofilen. Beides ist in derselben Teilnahme möglich.">

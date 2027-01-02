@@ -76,7 +76,9 @@ export function keepFieldInView(event) {
   window.setTimeout(() => {
     const viewport = window.visualViewport;
     const box = field.getBoundingClientRect();
-    if (box.bottom > viewport.height || box.top < 0) field.scrollIntoView({ block: "center" });
+    // Die Box misst im Layout-Viewport; der sichtbare Teil beginnt dort bei offsetTop (Seite am Handy schon verschoben).
+    const top = viewport.offsetTop || 0;
+    if (box.bottom > top + viewport.height || box.top < top) field.scrollIntoView({ block: "center" });
   }, 300);
 }
 

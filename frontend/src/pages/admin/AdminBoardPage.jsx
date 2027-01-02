@@ -334,7 +334,7 @@ function BoardForm({ position, rightsFromDolibarr, onClose, onSaved }) {
     <AdminSheet title={isNew ? "Neuer Posten" : "Posten bearbeiten"} eyebrow="Vorstand" accent={ROLE_COLORS.honor} onClose={onClose} onSubmit={save} saving={saving} submitTestId="board-save" testId="board-sheet">
       <TextField label="Bezeichnung (männlich)" value={form.title_male} onChange={(v) => setForm({ ...form, title_male: v })} testId="board-title-m" required />
       <TextField label="Bezeichnung (weiblich, optional)" value={form.title_female || ""} onChange={(v) => setForm({ ...form, title_female: v })} testId="board-title-f" />
-      <TextAreaField label="Beschreibung (optional)" value={form.description || ""} onChange={(v) => setForm({ ...form, description: v })} testId="board-desc" />
+      <TextAreaField label="Beschreibung" optional value={form.description || ""} onChange={(v) => setForm({ ...form, description: v })} testId="board-desc" />
       <TextField label="Wenn offen: ein Satz zum Aufwand (für „Wir suchen …“)" value={vacancy} onChange={setVacancy} maxLength={300} testId="board-vacancy" placeholder="Zwei Stunden im Monat, Einschulung inklusive." />
       <FormGrid>
         <CheckField label="Vertretung erlaubt" checked={form.allow_deputy} onChange={(v) => setForm({ ...form, allow_deputy: v })} testId="board-allow-deputy" accent={ROLE_COLORS.honor} />

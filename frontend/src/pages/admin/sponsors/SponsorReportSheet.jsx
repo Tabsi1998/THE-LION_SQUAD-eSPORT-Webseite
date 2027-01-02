@@ -489,7 +489,7 @@ function ItemsSection({ data, form, excluded, keep, item, setItem, saveItem, rem
           <TextField label="Event suchen" value={query} onChange={setQuery} placeholder="Name des Events" testId="sponsor-report-item-event-search" />
         </FormGrid>
         <div className="space-y-2">
-          <SelectField label="Event (optional)" value={item.event_id} onChange={(v) => setItem((current) => ({ ...current, event_id: v }))} testId="sponsor-report-item-event"
+          <SelectField label="Event" optional value={item.event_id} onChange={(v) => setItem((current) => ({ ...current, event_id: v }))} testId="sponsor-report-item-event"
             options={[["", "Ohne Event"], ...choices.map((event) => [event.id, event.day ? `${event.name} · ${day(event.day)}` : event.name])]}
             hint={matching === 1 ? "1 Event passt." : `${matching} Events passen.`} />
           <CheckField label="Nur Events im Zeitraum des Berichts" checked={onlyPeriod} onChange={setOnlyPeriod} testId="sponsor-report-item-event-period" />

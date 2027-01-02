@@ -4,7 +4,7 @@ import { AdminFormPage, FormActions, FormGrid, FormSection } from "./AdminForm";
 import { CheckField, SelectField, TextField } from "./FormFields";
 
 // Formular-Rahmen (#434): Kopf mit Zurück, Inhalt und Seitenleiste, Speichern-Leiste; Abschnitte
-// einklappbar; Felder mit „freiwillig“, {k,l}-Listen und Haken mit Hinweis.
+// einklappbar; Felder mit Pflichtstern und „freiwillig“, {k,l}-Listen und Haken mit Hinweis.
 
 test("Editor-Seite: Kopf mit Zurück, Inhalt und Seitenleiste, Speichern-Leiste", () => {
   render(
@@ -51,7 +51,7 @@ test("einklappbarer Abschnitt versteckt seinen Inhalt, bis man ihn öffnet", () 
   expect(screen.getByTestId("inside")).toBeVisible();
 });
 
-test("Felder: kein Stern, „freiwillig“ nur am freiwilligen Feld, Auswahl aus {k,l}-Listen, Haken mit Hinweis", () => {
+test("Felder: leiser Pflichtstern, „freiwillig“ nur am freiwilligen Feld, Auswahl aus {k,l}-Listen, Haken mit Hinweis", () => {
   const { container } = render(
     <FormGrid cols={3}>
       <TextField label="Titel" value="" onChange={() => {}} required testId="t" />
@@ -60,9 +60,10 @@ test("Felder: kein Stern, „freiwillig“ nur am freiwilligen Feld, Auswahl aus
       <CheckField label="Anpinnen" hint="Bleibt oben." checked onChange={() => {}} testId="c" accent="#FFD700" />
     </FormGrid>,
   );
-  // #1326: Pflichtfelder tragen kein Zeichen mehr, das freiwillige sagt es im Namen.
-  expect(screen.queryByTitle("Pflichtfeld")).toBeNull();
-  expect(container).not.toHaveTextContent("*");
+  // #1326, Übergang: Der Stern bleibt am Pflichtfeld der Verwaltung, bis dort alle freiwilligen Felder `optional` tragen.
+  // Vorgelesen wird er nicht - das erledigt `required`. Das freiwillige Feld sagt es im Namen.
+  expect(screen.getAllByTitle("Pflichtfeld")).toHaveLength(1);
+  expect(screen.getByTitle("Pflichtfeld")).toHaveAttribute("aria-hidden", "true");
   expect(container).not.toHaveTextContent("Pflichtfeld");
   expect(screen.getAllByText("freiwillig")).toHaveLength(1);
   expect(screen.getByRole("textbox", { name: "Untertitel freiwillig" })).toBe(screen.getByTestId("u"));
@@ -81,6 +82,8 @@ test("Verwaltungs-Feld mit Fehler: Orange mit Symbol, über aria-describedby ver
     <TextField label="Kürzel" value="a" onChange={() => {}} required hint="2 bis 6 Zeichen." error="Noch 1 Zeichen - mindestens 2." testId="k" />,
   );
   const field = screen.getByTestId("k");
+  // Hinweis und Fehler gehören nicht zum Namen, sonst kämen sie doppelt.
+  expect(field).toHaveAccessibleName("Kürzel");
   expect(field).toHaveAttribute("aria-invalid", "true");
   expect(field).toHaveAccessibleDescription("2 bis 6 Zeichen. Noch 1 Zeichen - mindestens 2.");
   const alert = screen.getByRole("alert");
@@ -91,6 +94,7 @@ test("Verwaltungs-Feld mit Fehler: Orange mit Symbol, über aria-describedby ver
 
 test("Verwaltungs-Feld ohne Fehler: kein aria-invalid, nur der Hinweis beschreibt", () => {
   render(<SelectField label="Art" value="a" onChange={() => {}} options={[["a", "A"]]} hint="Wählt die Art." testId="a" />);
+  expect(screen.getByTestId("a")).toHaveAccessibleName("Art");
   expect(screen.getByTestId("a")).not.toHaveAttribute("aria-invalid");
   expect(screen.getByTestId("a")).toHaveAccessibleDescription("Wählt die Art.");
   expect(screen.queryByRole("alert")).toBeNull();

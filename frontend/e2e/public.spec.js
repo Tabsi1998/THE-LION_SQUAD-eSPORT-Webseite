@@ -273,7 +273,10 @@ test("registration validates consent and exposes a single API failure", async ({
   await page.getByTestId("register-accept-terms").check();
   await dispatchDoubleSubmit(page, "register-submit");
 
-  await expect(page.locator("#register-error")).toContainText("Benutzername bereits vergeben");
+  // #1326: Die Antwort gehört zum Benutzernamen - sie steht orange am Feld, nicht oben.
+  await expect(page.locator("#register-username-error")).toContainText("Dieser Benutzername ist schon vergeben.");
+  await expect(page.getByTestId("register-username")).toBeFocused();
+  await expect(page.locator("#register-error")).toHaveCount(0);
   await expect(page.getByTestId("register-submit")).toBeEnabled();
   expect(submissions).toBe(1);
 });

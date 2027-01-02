@@ -94,7 +94,7 @@ function AdjustmentSheet({ series, item, participants, rounds, teams, onClose, o
       </FormGrid>
       <TextField label="Grund" required value={form.reason} onChange={(value) => set("reason", value)} maxLength={200} placeholder="Nichtteilnahme nach Anmeldung" testId="adjustment-reason"
         hint="Öffentlich: steht als „−5“ mit diesem Grund bei den Punkten." />
-      <SelectField label="Termin (optional)" value={form.round_id} onChange={(value) => set("round_id", value)} options={roundOptions} testId="adjustment-round"
+      <SelectField label="Termin" optional value={form.round_id} onChange={(value) => set("round_id", value)} options={roundOptions} testId="adjustment-round"
         hint="Zählt ab dem Stand dieses Termins." />
       {/* #2000: nur für Fahrer und nur mit Teamwertung - Vorgabe aus den Regeln der Saison. */}
       {form.kind !== "team" && form.counts_for_team !== null && (
