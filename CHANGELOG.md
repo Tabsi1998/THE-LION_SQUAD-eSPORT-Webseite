@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.175.0 (02.01.2027)
+
+### Neu
+
+* Datums-Kachel für Termin-Listen der Website (#3333)
+* Datums-Kachel in der App (#3336)
+* Formular-Felder groß und klar – „freiwillig“ statt „Pflichtfeld“, erster Teil (#3338)
+* Hinweis, wenn ein Turnier für deine Spiele öffnet (#3320)
+* Platzhalter-Bilder auch bei Teilnehmern, Podium, Team und Profil-Bilanz (#3337)
+* Platzhalter-Bilder mit Buchstaben auf Farbe, erster Teil (#3334)
+* Vereinsverzeichnis folgt der Einwilligung, Abgleich überschreibt keine Pflege (#3339)
+
+### Fehlerbehebungen
+
+* Logo-Bänder laufen wieder in jeder Breite (#3305)
+* Rückfrage im Check-in hört sofort auf Escape (#3335)
+
 ## 1.174.0 (01.01.2027)
 
 ### Neu
