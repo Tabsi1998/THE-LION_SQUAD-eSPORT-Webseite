@@ -2,45 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { AVATAR_TONES, avatarInitials, avatarTone } from "./avatarPlaceholder";
 
-// Platzhalter-Bilder (#1319): Web und App rechnen dasselbe. Die festen Werte hier stehen genauso in der App
-// (mobile/src/lib/avatarPlaceholder.test.ts) - ändert jemand die Rechnung auf einer Seite, wird der Test der anderen rot.
+// Platzhalter-Bilder (#1319): Web und App rechnen dasselbe. Die festen Beispiele liegen in einer Datei, die auch der
+// App-Test liest (mobile/src/lib/avatarPlaceholder.examples.json) - ändert jemand die Rechnung und die Beispiele nur für
+// eine Seite, wird der Test der anderen rot.
 
-const LETTERS = [
-  ["Neon Falke", "NF"],
-  ["NeonFalke", "NF"],
-  ["kiwi", "KI"],
-  ["Max", "MA"],
-  ["KartKönigin", "KK"],
-  ["Ölfan", "ÖL"],
-  ["ölfan", "ÖL"],
-  ["straße", "ST"],
-  ["Émile Zola", "ÉZ"],
-  ["lions_academy", "LA"],
-  ["Joey Jo-Jo Junior", "JJ"],
-  ["c1resa", "C1"],
-  ["[LSQ] Tabsi", "LT"],
-  ["🦁 Löwenherz", "LÖ"],
-  ["Lena 🦁 Stern", "LS"],
-  ["🦁", "?"],
-  ["  ", "?"],
-  ["", "?"],
-];
-
-const TONES_BY_ID = [
-  ["u1", "tuerkis"],
-  ["u2", "sand"],
-  ["u3", "cyan"],
-  ["u4", "blau"],
-  ["u5", "rosa"],
-  ["u6", "violett"],
-  ["65f0c1a2b3d4e5f601234567", "violett"],
-];
-
-const TONES_BY_NAME = [
-  ["KiwiKomet", "tuerkis"],
-  ["kiwikomet ", "tuerkis"],
-  ["Morgenrot", "sand"],
-];
+const EXAMPLES = JSON.parse(readFileSync(path.resolve(__dirname, "../../../mobile/src/lib/avatarPlaceholder.examples.json"), "utf8"));
+const LETTERS = EXAMPLES.letters;
+const TONES_BY_ID = EXAMPLES.tonesById;
+const TONES_BY_NAME = EXAMPLES.tonesByName;
 
 test.each(LETTERS)("„%s“ ergibt %s", (name, expected) => {
   expect(avatarInitials(name)).toBe(expected);

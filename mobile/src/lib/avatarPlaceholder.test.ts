@@ -1,44 +1,13 @@
 import { AVATAR_TONES, avatarInitials, avatarTone } from "./avatarPlaceholder";
+import EXAMPLES from "./avatarPlaceholder.examples.json";
 
-// Platzhalter-Bilder (#1319): Web und App rechnen dasselbe. Die festen Werte hier stehen genauso im Web
-// (frontend/src/lib/avatarPlaceholder.test.js) - ändert jemand die Rechnung auf einer Seite, wird der Test der anderen rot.
+// Platzhalter-Bilder (#1319): Web und App rechnen dasselbe. Die festen Beispiele liegen in avatarPlaceholder.examples.json,
+// die auch der Web-Test liest (frontend/src/lib/avatarPlaceholder.test.js) - ändert jemand die Rechnung und die Beispiele
+// nur für eine Seite, wird der Test der anderen rot.
 
-const LETTERS: Array<[string, string]> = [
-  ["Neon Falke", "NF"],
-  ["NeonFalke", "NF"],
-  ["kiwi", "KI"],
-  ["Max", "MA"],
-  ["KartKönigin", "KK"],
-  ["Ölfan", "ÖL"],
-  ["ölfan", "ÖL"],
-  ["straße", "ST"],
-  ["Émile Zola", "ÉZ"],
-  ["lions_academy", "LA"],
-  ["Joey Jo-Jo Junior", "JJ"],
-  ["c1resa", "C1"],
-  ["[LSQ] Tabsi", "LT"],
-  ["🦁 Löwenherz", "LÖ"],
-  ["Lena 🦁 Stern", "LS"],
-  ["🦁", "?"],
-  ["  ", "?"],
-  ["", "?"],
-];
-
-const TONES_BY_ID: Array<[string, string]> = [
-  ["u1", "tuerkis"],
-  ["u2", "sand"],
-  ["u3", "cyan"],
-  ["u4", "blau"],
-  ["u5", "rosa"],
-  ["u6", "violett"],
-  ["65f0c1a2b3d4e5f601234567", "violett"],
-];
-
-const TONES_BY_NAME: Array<[string, string]> = [
-  ["KiwiKomet", "tuerkis"],
-  ["kiwikomet ", "tuerkis"],
-  ["Morgenrot", "sand"],
-];
+const LETTERS = EXAMPLES.letters as Array<[string, string]>;
+const TONES_BY_ID = EXAMPLES.tonesById as Array<[string, string]>;
+const TONES_BY_NAME = EXAMPLES.tonesByName as Array<[string, string]>;
 
 test.each(LETTERS)("„%s“ ergibt %s", (name, expected) => {
   expect(avatarInitials(name)).toBe(expected);

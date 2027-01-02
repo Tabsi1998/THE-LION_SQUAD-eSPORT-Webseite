@@ -36,3 +36,12 @@ test("fill füllt die Fläche, ohne feste Größe", () => {
   expect(screen.getByTestId("a").className).toContain("tls-avatar--fill");
   expect(screen.getByTestId("a").style.getPropertyValue("--tls-avatar-size")).toBe("");
 });
+
+test("Fotos laden verzögert, oben im Bild sofort", () => {
+  const { container, rerender } = render(<Avatar id="u1" name="Neon Falke" src="/api/static/uploads/a.webp" size={40} />);
+  expect(container.querySelector("img")).toHaveAttribute("loading", "lazy");
+  rerender(<Avatar id="u1" name="Neon Falke" src="/api/static/uploads/a.webp" fill size={285} priority />);
+  expect(container.querySelector("img")).toHaveAttribute("loading", "eager");
+  rerender(<Avatar id="u1" name="Neon Falke" src="/api/static/uploads/a.webp" size={40} loading="eager" />);
+  expect(container.querySelector("img")).toHaveAttribute("loading", "eager");
+});

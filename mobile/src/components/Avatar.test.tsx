@@ -18,16 +18,21 @@ test("ohne Foto zwei Buchstaben in der Farbe des Kontos", async () => {
 });
 
 test("dieselbe Person hat nach dem Umbenennen dieselbe Farbe", async () => {
-  await render(<Avatar id="u2" name="Kiwi" size={40} testID="a" />);
+  const first = await render(<Avatar id="u2" name="Kiwi" size={40} testID="a" />);
   expect(tone()).toBe("avatar-tone-sand");
+  expect(screen.getByText("KI", HIDDEN)).toBeTruthy();
+  await first.unmount();
   await render(<Avatar id="u2" name="Ganz Neu" size={40} testID="a" />);
   expect(tone()).toBe("avatar-tone-sand");
   expect(screen.getByText("GN", HIDDEN)).toBeTruthy();
+  expect(screen.queryByText("KI", HIDDEN)).toBeNull();
 });
 
 test("Vereinsmitglieder tragen die kleine Krone, andere nicht", async () => {
-  await render(<Avatar id="u3" name="Morgenrot" size={48} member testID="a" />);
+  const member = await render(<Avatar id="u3" name="Morgenrot" size={48} member testID="a" />);
   expect(screen.getByLabelText("Vereinsmitglied")).toBeTruthy();
+  expect(screen.getByTestId("a-crown")).toBeTruthy();
+  await member.unmount();
   await render(<Avatar id="u3" name="Morgenrot" size={48} testID="a" />);
   expect(screen.queryByTestId("a-crown")).toBeNull();
 });

@@ -17,7 +17,7 @@ export function ConversationHeader({ user, name, canSend, hint, blockedByMe, onB
           <button type="button" onClick={onBack} data-testid="conversation-back" aria-label="Zurück zur Liste" className="tls-hit tls-chat-press md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-white/70 hover:text-white transition-[color,transform] duration-fast ease-tls">
             <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
-          <Avatar size={40} src={user?.avatar_url} id={user?.id} name={user?.display_name || user?.username || name} testId="conversation-avatar" />
+          <Avatar size={40} src={user?.avatar_url} id={user?.id} name={user?.display_name || user?.username || name} loading="eager" testId="conversation-avatar" />
           <div className="min-w-0">
             <div className={`font-black ${nameWrapClass(name)}`} data-testid="conversation-name"><BreakableName>{name}</BreakableName></div>
             {user?.username ? <div className={`tls-type-small text-white/45 ${nameWrapClass(user.username)}`}><BreakableName>{`@${user.username}`}</BreakableName></div> : null}

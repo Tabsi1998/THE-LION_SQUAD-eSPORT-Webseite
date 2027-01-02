@@ -6,7 +6,6 @@ import { Avatar } from "@/components/tls/Avatar";
 import { formatMatchStatus, stationText } from "@/lib/tournamentLabels";
 import { formatWhen } from "@/lib/datetime";
 import { asInstant } from "@/lib/vienna";
-import { initials } from "@/lib/slotSource";
 import { InlineMatchClock } from "@/components/tls/live/MatchClock";
 import { MOTION, motionAllowed } from "@/lib/motion";
 import { heatText, isDone, isLive, isOut, isWalkover, markedNoShow, matchFate, slotDraw, soloAdvance } from "@/lib/bracketGraph";
@@ -170,11 +169,12 @@ function CountUp({ value, run = false, delay = 0 }) {
 
 /**
  * Bild oder Platzhalter (#833, #1319) - gestrichelt nur für freie Plätze. Der Platzhalter ist derselbe wie in Spielerliste
- * und Profil: zwei Buchstaben auf der Farbe des Kontos, ohne Konto (Gast, Team) auf der Farbe des Namens. Die
+ * und Profil: zwei Buchstaben auf der Farbe des Kontos, ohne Konto (Gast, Team) auf der Farbe des Namens. Bei einem Team
+ * geht keine Konto-ID mit - `user_id` ist dort, wer das Team angemeldet hat, und das wechselt von Turnier zu Turnier. Die
  * Mitgliedschaft ist im Baum nicht sichtbar, daher keine Krone.
  */
 function SlotAvatar({ avatar, accountId, label, empty }) {
-  if (empty || (!avatar && !initials(label))) return <span className="tls-bracket-avatar w-6 h-6 rounded-full border border-dashed border-white/15 shrink-0" aria-hidden="true" />;
+  if (empty) return <span className="tls-bracket-avatar w-6 h-6 rounded-full border border-dashed border-white/15 shrink-0" aria-hidden="true" />;
   return <Avatar className="tls-bracket-avatar" size={24} src={avatar} id={accountId} name={label} testId="bracket-initials" />;
 }
 
@@ -234,7 +234,7 @@ function PlayerRow({ match, slot, regMap, findMatch, result, played, isWinner, i
       className={`tls-bracket-row ${isWinner || qualified ? "is-winner" : ""} ${sweep ? "tls-winner-sweep" : ""} ${podium ? "is-podium" : ""}`}
     >
       <span className="w-4 shrink-0 text-right tls-type-small tls-type-num text-quiet">{seed || ""}</span>
-      <SlotAvatar avatar={reg?.user?.avatar_url || reg?.avatar_url} accountId={reg?.user?.id || reg?.user_id} label={label} empty={!reg} />
+      <SlotAvatar avatar={reg?.user?.avatar_url || reg?.avatar_url} accountId={reg?.team_id ? null : reg?.user?.id || reg?.user_id} label={label} empty={!reg} />
       {/* Feste Kartenbreite im Baum: lange Namen und Platzhalter („Verlierer aus Winner Runde 1“) stehen mit 12 px in einer
           Zeile statt abgeschnitten - die begründete Ausnahme zur Stufe „Klein“ (14 px), wie vor der Schrift-Treppe. Passt
           ein Name trotzdem nicht, bricht er in eine zweite Zeile um, nie mit „…“ (#1314): an Leerzeichen und Bindestrich,

@@ -109,8 +109,8 @@ test("Turnierbaum 1440px: Kürzel, zweizeilige Köpfe, Spiel um Platz 3, Weg ein
   await acceptCookies(page);
   await expect(page.getByTestId("bracket-match-v2-wa")).toBeVisible();
 
-  // Kürzel statt leerer Quadrate; wer ein Bild hat, zeigt es.
-  await expect(page.getByTestId("bracket-match-v2-wb").getByTestId("bracket-initials").first()).toHaveText("F");
+  // Kürzel statt leerer Quadrate (seit #1319 zwei Buchstaben wie überall); wer ein Bild hat, zeigt es.
+  await expect(page.getByTestId("bracket-match-v2-wb").getByTestId("bracket-initials").first()).toHaveText("FL");
   await expect(page.getByTestId("bracket-match-v2-wa").locator("img")).toHaveCount(1);
   // Zweizeiliger Kopf ohne Abschneiden.
   const meta = page.getByTestId("bracket-heat-meta-h1");

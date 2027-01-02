@@ -629,7 +629,7 @@ export default function PublicProfilePage() {
             <div className="tls-tilt__deep shrink-0" data-vt-morph={`player-${String(profile.username || "").toLowerCase()}`}>
               <LevelAvatarFrame level={level.level} prestige={level.prestige} crown={crown} size="profile" testId="profile-avatar-frame">
                 {/* Platzhalter (#1319): dieselben Buchstaben und dieselbe Farbe wie in Spielerliste und Baum. */}
-                <Avatar fill size={285} src={profile.avatar_url} id={profile.id} name={displayName} alt={displayName} member={Boolean(profile.is_club_member)} testId="profile-avatar" />
+                <Avatar fill size={285} src={profile.avatar_url} id={profile.id} name={displayName} alt={displayName} member={Boolean(profile.is_club_member)} priority testId="profile-avatar" />
               </LevelAvatarFrame>
             </div>
             <div className="tls-tilt__mid pointer-events-auto flex-1 min-w-0 md:pb-1">
