@@ -1520,39 +1520,153 @@ button.tls-bracket-row:active, .tls-bracket-head:active { transform: scale(calc(
    Rahmen bekommt dort die Systemfarbe - sonst wäre der Fokus weg. */
 :focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px var(--tls-cyan); }
 
-.input {
-  width: 100%;
-  min-height: 2.5rem;
-  border: 1px solid rgba(255,255,255,0.1);
-  background: #0A0A0A;
-  color: #fff;
-  border-radius: 2px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.35;
-  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
-}
-.input::placeholder { color: rgba(255,255,255,0.35); }
-.input:focus {
-  outline: none;
-  border-color: rgb(var(--tls-brand-rgb) / 0.75);
-  background: #090909;
-  box-shadow: 0 0 0 1px rgb(var(--tls-brand-rgb) / 0.25);
-}
-.input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.input[type="date"],
-.input[type="datetime-local"],
-.input[type="number"],
-.input[type="color"],
-select.input {
-  color-scheme: dark;
-}
-textarea.input {
-  min-height: 6rem;
-  resize: vertical;
+@layer components {
+  /* Formular-Felder (#1326): 44 px hoch, eine Stufe heller als der Grund (surface-2) mit 1 px Linie; beim Tippen 1 px Cyan
+     und ein leichter Schein. Platzhalter in quiet. Fehler (aria-invalid) in Orange (warn), richtig ausgefüllt ein grünes
+     Häkchen rechts im Feld (.tls-field-ok, fieldParts.jsx). Bausteine: AuthFormFields.jsx, FormFields.jsx,
+     GermanDateField.jsx - alle nehmen diese Klasse. Alles hier liegt in der Tailwind-Ebene „components“: So gewinnen
+     Tailwind-Klassen an derselben Stelle (pr-12, text-sm, min-h-…), wie man es beim Lesen erwartet. */
+  .input {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    background: var(--tls-surface-2);
+    color: #fff;
+    border-radius: 2px;
+    padding: 0.625rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.35;
+    transition: border-color var(--tls-motion-fast) var(--tls-ease), box-shadow var(--tls-motion-fast) var(--tls-ease);
+  }
+  .input::placeholder { color: var(--tls-quiet); }
+  .input:hover:not(:disabled, :focus, [aria-invalid="true"], [data-invalid="true"]) { border-color: rgb(255 255 255 / 0.25); }
+  .input:focus,
+  .input:focus-visible {
+    outline: 2px solid transparent;
+    border-color: var(--tls-brand);
+    box-shadow: 0 0 0 3px rgb(var(--tls-brand-rgb) / 0.18);
+  }
+  .input:is([aria-invalid="true"], [data-invalid="true"]) { border-color: var(--tls-warn); }
+  .input:is([aria-invalid="true"], [data-invalid="true"]):focus { border-color: var(--tls-warn); box-shadow: 0 0 0 3px rgb(var(--tls-warn-rgb) / 0.18); }
+  .input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .input[type="date"],
+  .input[type="datetime-local"],
+  .input[type="number"],
+  .input[type="color"],
+  select.input {
+    color-scheme: dark;
+  }
+  textarea.input {
+    min-height: 6rem;
+    resize: vertical;
+  }
+  /* Beschriftung: 14 px normal geschrieben in Weiß 85 % (tls-type-small im JSX), „freiwillig“ rechts daneben. Bricht bei
+     großer Schrift (200 %) um statt abzuschneiden. */
+  .tls-field-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 0.75rem;
+    margin-bottom: 0.375rem;
+    color: rgb(255 255 255 / 0.85);
+    overflow-wrap: anywhere;
+  }
+  .tls-field-optional {
+    font-family: var(--tls-font-text);
+    font-size: var(--tls-type-label-size);
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--tls-quiet);
+  }
+  .tls-field-hint { margin-top: 0.375rem; color: var(--tls-text-muted); overflow-wrap: anywhere; }
+  .tls-field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+    color: var(--tls-warn);
+    overflow-wrap: anywhere;
+  }
+  .tls-field-error__icon { width: 1rem; height: 1rem; flex-shrink: 0; margin-top: 0.125rem; }
+  .tls-field-ok {
+    position: absolute;
+    right: 0.75rem;
+    top: 1.375rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    transform: translateY(-50%);
+    color: var(--tls-ok);
+    pointer-events: none;
+  }
+  .tls-field-ok--offset { right: 2.75rem; }
+
+  /* Häkchen und Auswahlknöpfe im Vereinsstil (#1326): 20 px, 2 px Rand, gewählt Cyan gefüllt mit dunklem Haken (Knopf:
+     Punkt). Tastatur-Fokus mit den Ecken-Klammern (#1316, --tls-corners). Die Zeile darum (.tls-check-row) ist mindestens
+     44 px hoch - so trifft der Finger auch den Text. */
+  .tls-check {
+    --tls-corner-out: 4px;
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border: 2px solid rgb(255 255 255 / 0.5);
+    border-radius: 3px;
+    background: var(--tls-surface-2);
+    cursor: pointer;
+    transition: background-color var(--tls-motion-fast) var(--tls-ease), border-color var(--tls-motion-fast) var(--tls-ease);
+  }
+  .tls-check[type="radio"] { border-radius: 50%; }
+  .tls-check:hover:not(:disabled) { border-color: var(--tls-brand); }
+  .tls-check:checked { background: var(--tls-brand); border-color: var(--tls-brand); }
+  .tls-check[type="checkbox"]:checked::before {
+    content: "";
+    width: 0.625rem;
+    height: 0.375rem;
+    border-left: 2px solid var(--tls-surface-0);
+    border-bottom: 2px solid var(--tls-surface-0);
+    transform: translateY(-1px) rotate(-45deg);
+  }
+  .tls-check[type="radio"]:checked::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--tls-surface-0);
+  }
+  .tls-check[aria-invalid="true"]:not(:checked) { border-color: var(--tls-warn); }
+  .tls-check:disabled { opacity: 0.5; cursor: not-allowed; }
+  .tls-check:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: none; }
+  .tls-check:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: calc(-2px - var(--tls-corner-out));
+    pointer-events: none;
+    background: var(--tls-corners);
+  }
+  .tls-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding-block: 0.75rem;
+    cursor: pointer;
+    /* Lange Wörter („Datenschutzbestimmungen“) brechen bei doppelter Schrift um, statt hinauszuragen. */
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  /* Links im Satz neben dem Häkchen unterstrichen - Farbe allein reicht neben heller Schrift nicht (axe
+     link-in-text-block). */
+  .tls-check-row a { text-decoration: underline; text-underline-offset: 0.15em; }
 }
 
 /* Lesetext wie in einem Magazin (#1302, #1308): alles, was man liest - News, Event-Texte, Profile, Rechtliches. Text in

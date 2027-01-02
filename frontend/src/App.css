@@ -31,7 +31,9 @@
   outline-offset: 3px;
 }
 
-:where(input, select, textarea):focus-visible {
+/* Felder mit eigenem Fokus (#1326, index.css): .input - 1 px Cyan, bei Fehlern Orange - und .tls-check mit den
+   Ecken-Klammern. */
+:where(input, select, textarea):not(.input):not(.tls-check):focus-visible {
   border-color: rgb(var(--tls-brand-rgb) / 0.85) !important;
   box-shadow: 0 0 0 1px rgb(var(--tls-brand-rgb) / 0.45);
 }

@@ -167,8 +167,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white flex items-center justify-center p-6 bg-grid">
-      <div className="w-full max-w-lg border border-white/10 rounded-sm bg-[#121212] p-8 md:p-10">
+    <div className="min-h-screen bg-[#0A0A0A] text-white flex items-center justify-center p-4 sm:p-6 bg-grid">
+      {/* Am Handy schmaler Rand: Bei doppelter Schrift (200 %) bleibt so Platz für die Felder (#1326). */}
+      <div className="w-full max-w-lg border border-white/10 rounded-sm bg-[#121212] p-5 sm:p-8 md:p-10">
         <div className="flex justify-center mb-8"><Logo size="xl" /></div>
         <h1 className="tls-type-title text-center"><ShortCaps>Konto erstellen</ShortCaps></h1>
         <p className="tls-type-small text-white/60 text-center mt-1">Werde Teil der Community von THE LION SQUAD - eSPORTS.</p>
@@ -183,6 +184,7 @@ export default function RegisterPage() {
             onChange={set("username")}
             required
             autoComplete="username"
+            valid={!usernameProblem(form.username)}
             error={fieldErrors.username}
             testId="register-username"
           />
@@ -195,6 +197,7 @@ export default function RegisterPage() {
             onChange={set("email")}
             required
             autoComplete="email"
+            valid={EMAIL_RE.test(form.email.trim())}
             error={fieldErrors.email}
             testId="register-email"
           />
@@ -209,6 +212,7 @@ export default function RegisterPage() {
               required
               minLength={MIN_PASSWORD_LENGTH}
               autoComplete="new-password"
+              valid={Boolean(form.password) && !passwordProblem(form.password)}
               description={`${PASSWORD_RULE_HINT} Groß-/Kleinbuchstaben, Zahlen und Sonderzeichen erhöhen die Sicherheit.`}
               error={fieldErrors.password}
               testId="register-password"
@@ -232,24 +236,24 @@ export default function RegisterPage() {
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
-            <AuthTextField id="register-discord" label="Discord" value={form.discord_name} onChange={set("discord_name")} autoComplete="off" description="Optional" />
-            <GermanDateField id="register-birth-date" label="Geburtsdatum" value={form.birth_date} onChange={set("birth_date")} description="Optional" testId="register-birth-date" />
+            <AuthTextField id="register-discord" label="Discord" value={form.discord_name} onChange={set("discord_name")} autoComplete="off" optional />
+            <GermanDateField id="register-birth-date" label="Geburtsdatum" value={form.birth_date} onChange={set("birth_date")} optional testId="register-birth-date" />
           </div>
-          <AuthSelectField id="register-gender" label="Geschlecht" value={form.gender} onChange={set("gender")} description="Optional">
+          <AuthSelectField id="register-gender" label="Geschlecht" value={form.gender} onChange={set("gender")} optional>
             <option value="">Keine Angabe</option>
             <option value="male">Männlich</option>
             <option value="female">Weiblich</option>
             <option value="diverse">Divers</option>
           </AuthSelectField>
-          <div className="space-y-2.5 pt-2">
+          <div className="pt-1">
             <AuthCheckboxField id="register-accept" checked={accept} onChange={setCheckbox("accept", setAccept)} required error={fieldErrors.accept} testId="register-accept">
               Ich akzeptiere die <Link to="/privacy" className="text-brand hover:underline">Datenschutzbestimmungen</Link>.
             </AuthCheckboxField>
             <AuthCheckboxField id="register-accept-terms" checked={acceptTerms} onChange={setCheckbox("acceptTerms", setAcceptTerms)} required error={fieldErrors.acceptTerms} testId="register-accept-terms">
               Ich akzeptiere die <Link to="/terms" className="text-brand hover:underline">Nutzungsbedingungen und Vereinsregeln</Link>.
             </AuthCheckboxField>
-            <AuthCheckboxField id="register-newsletter" checked={newsletter} onChange={setCheckbox("newsletter", setNewsletter)} testId="register-newsletter">
-              Newsletter & Vereinsinfos per E-Mail erhalten (optional, jederzeit widerrufbar).
+            <AuthCheckboxField id="register-newsletter" checked={newsletter} onChange={setCheckbox("newsletter", setNewsletter)} optional testId="register-newsletter">
+              Newsletter & Vereinsinfos per E-Mail erhalten (jederzeit widerrufbar).
             </AuthCheckboxField>
           </div>
           <SpamGuardFields guard={guard} idPrefix="register" />
