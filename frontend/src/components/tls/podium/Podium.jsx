@@ -3,7 +3,7 @@ import { Crown } from "lucide-react";
 import { LazyImg } from "@/components/tls/LazyImg";
 import { resolveMediaUrl } from "@/lib/api";
 import { motionAllowed } from "@/lib/motion";
-import { initials } from "@/lib/slotSource";
+import { Avatar } from "@/components/tls/Avatar";
 import { gamesWonText, podiumPlaces, podiumRoundNote, podiumWins } from "@/lib/placementMoment";
 
 /**
@@ -32,10 +32,13 @@ function spokenEntry(row) {
   return row.place_path ? `${name}, ${row.place_path}, ${gamesWonText(podiumWins(row))}` : row.display_name;
 }
 
-function Avatar({ name, src }) {
+/** Bild oder derselbe Platzhalter wie überall (#1319): Farbe aus dem Konto, ein Team und ein Gast aus dem Namen. */
+function PodiumFace({ name, src, accountId }) {
   return (
     <span className="tls-podium__avatar" aria-hidden="true">
-      {src ? <LazyImg src={src} alt="" sizes="64px" widths={[96, 192]} width={64} height={64} className="h-full w-full object-cover" /> : <span>{initials(name) || "?"}</span>}
+      {src
+        ? <LazyImg src={src} alt="" sizes="64px" widths={[96, 192]} width={64} height={64} className="h-full w-full object-cover" />
+        : <Avatar fill size={64} id={accountId} name={name || "Teilnehmer"} testId="podium-avatar" />}
     </span>
   );
 }
@@ -100,7 +103,7 @@ export function Podium({ rows, registrations = [], className = "" }) {
                 const src = resolveMediaUrl(reg.team?.logo_url || reg.user?.avatar_url || reg.avatar_url || "");
                 return (
                   <div key={row.registration_id} className="tls-podium__entry" data-podium-entry="" data-mine={row.is_mine ? "true" : undefined}>
-                    <Avatar name={row.display_name} src={src} />
+                    <PodiumFace name={row.display_name} src={src} accountId={reg.team_id ? null : reg.user?.id || reg.user_id} />
                     {/* Ganz da, nie „…“ (#1314): Umbruch an Wortgrenzen, ein langes Wort mit Trennstrich („KartKö-“ / „nigin“). */}
                     <span className="tls-podium__name">{row.display_name || "Teilnehmer"}</span>
                     {row.place_path ? (

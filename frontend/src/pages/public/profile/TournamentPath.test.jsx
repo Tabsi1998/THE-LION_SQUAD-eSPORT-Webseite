@@ -7,7 +7,8 @@ const apiMock = { get: vi.fn() };
 vi.mock("@/lib/api", () => ({ api: apiMock, resolveMediaUrl: (v) => v || "" }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const { RecordCard, ReferenceWithPath, initials, recordLabel, stepLine } = await import("./TournamentPath");
+const { avatarTone } = await import("@/lib/avatarPlaceholder");
+const { RecordCard, ReferenceWithPath, recordLabel, stepLine } = await import("./TournamentPath");
 
 const ITEM = { id: "tournament:t-old", kind: "tournament", title: "FC 26 Cup", target_id: "fc-26-cup", rank: 2 };
 const PATH = {
@@ -101,6 +102,13 @@ describe("Bilanz gegen Gegner", () => {
     expect(screen.getByTestId("profile-record-user:u-tt").querySelector("a")).toBeNull();
     expect(screen.getByTestId("profile-record-team:t-pxp").querySelector("a")).toHaveAttribute("href", "/teams/t-pxp");
     expect(screen.getByTestId("profile-record-user:u-tt")).toHaveAttribute("aria-label", "gegen TurboTina: 1 Sieg, 1 Unentschieden, 2 Niederlagen");
+    // Derselbe Platzhalter wie überall (#1319): Buchstaben, Farbe aus der Konto-ID, ein Team aus dem Namen.
+    const pantherFace = screen.getByTestId("profile-record-avatar-user:u-pp-initials");
+    expect(pantherFace).toHaveTextContent("PP");
+    expect(pantherFace).toHaveAttribute("data-tone", avatarTone({ id: "u-pp" }).key);
+    const teamFace = screen.getByTestId("profile-record-avatar-team:t-pxp-initials");
+    expect(teamFace).toHaveTextContent("PI");
+    expect(teamFace).toHaveAttribute("data-tone", avatarTone({ name: "Pixelpiraten" }).key);
   });
 
   it("ohne Gegner steht nichts da; die öffentliche Sicht fragt mit view_as", async () => {
@@ -109,6 +117,5 @@ describe("Bilanz gegen Gegner", () => {
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/profile/neonfalke/record", { params: { view_as: "public" } }));
     expect(container).toBeEmptyDOMElement();
     expect(recordLabel({ name: "X", wins: 1, losses: 1, draws: 0 })).toBe("gegen X: 1 Sieg, 1 Niederlage");
-    expect([initials("PixelPanther"), initials("Lions Rocket"), initials("lunabyte")]).toEqual(["PP", "LR", "LU"]);
   });
 });

@@ -5,7 +5,7 @@ import { StatusChip } from "@/components/tls/StatusChip";
 import { Glow } from "@/components/tls/motion";
 import { resolveMediaUrl } from "@/lib/api";
 import { motionAllowed } from "@/lib/motion";
-import { initials } from "@/lib/slotSource";
+import { Avatar } from "@/components/tls/Avatar";
 import { youLabel } from "@/lib/youLabel";
 import { nameWrapClass } from "@/lib/headName";
 import { BreakableName } from "@/components/tls/BreakableName";
@@ -144,11 +144,15 @@ function Face({ registration, name, team }) {
   // Das Bild steht am Konto (`user.avatar_url`: Leitung, eigene Zeile) oder an der Zeile (Events, fremde Turnier-Anmeldungen) -
   // beides nach derselben Regel: das eigene immer, sonst nur bei sichtbarem Profil (#2676).
   const src = resolveMediaUrl((team ? registration.team?.logo_url : null) || registration.user?.avatar_url || registration.avatar_url || "");
+  // Ohne Bild derselbe Platzhalter wie in Baum und Spielerliste (#1319), rund auch bei einem Team: Farbe aus dem Konto,
+  // ein Team und ein Gast aus dem Namen - bei einem Team ist `user_id`, wer es angemeldet hat. Dieselbe Regel wie im Baum
+  // (`team_id`), damit die Kachel und die Zeile im Baum gleich aussehen. Die Mitgliedschaft ist hier nicht sichtbar: keine Krone.
+  const accountId = registration.team_id ? null : registration.user?.id || registration.user_id;
   return (
-    <span className={`tls-participant__face${team ? " tls-participant__face--team" : ""}`} aria-hidden="true">
+    <span className={`tls-participant__face${team && src ? " tls-participant__face--team" : ""}`} aria-hidden="true">
       {src
         ? <LazyImg src={src} alt="" sizes="56px" widths={[96, 192]} width={56} height={56} className="h-full w-full object-cover" />
-        : <span>{initials(name) || "?"}</span>}
+        : <Avatar fill size={56} id={accountId} name={name} testId={`participant-avatar-${registration.id}`} />}
     </span>
   );
 }

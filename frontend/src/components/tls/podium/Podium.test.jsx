@@ -8,6 +8,7 @@ import fixture from "../../../../e2e/fixtures/tableScheduleGenerated.json";
 let reduced = false;
 vi.mock("@/lib/motion", async (importOriginal) => ({ ...(await importOriginal()), motionAllowed: () => !reduced }));
 const { Podium } = await import("./Podium");
+const { avatarTone } = await import("@/lib/avatarPlaceholder");
 
 const { standings, bracket } = fixture.finished;
 
@@ -121,4 +122,21 @@ test("Formate ohne Baum bleiben, wie sie sind: Liga, Gruppen, FFA-Punkte, Fast L
     expect(screen.queryByTestId("podium-note")).toBeNull();
     unmount();
   });
+});
+
+test("ohne Bild derselbe Platzhalter wie überall (#1319): Buchstaben und Farbe aus dem Konto, ein Gast aus dem Namen", () => {
+  const rows = [
+    { registration_id: "r-1", rank: 1, display_name: "Neon Falke", wins: 2 },
+    { registration_id: "r-2", rank: 2, display_name: "Gast Probe", wins: 1 },
+  ];
+  const regs = [{ id: "r-1", user_id: "u-nf", display_name: "Neon Falke" }, { id: "r-2", display_name: "Gast Probe" }];
+  render(<Podium rows={rows} registrations={regs} />);
+  const faces = screen.getAllByTestId("podium-avatar-initials");
+  const first = screen.getByTestId("podium-place-1").querySelector("[data-testid='podium-avatar-initials']");
+  const second = screen.getByTestId("podium-place-2").querySelector("[data-testid='podium-avatar-initials']");
+  expect(faces).toHaveLength(2);
+  expect(first).toHaveTextContent("NF");
+  expect(first).toHaveAttribute("data-tone", avatarTone({ id: "u-nf" }).key);
+  expect(second).toHaveTextContent("GP");
+  expect(second).toHaveAttribute("data-tone", avatarTone({ name: "Gast Probe" }).key);
 });

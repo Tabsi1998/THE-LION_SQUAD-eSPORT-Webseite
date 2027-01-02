@@ -100,6 +100,7 @@ test("Einladen: QR-Code mit dem Link, neu erzeugen erst nach Rückfrage", async 
 // Gesichter mit Rolle - du mit Ecken-Klammern. Keine Krone über dem Logo, nur das kleine goldene Zeichen am Level.
 vi.mock("@/components/tls/Logo", () => ({ MascotBadge: ({ className }) => <img alt="" data-testid="team-lion" className={className} /> }));
 const { TeamHeader } = await import("./TeamHeader");
+const { avatarTone } = await import("@/lib/avatarPlaceholder");
 
 const HEAD_TEAM = {
   id: "t-1", name: "Lions Rocket", tag: "LRK", description: "Rocket League seit 2024.", leader_id: "u-cap", co_leader_ids: ["u-co"],
@@ -128,6 +129,12 @@ test("Kopf ohne Logo: Platzhalter mit Kürzel, Farbe aus dem Server, Zeile mit S
   expect(within(screen.getByTestId("team-face-u-3")).getByTestId("team-face-you")).toBeInTheDocument();
   expect(within(screen.getByTestId("team-face-u-cap")).queryByTestId("team-face-you")).toBeNull();
   expect(within(screen.getByTestId("team-face-u-co")).getByRole("link")).toHaveAttribute("href", "/u/pixelpanther");
+  // Ohne Bild derselbe Platzhalter wie überall (#1319): zwei Buchstaben, Farbe aus der Konto-ID; mit Bild das Foto.
+  const luna = screen.getByTestId("team-face-avatar-u-3-initials");
+  expect(luna).toHaveTextContent("LB");
+  expect(luna).toHaveAttribute("data-tone", avatarTone({ id: "u-3" }).key);
+  expect(screen.queryByTestId("team-face-avatar-u-co-initials")).toBeNull();
+  expect(screen.getByTestId("team-face-u-co").querySelector("img")).toHaveAttribute("src", expect.stringContaining("pp.png"));
 });
 
 test("Kopf mit Logo und ohne Server-Antwort: Bild statt Platzhalter, Farbe des Teams, ohne Level keine Krone", () => {

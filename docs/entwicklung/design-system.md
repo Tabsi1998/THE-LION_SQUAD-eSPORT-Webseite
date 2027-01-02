@@ -106,10 +106,12 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
 - Fotos laden verzögert; oben im Bild (großes Profilbild) `priority`, im Chat-Kopf `loading="eager"`.
 - Rund, 24, 32, 40, 48 oder 96 px; im Level-Rahmen `fill`. `member` setzt die kleine goldene Krone – nur, wo die
   Mitgliedschaft schon sichtbar ist (Spielerliste, Profil, eigenes Dashboard).
-- Umgestellt: Spielerliste, Profil, Dashboard, Turnierbaum, Freunde und Chat-Kopf im Web; Profil, Kopf der Einstellungen,
-  Freunde und Chats in der App. Die übrigen eigenen Ersatz-Bilder folgen: Community (graues Personen-Symbol),
-  Teilnehmer, Spielplan, Podium, TV, Teamseite, Vereinsverzeichnis, Turnierweg im Profil und Benachrichtigungen; in der
-  App Teams, Teilnehmer, Profil-Bearbeitung und Benachrichtigungen.
+- Umgestellt: Spielerliste, Profil, Dashboard, Turnierbaum, Freunde und Chat-Kopf im Web, dazu Teilnehmer (Turnier und
+  Event), Podium, Gesichter der Teamseite, „Bilanz gegen“ im Profil und das Plattformkonto im Mitgliederprofil (statt des
+  grauen Personen-Symbols); Profil, Kopf der Einstellungen, Freunde und Chats in der App. Ein Team ohne Logo steht unter
+  den Teilnehmern rund wie im Baum, mit Logo bleibt es eckig. Das Wappen der Teamseite und die großen Porträtkarten des
+  Vereinsverzeichnisses bleiben eigene Formen. Es folgen: Spielplan, TV und Benachrichtigungen im Web; in der App Teams,
+  Teilnehmer, Profil-Bearbeitung und Benachrichtigungen.
 - Prüfung: `e2e/platzhalter.spec.js` (Buchstaben, Farbe, Krone, Team nach Namen) bei jedem Lauf, dazu der
   Bildvergleich `e2e/bildvergleich/platzhalter.spec.js` mit denselben Daten (`platzhalter-daten.js`).
 

@@ -58,3 +58,16 @@ test("Turnierbaum: dieselben Buchstaben und Farben, Teams und Gäste nach Namen,
   await expect(team.getByTestId("bracket-initials-initials")).toHaveAttribute("data-tone", "sand");
   await expect(team.getByTestId("bracket-initials")).toHaveCount(1);
 });
+
+test("Teilnehmer: dieselben Buchstaben und Farben wie in Spielerliste und Baum, ohne Krone", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/tournaments/sommer-cup");
+  const neon = page.getByTestId("participant-avatar-r1-initials");
+  await settle(page, neon);
+  await expect(neon).toHaveText("NF");
+  await expect(neon).toHaveAttribute("data-tone", "tuerkis");
+  await expect(page.getByTestId("participant-avatar-r2-initials")).toHaveAttribute("data-tone", "sand");
+  await expect(page.getByTestId("participant-avatar-r4-initials")).toHaveText("GQ");
+  await expect(page.getByTestId("participant-avatar-r4-initials")).toHaveAttribute("data-tone", "blau");
+  await expect(page.locator("[data-testid^='participant-avatar-'][data-testid$='-crown']")).toHaveCount(0);
+});

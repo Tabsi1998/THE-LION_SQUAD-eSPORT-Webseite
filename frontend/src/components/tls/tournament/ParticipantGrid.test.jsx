@@ -4,6 +4,7 @@ import {
   eventParticipantDeviation, eventParticipantPhase, eventParticipantSummary, participantDeviation, participantPhase, participantSummary,
   participantSummaryText, sortParticipants,
 } from "@/lib/participantGrid";
+import { avatarTone } from "@/lib/avatarPlaceholder";
 
 test("Reihenfolge: Setzplatz bzw. Anmeldung - „Fehlt noch“ bleibt an seinem Platz, nur Warteliste, Abgelehnte und Abgemeldete am Ende", () => {
   const rows = [
@@ -116,8 +117,10 @@ test("Team-Turnier: Teams mit Logo oder Platzhalter, Kürzel und Spielerzahl", (
   const a = screen.getByTestId("tournament-participant-t-a");
   expect(a).toHaveTextContent("[PTA] · 4 Spieler");
   expect(a.querySelector(".tls-participant__face--team img")).not.toBeNull();
-  const b = screen.getByTestId("tournament-participant-t-b");
-  expect(b.querySelector(".tls-participant__face--team")).toHaveTextContent("PT");
+  // Ohne Logo derselbe Platzhalter wie im Baum (#1319): Farbe aus dem Teamnamen, nie aus dem Konto, das angemeldet hat.
+  const bFace = screen.getByTestId("participant-avatar-t-b-initials");
+  expect(bFace).toHaveTextContent("PT");
+  expect(bFace).toHaveAttribute("data-tone", avatarTone({ name: "Probe Team B" }).key);
   expect(screen.getByTestId("tournament-participant-me-t-b")).toHaveTextContent("Dein Team");
   expect(screen.getByTestId("tournament-participants-rest")).toHaveTextContent("1 fehlt noch");
 });
@@ -133,7 +136,20 @@ test("gelöschtes Konto: ein neutrales Symbol statt der Anfangsbuchstaben „GU�
 
 test("ohne Bild steht der Platzhalter mit Initialen wie beim Podest", () => {
   render(<ParticipantGrid registrations={[player("x", "approved", { display_name: "Neon Probe" })]} tournament={BEFORE} user={null} />);
-  expect(screen.getByTestId("tournament-participant-x").querySelector(".tls-participant__face")).toHaveTextContent("NP");
+  expect(screen.getByTestId("tournament-participant-x")).toContainElement(screen.getByTestId("participant-avatar-x-initials"));
+  expect(screen.getByTestId("participant-avatar-x-initials")).toHaveTextContent("NP");
+});
+
+test("Platzhalter (#1319): Farbe aus dem Konto, bleibt beim Umbenennen; ein Gast ohne Konto aus dem Namen; keine Krone", () => {
+  const { rerender } = render(<ParticipantGrid registrations={[player("x", "approved", { display_name: "Neon Probe", user_id: "u-np" })]} tournament={BEFORE} user={null} />);
+  const tone = avatarTone({ id: "u-np" }).key;
+  expect(screen.getByTestId("participant-avatar-x-initials")).toHaveAttribute("data-tone", tone);
+  rerender(<ParticipantGrid registrations={[player("x", "approved", { display_name: "Kiwi Blitz", user_id: "u-np" })]} tournament={BEFORE} user={null} />);
+  expect(screen.getByTestId("participant-avatar-x-initials")).toHaveTextContent("KB");
+  expect(screen.getByTestId("participant-avatar-x-initials")).toHaveAttribute("data-tone", tone);
+  rerender(<ParticipantGrid registrations={[player("g", "approved", { display_name: "Gast Probe", user_id: null })]} tournament={BEFORE} user={null} />);
+  expect(screen.getByTestId("participant-avatar-g-initials")).toHaveAttribute("data-tone", avatarTone({ name: "Gast Probe" }).key);
+  expect(screen.queryByTestId("participant-avatar-g-crown")).toBeNull();
 });
 
 test("nach dem Ende: Endplatz in der Ecke statt Setzplatz", () => {

@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { formatWhen } from "@/lib/datetime";
 import { ResultShareButton } from "@/components/tls/ResultShareButton";
 import { clarificationNote } from "@/lib/resultShare";
+import { Avatar } from "@/components/tls/Avatar";
 import { SkeletonLines } from "@/components/tls/Skeleton";
 
 // Profil (#1193): „Dein Weg“ je Turnier in den Referenzen (aufklappen) und die Bilanz gegen Gegner als Karte in der
@@ -109,14 +110,10 @@ export function ReferenceWithPath({ item, username, own = false, publicView = fa
   );
 }
 
-/** „PP“ für PixelPanther, „LR“ für Lions Rocket, sonst die ersten zwei Zeichen (wie auf den Teilen-Bildern). */
-export function initials(name) {
-  const text = String(name || "?");
-  const words = text.replace(/[_-]/g, " ").split(/\s+/).filter(Boolean);
-  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
-  const capitals = text.match(/[A-ZÄÖÜ]/g) || [];
-  if (capitals.length >= 2) return (capitals[0] + capitals[1]).toUpperCase();
-  return text.slice(0, 2).toUpperCase();
+/** Die Konto-ID aus dem Schlüssel einer Zeile („user:u-pp“ → „u-pp“). */
+function recordAccountId(key) {
+  const text = String(key || "");
+  return text.startsWith("user:") ? text.slice(5) : null;
 }
 
 export function recordLabel(row) {
@@ -148,7 +145,8 @@ export function RecordCard({ username, publicView = false }) {
           const name = <span className="font-semibold tls-type-small tls-wrap tls-wrap--name block">{row.name}</span>;
           return (
             <li key={row.key} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-3 items-center" aria-label={recordLabel(row)} data-testid={`profile-record-${row.key}`}>
-              <span className={`tls-type-small w-8 h-8 ${row.kind === "team" ? "rounded-sm" : "rounded-full"} border border-white/15 bg-white/5 flex items-center justify-center font-bold text-white/70`}>{row.tag ? String(row.tag).slice(0, 3).toUpperCase() : initials(row.name)}</span>
+              {/* Derselbe Platzhalter wie überall (#1319): eine Person in der Farbe ihres Kontos, ein Team in der seines Namens. */}
+              <Avatar size={32} id={row.kind === "team" ? null : recordAccountId(row.key)} name={row.name} testId={`profile-record-avatar-${row.key}`} />
               <div className="min-w-0">
                 {to ? <Link to={to} className="hover:text-brand">{name}</Link> : name}
                 <div className="mt-1 h-1.5 rounded-full overflow-hidden flex bg-white/15" aria-hidden="true">
