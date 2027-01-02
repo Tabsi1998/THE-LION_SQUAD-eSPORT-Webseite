@@ -1,6 +1,6 @@
 import React from "react";
 import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { TournamentsScreen } from "./TournamentsScreen";
 import { currentMonth, monthLabel } from "../../lib/calendar";
 import { viennaDay } from "../../lib/vienna";
@@ -334,4 +334,21 @@ test("die Turnierzeile in der Event-Karte und die einzelne Karte zeigen die Plak
   expect(screen.getByTestId("content-game-plaque", { includeHiddenElements: true })).toBeTruthy();
   expect(mockImageUris).not.toContain("/uploads/rl-cover.jpg");
   expect(mockImageUris).not.toContain("/uploads/rl-logo.png");
+});
+
+// Datums-Kachel (#1318): in der Liste steht die Kachel links; zwei Event-Tage unter 24 Stunden sind ein Zeitraum wie im Web,
+// ohne Uhrzeit daneben - vorgelesen wird der Zeitraum.
+test("die Karte im Events-Tab zeigt die Kachel - zwei Event-Tage unter 24 Stunden als Zeitraum", async () => {
+  const night = {
+    id: "e-night", slug: "nacht-lan", title: "Nacht-LAN", name: "Nacht-LAN", start_date: "2099-10-16T16:00:00Z", end_date: "2099-10-17T14:00:00Z", status: "registration_open",
+    schedule: { multi_day: true, count: 2, label: "2 Tage · Fr – Sa", range_label: "", next_at: null, now: { state: "before", text: "" }, days: [
+      { index: 1, date: "2099-10-16", start_at: "2099-10-16T16:00:00Z", end_at: "2099-10-16T21:00:00Z", state: "upcoming" },
+      { index: 2, date: "2099-10-17", start_at: "2099-10-17T08:00:00Z", end_at: "2099-10-17T14:00:00Z", state: "upcoming" },
+    ] },
+  };
+  mockGet.mockImplementation(async (path: string) => ({ data: path === "/events" ? [night] : [] }));
+  await render(<TournamentsScreen navigation={navigation} route={route} />);
+  const card = await screen.findByLabelText(/^Event, Nacht-LAN, Freitag, 16\. Oktober 2099 bis Samstag, 17\. Oktober 2099/);
+  expect(within(card).getByTestId("content-date-tile", { includeHiddenElements: true })).toHaveTextContent(/16\.–17\.Okt$/);
+  expect(within(card).queryByTestId("content-clock")).toBeNull();
 });

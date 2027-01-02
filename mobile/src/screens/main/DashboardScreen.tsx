@@ -455,6 +455,8 @@ function tournamentToTimeline(tournament: Tournament): TimelineItem {
     kind: "tournament",
     title: tournament.title,
     date: tournament.start_date,
+    tileStart: tournament.start_date,
+    tileEnd: tournament.end_date,
     status: tournament.status,
     phaseState: tournament.public_phase?.state,
     phaseLabel: tournament.public_phase?.label,
@@ -476,6 +478,9 @@ function eventToTimeline(event: ClubEvent): TimelineItem {
     kind: "event",
     title: event.title || event.name || "Event",
     date: (multi?.next_at) || event.start_date || event.date,
+    tileStart: event.start_date || event.date,
+    tileEnd: event.end_date,
+    tileMulti: Boolean(multi),
     status: event.status,
     phaseState: event.public_phase?.state,
     phaseLabel: event.public_phase?.label,
@@ -532,6 +537,8 @@ function TimelineCard({ item, onPress, perch }: { item: TimelineItem; onPress: (
       image={item.bannerUrl}
       game={item.game}
       date={item.date}
+      // Datums-Kachel (#1318): der ganze Termin links, daneben nur die Uhrzeit.
+      tile={{ start: item.tileStart || item.date, end: item.tileEnd, multi: item.tileMulti }}
       phase={item.phaseState || item.phaseLabel ? { state: item.phaseState, label: item.phaseLabel } : null}
       status={item.status}
       secondaryLabel={own ? own.word : null}

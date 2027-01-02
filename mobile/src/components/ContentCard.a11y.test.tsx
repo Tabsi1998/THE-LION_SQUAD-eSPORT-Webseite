@@ -13,6 +13,20 @@ test("eine Karte ist ein Satz: Art, Titel, Tag mit Uhrzeit, Zustand", async () =
   expect(screen.getByTestId("content-card").props.accessibilityLabel).toBe("Turnier, FC 26 Cup, Samstag, 23. Mai, 18:00 Uhr, Anmeldung offen, Du bist angemeldet");
 });
 
+test("mit Datums-Kachel (#1318): der Tag links, daneben nur die Uhrzeit, vorgelesen bleibt der ganze Satz", async () => {
+  await render(<ContentCard kind="event" title="Herbst-LAN" date="2026-05-23T18:00:00+02:00" tile={{ start: "2026-05-23T18:00:00+02:00" }} onPress={() => undefined} />);
+  expect(screen.getByTestId("content-date-tile", { includeHiddenElements: true })).toHaveTextContent(/23Mai$/);
+  expect(screen.getByTestId("content-clock")).toHaveTextContent("18:00");
+  expect(screen.queryByText(/Sa 23\. Mai/)).toBeNull();
+  expect(screen.getByTestId("content-card").props.accessibilityLabel).toBe("Event, Herbst-LAN, Samstag, 23. Mai, 18:00 Uhr");
+});
+
+test("mehrtägig zeigt die Kachel den Zeitraum und daneben keine Uhrzeit", async () => {
+  await render(<ContentCard kind="event" title="LAN-Wochenende" date="2026-11-27T17:00:00Z" tile={{ start: "2026-11-27T17:00:00Z", end: "2026-11-29T15:00:00Z" }} />);
+  expect(screen.getByTestId("content-date-tile", { includeHiddenElements: true })).toHaveTextContent(/27\.–29\.Nov$/);
+  expect(screen.queryByTestId("content-clock")).toBeNull();
+});
+
 test("ohne Uhrzeit nur der Tag; ohne Zustand kein „Offen“", () => {
   expect(spokenWhen("2026-05-23T00:00:00+02:00")).toBe("Samstag, 23. Mai");
   expect(spokenWhen(null)).toBe("");

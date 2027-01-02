@@ -2,18 +2,21 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { PRESS_SCALE } from "../lib/motion";
-import { formatDate } from "../lib/format";
+import { dateTileParts, formatClock, formatDate } from "../lib/format";
 import { viennaDate, viennaTime } from "../lib/vienna";
 import { internalLabel } from "../lib/memberArea";
 import { colors, kindColors, radius, typeScale } from "../theme";
 import { Body, Muted } from "./Text";
 import { MediaImage } from "./MediaImage";
+import { DateTile, type DateTileSpan } from "./DateTile";
 import { GamePlaque } from "./GamePlaque";
 import { spokenGame, type PlaqueGame } from "../lib/gamePlaque";
 import { StatusBadge, statusText } from "./StatusBadge";
 import { SeasonPerch } from "../seasons/anchors";
 import { cardLiftTouch } from "../seasons/cardLift";
 import type { StatusKindName, StatusVariant } from "../lib/statusKinds";
+
+const PURE_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export type ContentCardKind = "event" | "fastlap" | "news" | "team" | "tournament";
 
@@ -39,6 +42,7 @@ export function ContentCard({
   secondaryKind = "joined",
   secondaryLabel,
   status,
+  tile,
   title,
   visibility,
 }: {
@@ -63,6 +67,11 @@ export function ContentCard({
   secondaryKind?: StatusKindName;
   secondaryLabel?: string | null;
   status?: string | null;
+  /**
+   * Datums-Kachel (#1318) links in der Karte - für Termin-Listen (Events-Tab, Home). Daneben steht dann nur noch die
+   * Uhrzeit; das ganze Datum liest die Karte im Satz vor, mehrtägig den Zeitraum der Kachel.
+   */
+  tile?: DateTileSpan | null;
   title?: string | null;
   visibility?: string | null;
 }) {
@@ -72,11 +81,16 @@ export function ContentCard({
   // Steht statt des Banners die große Plakette (vor dem Messen oder weil es nicht lädt), dann nicht noch einmal klein in
   // der Zeile (#1317).
   const [fallbackShown, setFallbackShown] = useState(true);
+  const span = tile ? dateTileParts(tile.start, tile.end, { multi: tile.multi }) : null;
+  const withTile = Boolean(span);
+  // Neben der Kachel nur die Uhrzeit: ein reiner Kalendertag und Mehrtägiges haben keine (den Zeitraum zeigt die Kachel).
+  const when = span ? (span.multi || PURE_DAY.test(String(date || "").trim()) ? "" : formatClock(date)) : date ? formatDate(date) : "";
   const content = (
     <>
+      {withTile ? <DateTile start={tile?.start} end={tile?.end} multi={tile?.multi} kind={kind} decorative style={styles.tile} testID="content-date-tile" /> : null}
       <MediaImage
         uri={image}
-        style={[styles.image, compact && styles.compactImage]}
+        style={[styles.image, (compact || withTile) && styles.compactImage]}
         onFallbackChange={setFallbackShown}
         fallback={game ? <GamePlaque game={game} size={44} decorative testID="content-game-plaque" /> : <Ionicons name={iconForKind(kind)} color={accent} size={24} />}
       />
@@ -89,7 +103,7 @@ export function ContentCard({
         </View>
         <Body numberOfLines={compact ? 2 : 3} style={styles.title}>{title || labelForKind(kind)}</Body>
         <View style={styles.metaRow}>
-          {date ? <Muted>{formatDate(date)}</Muted> : null}
+          {when ? <Muted testID={withTile ? "content-clock" : undefined}>{when}</Muted> : null}
           {label || phase || status ? <StatusBadge kind={labelKind} variant={labelVariant} label={label} phase={phase} status={status} /> : null}
           {secondaryLabel ? <StatusBadge kind={secondaryKind} label={secondaryLabel} testID="content-own-status" /> : null}
         </View>
@@ -102,7 +116,8 @@ export function ContentCard({
 
   // Vorlesen (#1155): die Karte klingt wie ein Satz - „Turnier, FC 26 Cup, Samstag, 23. Mai, 18:00 Uhr, Anmeldung offen“ -
   // statt Stück für Stück.
-  const sentence = cardSentence({ kind, title, game: spokenGame(game), date, phase, label, status, secondaryLabel, internal });
+  // Mehrtägig liest die Karte den Zeitraum der Kachel („Freitag, 27. November bis Sonntag, 29. November“), nicht nur einen Tag.
+  const sentence = cardSentence({ kind, title, game: spokenGame(game), date, spokenDate: span?.multi ? span.label : null, phase, label, status, secondaryLabel, internal });
   if (!onPress) return <View style={styles.card} accessible accessibilityLabel={sentence} {...cardLiftTouch(perch)}>{content}</View>;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={sentence} testID="content-card" style={({ pressed }) => [styles.card, pressed && styles.pressed]} {...cardLiftTouch(perch)}>
@@ -120,10 +135,10 @@ export function spokenWhen(value?: string | null): string {
 }
 
 /** Eine Karte als ein Satz (#1155): Art, Titel, Spiel (#1317), Datum, Zustand, eigener Zustand, intern. */
-export function cardSentence({ kind, title, game, date, phase, label, status, secondaryLabel, internal }: { kind: ContentCardKind; title?: string | null; game?: string | null; date?: string | null; phase?: { label?: string | null; state?: string | null } | string | null; label?: string | null; status?: string | null; secondaryLabel?: string | null; internal?: string | null }): string {
+export function cardSentence({ kind, title, game, date, spokenDate, phase, label, status, secondaryLabel, internal }: { kind: ContentCardKind; title?: string | null; game?: string | null; date?: string | null; spokenDate?: string | null; phase?: { label?: string | null; state?: string | null } | string | null; label?: string | null; status?: string | null; secondaryLabel?: string | null; internal?: string | null }): string {
   // Wie die Karte selbst: ein Zustand nur, wenn einer da ist (der Chip steht sonst nicht).
   const state = label || phase || status ? statusText({ label, phase, status }) : "";
-  return [labelForKind(kind), title, game, spokenWhen(date), state, secondaryLabel, internal].map((part) => String(part || "").trim()).filter(Boolean).join(", ");
+  return [labelForKind(kind), title, game, spokenDate || spokenWhen(date), state, secondaryLabel, internal].map((part) => String(part || "").trim()).filter(Boolean).join(", ");
 }
 
 function labelForKind(kind: ContentCardKind) {
@@ -166,6 +181,11 @@ const styles = StyleSheet.create({
     gap: 10,
     overflow: "hidden",
     paddingRight: 10,
+  },
+  // Die Kachel steht im Rand der Karte, das Bild rückt daneben und wird kleiner - die Zeile bleibt am Handy schmal.
+  tile: {
+    alignSelf: "center",
+    marginLeft: 10,
   },
   image: {
     borderRadius: 0,

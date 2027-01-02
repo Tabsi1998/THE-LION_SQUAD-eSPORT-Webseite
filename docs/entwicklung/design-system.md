@@ -551,8 +551,15 @@ Zeitraum, auch unter 24 Stunden (`tileSpan` gibt `multi` an die Kachel).
 
 Im Einsatz: Startseite („Nächste Termine“), Kalender (Liste, „Mein Kalender“, „Als Nächstes“), Dashboard („Nächste
 Termine“), Mitgliederbereich (nächste Versammlung, Helferdienste). Noch offen: Event-Liste und Turnierliste (dort heute
-Karten mit Bild, die Kachel kommt mit dem Karten-Umbau) und die App. Tests: `lib/dateTile.test.js`,
+Karten mit Bild, die Kachel kommt mit dem Karten-Umbau). Tests: `lib/dateTile.test.js`,
 `components/tls/DateTile.test.jsx`, `e2e/datums-kachel.spec.js` (390/768/1440/2560 px, axe-Kontrast des Kopfs).
+
+In der App: `mobile/src/components/DateTile.tsx`, die Teile rechnet `dateTileParts` in `mobile/src/lib/format.ts`.
+`mobile/src/lib/dateTile.test.ts` liest dieselben Fälle, Breiten und Farben (`dateTile.cases.json`,
+`docs/category-colors.json`). Breiten und Tag wie im Web; Kopf, Monat und kleine Zeiträume stehen auf 12 Punkten statt
+10/11 px, weil die App nichts unter 12 Punkten schreibt. Im Einsatz: Events-Tab (Karten über `ContentCard` mit `tile`,
+das Bild rückt daneben und wird kleiner), Home („Heute und Live“, „Meine nächsten Termine“), Versammlungen und
+Helferdienste (je Veranstaltung; die einzelnen Dienste nennen ihren Tag weiter selbst).
 
 ## Ein Wort je Sache (#1238, #2477)
 

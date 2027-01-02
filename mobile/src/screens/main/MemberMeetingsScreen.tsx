@@ -5,6 +5,7 @@ import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text
 import { AddToCalendarButton } from "../../components/AddToCalendarButton";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { DateTile } from "../../components/DateTile";
 import { EmptyState, SkeletonList } from "../../components/ListState";
 import { Screen } from "../../components/Screen";
 import { Body, Heading, Muted } from "../../components/Text";
@@ -57,10 +58,6 @@ export const defaultAskCalendar: AskCalendar = (item) => new Promise((resolve) =
     { text: "Eintragen", onPress: () => { addToDeviceCalendar(item).catch(() => undefined).finally(() => resolve()); } },
   ], { cancelable: true, onDismiss: () => resolve() });
 });
-
-export function meetingWhen(meeting: Meeting): string {
-  return [formatDate(meeting.day), meeting.time ?? ""].filter(Boolean).join(" · ");
-}
 
 const RESPONSES: [string, string][] = [["yes", "Ich komme"], ["maybe", "Vielleicht"], ["no", "Ich komme nicht"]];
 
@@ -219,9 +216,15 @@ export function MemberMeetingsScreen({ confirmVote = defaultConfirmVote, askCale
               const draft = motionDrafts[meeting.id] || { title: "", text: "" };
               return (
                 <Card key={meeting.id} style={[styles.card, meeting.upcoming && styles.upcoming]} testID={`meeting-${meeting.id}`}>
-                  <Muted style={styles.eyebrow}>{meeting.kind_label}</Muted>
-                  <Heading>{meeting.title}</Heading>
-                  <Muted testID={`meeting-${meeting.id}-when`}>{meetingWhen(meeting)} · {meeting.format_label}{meeting.place ? ` · ${meeting.place}` : ""} · {meeting.status_label}</Muted>
+                  {/* Datums-Kachel (#1318): der Tag links in Gold (Verein), daneben Art und Titel; darunter nur noch die Uhrzeit. */}
+                  <View style={styles.head}>
+                    <DateTile start={meeting.day} kind="club" testID={`meeting-${meeting.id}-tile`} />
+                    <View style={styles.headText}>
+                      <Muted style={styles.eyebrow}>{meeting.kind_label}</Muted>
+                      <Heading>{meeting.title}</Heading>
+                    </View>
+                  </View>
+                  <Muted testID={`meeting-${meeting.id}-when`}>{[meeting.time, meeting.format_label, meeting.place, meeting.status_label].filter(Boolean).join(" · ")}</Muted>
                   {meeting.access ? (
                     <Pressable onPress={() => Linking.openURL(meeting.access).catch(() => {})} accessibilityRole="link" testID={`meeting-${meeting.id}-access`} style={styles.link}>
                       <Ionicons name="videocam-outline" size={16} color={colors.cyan} />
@@ -309,6 +312,8 @@ export function MemberMeetingsScreen({ confirmVote = defaultConfirmVote, askCale
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40, gap: 12 },
   card: { gap: 8 },
+  head: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  headText: { flex: 1, minWidth: 0, gap: 2 },
   open: { borderColor: "rgba(35,170,225,0.6)" },
   upcoming: { borderColor: "rgba(255,215,0,0.45)" },
   sectionTitle: { marginTop: 8 },
