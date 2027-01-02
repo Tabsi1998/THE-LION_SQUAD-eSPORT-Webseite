@@ -228,8 +228,10 @@ html { scrollbar-color: #2C2C33 var(--tls-surface-0); }
   display: flex; width: 100%; align-items: flex-start; justify-content: space-between; gap: 8px;
   padding: 6px 10px; text-align: left; border-bottom: 1px solid rgb(255 255 255 / 0.05); border-radius: 6px 6px 0 0;
 }
+/* Abstand 6 px (#1319): der runde Platzhalter ist 24 statt 20 px breit - so bleibt dem Namen dieselbe Breite wie vorher
+   und „Weiter aus Loser Runde 1“ steht weiter in einer Zeile. */
 .tls-bracket-row {
-  position: relative; display: flex; width: 100%; align-items: center; gap: 8px; min-height: 34px;
+  position: relative; display: flex; width: 100%; align-items: center; gap: 6px; min-height: 34px;
   padding: 6px 10px 6px 8px; text-align: left;
   transition: background-color var(--tls-motion-fast) var(--tls-ease), opacity var(--tls-motion-mid) var(--tls-ease);
 }
