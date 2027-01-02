@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.175.0](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/compare/v1.174.0...v1.175.0) (2027-01-02)
+
+
+### Neu
+
+* Datums-Kachel für Termin-Listen der Website ([#3333](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3333)) ([187a189](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/187a1890aa6a4eabea33ee85cc9036502ad9fb87))
+* Datums-Kachel in der App ([#3336](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3336)) ([cea273b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/cea273bec8a50f63d769750871596d58eaf396e6))
+* Formular-Felder groß und klar – „freiwillig“ statt „Pflichtfeld“, erster Teil ([#3338](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3338)) ([3bcca31](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3bcca315c8e41f9267e587b069b233eb668d39a3))
+* Hinweis, wenn ein Turnier für deine Spiele öffnet ([#3320](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3320)) ([d88fd2f](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/d88fd2feb2bdc417e51a9555779f2e91fe03d922))
+* Platzhalter-Bilder auch bei Teilnehmern, Podium, Team und Profil-Bilanz ([#3337](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3337)) ([2156097](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/21560977d01c74892f9d04d8d16111a0cfa8ca17))
+* Platzhalter-Bilder mit Buchstaben auf Farbe, erster Teil ([#3334](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3334)) ([70c668b](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/70c668beb538e6267ac955fe3ae855e8cd588a9c))
+* Vereinsverzeichnis folgt der Einwilligung, Abgleich überschreibt keine Pflege ([#3339](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3339)) ([f7b76be](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/f7b76beba4b82553160b524b64df0e47e65db7ab))
+
+
+### Fehlerbehebungen
+
+* Logo-Bänder laufen wieder in jeder Breite ([#3305](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3305)) ([3c75a0e](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/3c75a0ee0fcb2eeef39d5b605fff3df27cde019f))
+* Rückfrage im Check-in hört sofort auf Escape ([#3335](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/issues/3335)) ([38e5967](https://github.com/Tabsi1998/THE-LION_SQUAD-eSPORT-Webseite/commit/38e596751e97cb3294177c058e812dd79c2a10de))
+
 ## 1.174.0 (01.01.2027)
 
 ### Neu
