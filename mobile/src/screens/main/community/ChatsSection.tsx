@@ -11,6 +11,7 @@ import { api } from "../../../lib/api";
 import { badgeText, chatTarget, chatTime, type ChatItem } from "../../../lib/chats";
 import { colors, radius, numeric, typeScale } from "../../../theme";
 import { Button } from "../../../components/Button";
+import { Avatar } from "../../../components/Avatar";
 
 // Community → Chats (#1148): Direktnachrichten, Team-, Turnier- und Match-Chats in einer Liste, das Neueste oben, mit der
 // Zahl der Ungelesenen. Ein Tipp öffnet den Chat selbst über dem Tab. „Neue Nachricht“ sucht eine Person.
@@ -81,15 +82,18 @@ function ChatRow({ item, onPress }: { item: ChatItem; onPress: () => void }) {
     : `${item.subtitle} · Noch keine Nachricht`;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${item.title}, ${item.subtitle}${unread ? `, ${unread} ungelesen` : ""}`} style={({ pressed }) => [styles.row, pressed && styles.pressed]} testID={`chat-${item.key}`}>
-      <View style={[styles.avatar, item.kind === "tournament" && styles.avatarGold]}>
-        {item.image ? (
-          <MediaImage uri={item.image} style={styles.avatarImage} fallback={<Ionicons name={KIND_ICON[item.kind]} color={colors.cyan} size={18} />} />
-        ) : item.kind === "direct" || item.kind === "team" ? (
-          <Body style={styles.initials}>{initials(item.tag || item.title)}</Body>
-        ) : (
-          <Ionicons name={KIND_ICON[item.kind]} color={item.kind === "tournament" ? colors.gold : colors.cyan} size={18} />
-        )}
-      </View>
+      {item.kind === "direct" || item.kind === "team" ? (
+        // Platzhalter (#1319): Personen mit der Farbe ihres Kontos, Teams mit der Farbe ihres Namens - wie im Web.
+        <Avatar size={40} uri={item.image} id={item.kind === "direct" ? item.target_id : null} name={item.title} />
+      ) : (
+        <View style={[styles.avatar, item.kind === "tournament" && styles.avatarGold]}>
+          {item.image ? (
+            <MediaImage uri={item.image} style={styles.avatarImage} fallback={<Ionicons name={KIND_ICON[item.kind]} color={colors.cyan} size={18} />} />
+          ) : (
+            <Ionicons name={KIND_ICON[item.kind]} color={item.kind === "tournament" ? colors.gold : colors.cyan} size={18} />
+          )}
+        </View>
+      )}
       <View style={styles.main}>
         <Body style={[styles.title, unread ? styles.titleUnread : null]}>{item.title}</Body>
         <Muted numberOfLines={2}>{preview}</Muted>
@@ -104,13 +108,6 @@ function ChatRow({ item, onPress }: { item: ChatItem; onPress: () => void }) {
       </View>
     </Pressable>
   );
-}
-
-function initials(value: string) {
-  const words = value.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return "?";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
 type Person = { id: string; username?: string; display_name?: string; avatar_url?: string | null; can_message?: boolean; message_hint?: string };
@@ -196,11 +193,6 @@ const styles = StyleSheet.create({
   avatarImage: {
     height: 42,
     width: 42,
-  },
-  initials: {
-    color: colors.cyan,
-    fontSize: 13,
-    fontWeight: "900",
   },
   main: {
     flex: 1,

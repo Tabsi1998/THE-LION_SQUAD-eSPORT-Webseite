@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Card } from "./Card";
-import { MediaImage } from "./MediaImage";
+import { Avatar } from "./Avatar";
 import { Body, Heading, Muted } from "./Text";
 import { api, errorMessage } from "../lib/api";
 import { emptyFriends, friendLabel, friendRequest, normalizeFriends, type FriendRow, type FriendsPayload } from "../lib/friends";
@@ -107,7 +107,8 @@ function Person({ row, onPress, hint }: { row: FriendRow; onPress: () => void; h
   const label = friendLabel(row.user);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.person, pressed && styles.pressed]}>
-      <MediaImage uri={row.user?.avatar_url} style={styles.avatar} fallback={<Body style={styles.avatarText}>{label.slice(0, 1).toUpperCase()}</Body>} />
+      {/* Platzhalter (#1319): dieselben Buchstaben und dieselbe Farbe wie im Web. */}
+      <Avatar size={40} uri={row.user?.avatar_url} id={row.user?.id} name={label} />
       <View style={styles.personText}>
         <Body style={styles.name}>{label}</Body>
         <Muted>{hint || (row.user?.username ? `@${row.user.username}` : "")}</Muted>
@@ -125,8 +126,6 @@ const styles = StyleSheet.create({
   person: { alignItems: "center", flex: 1, flexDirection: "row", gap: 10 },
   personText: { flex: 1 },
   name: { fontWeight: "800" },
-  avatar: { backgroundColor: colors.surface, borderRadius: 18, height: 36, overflow: "hidden", width: 36 },
-  avatarText: { color: colors.cyan, fontWeight: "900", textAlign: "center" },
   actions: { flexDirection: "row", gap: 6 },
   action: { alignItems: "center", borderRadius: radius.lg, height: 36, justifyContent: "center", width: 36 },
   accept: { backgroundColor: colors.gold },

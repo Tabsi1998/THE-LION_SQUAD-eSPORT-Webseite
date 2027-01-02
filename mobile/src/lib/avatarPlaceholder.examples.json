@@ -1,0 +1,37 @@
+{
+  "_hinweis": "Platzhalter-Bilder (#1319): feste Beispiele für Web (frontend/src/lib/avatarPlaceholder.test.js) und App (avatarPlaceholder.test.ts). Beide Tests lesen diese Datei - wer die Rechnung ändert, ändert sie hier für beide.",
+  "letters": [
+    ["Neon Falke", "NF"],
+    ["NeonFalke", "NF"],
+    ["kiwi", "KI"],
+    ["Max", "MA"],
+    ["KartKönigin", "KK"],
+    ["Ölfan", "ÖL"],
+    ["ölfan", "ÖL"],
+    ["straße", "ST"],
+    ["Émile Zola", "ÉZ"],
+    ["lions_academy", "LA"],
+    ["Joey Jo-Jo Junior", "JJ"],
+    ["c1resa", "C1"],
+    ["[LSQ] Tabsi", "LT"],
+    ["🦁 Löwenherz", "LÖ"],
+    ["Lena 🦁 Stern", "LS"],
+    ["🦁", "?"],
+    ["  ", "?"],
+    ["", "?"]
+  ],
+  "tonesById": [
+    ["u1", "tuerkis"],
+    ["u2", "sand"],
+    ["u3", "cyan"],
+    ["u4", "blau"],
+    ["u5", "rosa"],
+    ["u6", "violett"],
+    ["65f0c1a2b3d4e5f601234567", "violett"]
+  ],
+  "tonesByName": [
+    ["KiwiKomet", "tuerkis"],
+    ["kiwikomet ", "tuerkis"],
+    ["Morgenrot", "sand"]
+  ]
+}
