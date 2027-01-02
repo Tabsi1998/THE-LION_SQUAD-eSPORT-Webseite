@@ -104,7 +104,7 @@ leeren Wert (`useReplay`). Knopf gibt nach: `tls-btn` bzw. `Press`; Zahlen zähl
   festen Beispiele – wer eine Seite ändert, muss die andere mitändern.
 - Rund, 24, 32, 40, 48 oder 96 px; im Level-Rahmen `fill`. `member` setzt die kleine goldene Krone – nur, wo die
   Mitgliedschaft schon sichtbar ist (Spielerliste, Profil, eigenes Dashboard).
-- Umgestellt: Spielerliste, Profil, Dashboard, Turnierbaum, Freunde und Chat-Kopf im Web; Profil, Freunde und Chats in
+- Umgestellt: Spielerliste, Profil, Dashboard, Turnierbaum, Freunde und Chat-Kopf im Web; Profil, Kopf der Einstellungen, Freunde und Chats in
   der App. Die übrigen eigenen Kürzel (Teilnehmer, Podium, TV, Teamseite, Vereinsverzeichnis, Benachrichtigungen)
   folgen.
 

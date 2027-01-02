@@ -42,14 +42,15 @@ export function Avatar({ uri, name, id, size, member = false, style, testID }: P
       <View style={styles.center}>
         {side > 0 ? (
           // Der Kreis wächst nicht mit der Schriftgröße - die zwei Buchstaben bleiben darin und werden eher kleiner.
-          <Text maxFontSizeMultiplier={1} adjustsFontSizeToFit numberOfLines={1} style={[styles.letters, { color: tone.ink, fontSize: Math.round(side * 0.4), lineHeight: Math.round(side * 0.5) }]}>
+          <Text maxFontSizeMultiplier={1} adjustsFontSizeToFit numberOfLines={1} style={[styles.letters, { color: tone.ink, fontSize: Math.round(side * (size ? 0.4 : 0.34)), lineHeight: Math.round(side * (size ? 0.5 : 0.44)) }]}>
             {avatarInitials(name)}
           </Text>
         ) : null}
       </View>
     </View>
   );
-  const crown = Math.max(12, Math.min(28, Math.round(side * 0.36)));
+  // Krone: am kleinen Bild gut ein Drittel, im großen Level-Rahmen ein Fünftel des Durchmessers (höchstens 44).
+  const crown = size ? Math.max(12, Math.min(28, Math.round(side * 0.36))) : Math.max(12, Math.min(44, Math.round(side * 0.2)));
   return (
     <View
       onLayout={onLayout}
@@ -105,5 +106,6 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   crownOut: { bottom: -2, right: -2 },
-  crownIn: { bottom: "7%", right: "7%" },
+  // Im Rahmen innen auf dem Kreis (45°-Punkt liegt bei knapp 15 % vom Rand), nicht in der Ecke unter dem Rahmen.
+  crownIn: { bottom: "9%", right: "9%" },
 });

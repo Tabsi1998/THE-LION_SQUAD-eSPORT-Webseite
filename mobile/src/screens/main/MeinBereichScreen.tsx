@@ -7,7 +7,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/Button";
 import { DiscordLinkHint } from "../../components/DiscordLinkHint";
 import { DutyRosterList, useDutyRosters } from "../../components/DutyRosterList";
-import { MediaImage } from "../../components/MediaImage";
+import { Avatar } from "../../components/Avatar";
 import { Glow, Press, StaggerIn, useReduceMotion } from "../../components/motion";
 import { Screen } from "../../components/Screen";
 import { TabHeader, useTabScrollToTop } from "../../components/TabHeader";
@@ -233,10 +233,10 @@ function EigenerBereich() {
 /** Wer ich bin (wie die Identität im Web): Bild, Name, @Name, Mitglied - ein Tipp öffnet das eigene Profil. */
 function Identitaet({ user, onPress }: { user: Record<string, any> | null; onPress: () => void }) {
   const name = String(user?.display_name || user?.username || "");
-  const initials = (name || "TL").slice(0, 2).toUpperCase();
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={`${name}, dein Profil ansehen`} accessibilityHint="Öffnet dein Profil, wie andere es sehen" style={styles.identity} testID="mein-bereich-identity">
-      <MediaImage uri={user?.avatar_url || undefined} style={styles.avatar} fallback={<Body style={styles.initials}>{initials}</Body>} />
+      {/* Platzhalter (#1319) wie im Profil; die Mitgliedschaft steht hier als „Mitglied“ daneben. */}
+      <Avatar size={48} uri={user?.avatar_url} id={user?.id} name={name} member={Boolean(user?.is_club_member)} />
       <View style={styles.flex}>
         <Body style={styles.name} testID="mein-bereich-name">{name}</Body>
         <View style={styles.identityMeta}>
@@ -417,21 +417,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     minHeight: 56,
-  },
-  avatar: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: "rgba(255,255,255,0.15)",
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    height: 48,
-    justifyContent: "center",
-    overflow: "hidden",
-    width: 48,
-  },
-  initials: {
-    color: colors.cyan,
-    fontWeight: "900",
   },
   name: {
     fontSize: 17,

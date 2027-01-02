@@ -71,9 +71,12 @@
   font-size: 34cqi;
 }
 
+/* Innen auf dem Kreis (der 45°-Punkt liegt knapp 15 % vom Rand), im großen Profil bis 44 px. */
 .tls-avatar--fill .tls-avatar__crown {
-  right: 5%;
-  bottom: 5%;
-  width: max(12px, 26cqi);
-  height: max(12px, 26cqi);
+  right: 9%;
+  bottom: 9%;
+  width: max(14px, 20cqi);
+  height: max(14px, 20cqi);
+  max-width: 44px;
+  max-height: 44px;
 }
