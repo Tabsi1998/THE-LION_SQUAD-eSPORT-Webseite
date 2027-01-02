@@ -30,7 +30,7 @@ from pymongo.errors import DuplicateKeyError
 from services.dolibarr_client import DolibarrClient, DolibarrError, instance_key as dolibarr_instance_key, load_settings as load_dolibarr_settings
 from services.dolibarr_links import link_for_user, public_link, verified_link
 from services.dolibarr_policy import MAX_STATE_AGE_HOURS, club_today
-from services.dolibarr_sync import anonymous_member_count, directory_follows_consent, try_auto_link
+from services.dolibarr_sync import BOARD_OFFLINE, NO_CONSENT, anonymous_member_count, directory_follows_consent, try_auto_link
 from services import dolibarr_helper_shifts, dolibarr_identity, dolibarr_meetings, dolibarr_self_service
 from services.rate_limit import enforce_rate_limit
 from services.log_safe import log_safe
@@ -1205,6 +1205,10 @@ async def admin_create_member_profile(body: ClubMemberProfileCreate, me: dict = 
         "created_by": me["id"],
     }
     doc["creator"] = bool(doc.get("creator"))
+    if doc.get("is_active", True) is not False and await directory_follows_consent(db):
+        # Veröffentlicht wird nur mit Einwilligung (#1536): ein neues Profil wartet offline, bis der Abgleich
+        # das Mitglied mit Einwilligung findet - dann schaltet er es ein.
+        doc.update({"is_active": False, "deactivated_reason": NO_CONSENT})
     await db.club_member_profiles.insert_one(doc)
     await _audit(me["id"], "club_member_profile.create", doc["id"], {"display_name": name, "user_id": doc.get("user_id"), "creator": doc["creator"]})
     if doc["creator"]:
@@ -1263,10 +1267,11 @@ async def admin_update_member_profile(profile_id: str, body: ClubMemberProfileUp
     if "is_active" in update and bool(update["is_active"]) != (existing.get("is_active") is not False):
         # Veröffentlicht wird nur mit Einwilligung (#1536): kennt der Abgleich das Mitglied ohne sie, schaltet auch der
         # Vorstand das Profil nicht frei. Was der Vorstand offline nimmt, schaltet der Abgleich nicht wieder ein.
+        # Ohne bestätigte Einwilligung am Profil (auch bei einem neuen, das der Abgleich noch nicht kennt) bleibt es offline.
         consent = existing.get("consent") or {}
-        if update["is_active"] and consent and consent.get("state") != "given" and await directory_follows_consent(db):
-            raise HTTPException(409, "Für dieses Mitglied fehlt die Einwilligung in der Mitgliederverwaltung. Bis es zustimmt, bleibt das Profil offline und es erscheint im Verzeichnis nur anonym.")
-        update["deactivated_reason"] = None if update["is_active"] else "board"
+        if update["is_active"] and consent.get("state") != "given" and await directory_follows_consent(db):
+            raise HTTPException(409, "Für dieses Mitglied liegt keine Einwilligung aus der Mitgliederverwaltung vor. Bis es zustimmt und der Abgleich gelaufen ist, bleibt das Profil offline und es erscheint im Verzeichnis nur anonym.")
+        update["deactivated_reason"] = None if update["is_active"] else BOARD_OFFLINE
     if update.get("directory_blocked"):
         # Sperren heißt: sofort offline, und das Mitglied kann es nicht selbst zurückdrehen.
         update["is_active"] = False
@@ -1343,7 +1348,8 @@ def _own_directory_view(profile: dict | None, membership: dict | None, user: dic
         # Führt die Einwilligung das Verzeichnis, steht hier ihr Stand am Profil (`given|withdrawn|none`, None = unbekannt).
         "follows_consent": follows_consent,
         "consent_state": consent,
-        "anonymous": follows_consent and is_active_member(membership) and not listed,
+        # Anonym zählt nur, wer nicht eingewilligt hat - offline aus einem anderen Grund ist etwas anderes.
+        "anonymous": follows_consent and is_active_member(membership) and not listed and consent != "given",
         "entry": {
             "display_name": (profile or {}).get("display_name") or user.get("display_name") or user.get("username"),
             "gamertag": (profile or {}).get("gamertag") or user.get("username"),

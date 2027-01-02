@@ -803,9 +803,13 @@ async def list_board_positions(active_only: bool = False, manual: bool = False, 
     if assignment_ids:
         async for profile in db.club_member_profiles.find(
             {"$or": [{"id": {"$in": assignment_ids}}, {"user_id": {"$in": assignment_ids}}]},
-            {"_id": 0, "id": 1, "user_id": 1, "slug": 1, "display_name": 1, "gamertag": 1, "real_name": 1, "photo_url": 1, "cover_url": 1, "gender": 1, "role_title": 1},
+            {"_id": 0, "id": 1, "user_id": 1, "slug": 1, "display_name": 1, "gamertag": 1, "real_name": 1, "photo_url": 1, "cover_url": 1, "gender": 1, "role_title": 1,
+             "is_active": 1, "deactivated_reason": 1},
         ):
             person = _board_person_from_profile(profile)
+            if profile.get("is_active") is False and profile.get("deactivated_reason") in ("no_consent", "consent_withdrawn"):
+                # Ohne Einwilligung (#1536): der Name steht für die Funktion, Bild und Link zum Profil nicht.
+                person.update({"avatar_url": None, "photo_url": None, "cover_url": None, "profile_url": None, "slug": None, "username": None})
             people[profile["id"]] = person
             if profile.get("user_id"):
                 people[profile["user_id"]] = person

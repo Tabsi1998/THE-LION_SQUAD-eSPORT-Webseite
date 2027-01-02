@@ -463,9 +463,63 @@ async def test_members_without_consent_are_counted_anonymously_and_stay_offline(
     assert (await flow.patch(f"/api/membership/profiles/admin/{manual['id']}", json={"is_active": False})).json()["deactivated_reason"] == "board"
     assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
     assert (await flow.db.club_member_profiles.find_one({"id": manual["id"]}))["is_active"] is False
+    # Paula hat eingewilligt: offline durch den Vorstand ist nicht „anonym“.
+    flow.act_as(paula)
+    own = (await flow.get("/api/membership/me/directory")).json()
+    assert own["listed"] is False and own["consent_state"] == "given" and own["anonymous"] is False
 
     # Max tritt aus: er fällt aus der anonymen Zahl.
     fake.members[13]["status"] = "terminated"
     await dolibarr_sync.run_sync(flow.db, full=True)
     flow.act_as(None)
     assert (await flow.get("/api/membership/count")).json()["anonymous"] == 0
+
+
+@pytest.mark.asyncio
+async def test_board_offline_holds_for_a_profile_the_sync_created(flow, fake):
+    """#1536: Auch ein Profil, das der Abgleich selbst angelegt hat, bleibt offline, wenn der Vorstand es ausschaltet -
+    trotz Einwilligung. Erst der Vorstand schaltet es wieder ein."""
+    await connect(flow)
+    await consent_code(flow, fake)
+    fake.add(member(13, firstname="Max", lastname="Muster"))
+    fake.member_consents[13] = {"verzeichnis": dict(GIVEN)}
+    await dolibarr_sync.run_sync(flow.db, full=True)
+    row = await flow.db.club_member_profiles.find_one({"dolibarr_member_id": 13}, {"_id": 0})
+    assert row["source"] == "dolibarr" and row["is_active"] is True
+
+    flow.act_as(await flow.add_user(role="club_admin", name="vorstand"))
+    off = await flow.patch(f"/api/membership/profiles/admin/{row['id']}", json={"is_active": False})
+    assert off.json()["deactivated_reason"] == "board"
+    assert (await dolibarr_sync.run_sync(flow.db, full=True))["directory"] == 0
+    assert (await flow.db.club_member_profiles.find_one({"id": row["id"]}))["is_active"] is False
+    back = await flow.patch(f"/api/membership/profiles/admin/{row['id']}", json={"is_active": True})
+    assert back.status_code == 200 and back.json()["is_active"] is True
+
+
+@pytest.mark.asyncio
+async def test_profiles_the_sync_cannot_match_are_not_public(flow, fake):
+    """#1536 Nachtrag: Ein lokal angelegter Eintrag ist ohne Einwilligung nie öffentlich. Ein neues Profil vom Vorstand
+    wartet offline, bis der Abgleich das Mitglied mit Einwilligung findet. Ein altes Profil ohne Nummer und Konto, das der
+    Vollabgleich keinem Mitglied zuordnet, geht offline. Am Vorstandsposten steht dann der Name, aber kein Foto."""
+    await connect(flow)
+    await consent_code(flow, fake)
+    legacy = await manual_profile(flow, id="p-alt", slug="alt", display_name="Alt Profil", gamertag="AltProfil", real_name="Alt Profil")
+    await flow.db.board_positions.insert_one({"id": "pos-1", "slug": "kassier", "title_male": "Kassier", "user_id": legacy["id"], "is_active": True, "order_index": 1})
+    fake.add(member(13, firstname="Max", lastname="Muster"))
+    fake.member_consents[13] = {"verzeichnis": dict(GIVEN)}
+
+    flow.act_as(await flow.add_user(role="club_admin", name="vorstand"))
+    created = (await flow.post("/api/membership/profiles/admin", json={"display_name": "Max Muster", "real_name": "Max Muster", "gamertag": "MaxPower"})).json()
+    assert created["is_active"] is False and created["deactivated_reason"] == "no_consent"
+    refused = await flow.patch(f"/api/membership/profiles/admin/{created['id']}", json={"is_active": True})
+    assert refused.status_code == 409
+
+    await dolibarr_sync.run_sync(flow.db, full=True)
+    rows = {r["id"]: r for r in await flow.db.club_member_profiles.find({}, {"_id": 0}).to_list(10)}
+    assert len(rows) == 2, "keine zweite Karte für Max"
+    assert rows[created["id"]]["is_active"] is True and rows[created["id"]]["dolibarr_member_id"] == 13
+    assert rows[legacy["id"]]["is_active"] is False and rows[legacy["id"]]["deactivated_reason"] == "no_consent"
+    flow.act_as(None)
+    assert [p["gamertag"] for p in (await flow.get("/api/membership/profiles")).json()] == ["MaxPower"]
+    holder = next(p for p in (await flow.get("/api/board", params={"manual": "true"})).json() if p["id"] == "pos-1")["user"]
+    assert holder["display_name"] == "Alt Profil" and holder["photo_url"] is None and holder["profile_url"] is None

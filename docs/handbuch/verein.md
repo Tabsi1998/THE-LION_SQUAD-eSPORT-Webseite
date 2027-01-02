@@ -225,7 +225,9 @@ dem Vorstand. Mit Dolibarr kommen Mitglieder mit Einwilligung von selbst ins Ver
 **Wer im Verzeichnis steht** (#1536): Führt Dolibarr die Mitglieder und ist die Einwilligung zur Nennung gewählt, steht mit
 Namen und Foto nur, wer aktives Mitglied ist **und** eingewilligt hat – egal, wer das Profil angelegt hat. Ohne Einwilligung
 geht das Profil beim nächsten Abgleich offline („Keine Einwilligung – offline, zählt anonym“), die Pflege bleibt, und
-**Öffentlich anzeigen** lässt sich dann nicht einschalten. Diese Mitglieder zeigt `/members` nur als Zahl, ohne Namen und
+**Öffentlich anzeigen** lässt sich dann nicht einschalten. Ein neu angelegtes Profil bleibt offline, bis der Abgleich das
+Mitglied mit Einwilligung findet; Profile, die keinem Mitglied zugeordnet sind, gehen offline. Am Vorstandsposten steht bei
+fehlender Einwilligung nur der Name, ohne Foto und ohne Link. Diese Mitglieder zeigt `/members` nur als Zahl, ohne Namen und
 Bild. Wer in Dolibarr gelöscht wird, geht offline, auch ohne verknüpftes Konto. **Sperren** hält ein Profil offline, auch
 wenn das Mitglied einwilligt; was ihr selbst mit **Öffentlich anzeigen** ausschaltet, schaltet der Abgleich nicht wieder
 ein. Bio, Foto, Gamertag, Spiele und Plattformen, die ihr hier pflegt, überschreibt der Abgleich nicht – er füllt nur leere

@@ -60,6 +60,8 @@ MEMBER_GONE = "member_gone"
 SYNC_OFFLINE_REASONS = (CONSENT_WITHDRAWN, NO_CONSENT, "membership_ended", MEMBER_GONE)
 DIRECTORY_CHANGES = ("created", "activated", "deactivated", "updated", "merged")
 DUPLICATE = "duplicate"
+# Offline durch den Vorstand (#1536): diesen Grund hebt der Abgleich nie auf, nur der Vorstand selbst.
+BOARD_OFFLINE = "board"
 # Foto der Mitgliedskarte (#255): als Datei unter den Uploads, benannt nach Profil und Prüfsumme.
 PHOTO_PREFIX = "member-photo-"
 PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
@@ -558,7 +560,7 @@ async def sync_directory_entry(db, settings: dict, client: DolibarrClient, link:
             update["real_name"] = name  # der Klarname folgt Dolibarr, solange der Vorstand ihn nicht selbst gesetzt hat
         reactivate = (not profile.get("is_active", True) and not profile.get("directory_blocked")
                       and (profile.get("deactivated_reason") in SYNC_OFFLINE_REASONS
-                           or (profile.get("source") == DIRECTORY_SOURCE and profile.get("deactivated_reason") != DUPLICATE)))
+                           or (profile.get("source") == DIRECTORY_SOURCE and profile.get("deactivated_reason") not in (DUPLICATE, BOARD_OFFLINE))))
         if reactivate:
             update.update({"is_active": True, "deactivated_reason": None})
         changed = await _apply_dolibarr_profile(db, client, profile, member_id, website)
@@ -697,6 +699,8 @@ async def run_sync(db=None, *, full: bool | None = None) -> dict:
                 seen_ids.add(int(link["member_id"]))
             # Verzeichnisprofile ohne Konto (#1536): auch sie gehören in den Vollabgleich - gefunden über die Nummer.
             await _sweep_directory_profiles(db, settings, client, seen_ids, counts)
+            if await directory_follows_consent(db, settings):
+                counts["directory"] += await _take_unmatched_profiles_offline(db)
     except DolibarrError as exc:
         # Fehlversuche in Folge (#3123): der Alarm wartet bei Netzfehlern auf mehrere davon (``report_outcome``).
         streak = int(state.get("fail_streak") or 0) + 1
@@ -741,6 +745,19 @@ async def _sweep_directory_profiles(db, settings: dict, client: DolibarrClient, 
     stale = [mid for mid in (await sync_state(db)).get("directory_anonymous_ids") or [] if mid not in seen_ids]
     if stale:
         await db.settings.update_one({"id": STATE_ID}, {"$pull": {"directory_anonymous_ids": {"$in": stale}}})
+
+
+async def _take_unmatched_profiles_offline(db) -> int:
+    """Nach dem Vollabgleich (#1536): ein öffentliches Profil, das keinem Mitglied zugeordnet ist, hat keine Einwilligung -
+    etwa ein altes, von Hand angelegtes ohne Nummer und Konto. Es geht offline (Grund `no_consent`). Findet ein späterer
+    Lauf das Mitglied mit Einwilligung, schaltet er es wieder ein."""
+    result = await db.club_member_profiles.update_many(
+        {"is_active": {"$ne": False}, "dolibarr_member_id": None},
+        {"$set": {"is_active": False, "deactivated_reason": NO_CONSENT, "updated_at": now_utc().isoformat(), "updated_by": ACTOR}},
+    )
+    if result.modified_count:
+        logger.info("[dolibarr] Verzeichnis: %s Profile ohne Zuordnung offline", result.modified_count)
+    return int(result.modified_count)
 
 
 # ---------------------------------------------------------------- Alarm (#517, entprellt #3123)

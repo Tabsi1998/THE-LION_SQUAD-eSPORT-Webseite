@@ -83,6 +83,16 @@ test("der Eintrag im Verzeichnis ist nur Anzeige: mit Einwilligung mit Namen, oh
   expect(apiMock.put).not.toHaveBeenCalled();
 });
 
+test("eingewilligt, aber offline: kein Text über anonym und kein Weg zu den Einwilligungen (#1536)", async () => {
+  const me = { membership, is_active_member: true, dolibarr: null };
+  const directory = { eligible: true, listed: false, blocked: false, editorial: true, slug: null, follows_consent: true, consent_state: "given", anonymous: false, entry: { display_name: "Paula", gamertag: "paula", photo_url: "", bio: "", games: [], platforms: [] } };
+  apiMock.get.mockImplementation(async (url) => ({ data: url === "/membership/me/directory" ? directory : me }));
+  renderPage();
+  expect(await screen.findByTestId("membership-directory-status")).toHaveTextContent("Dein Eintrag ist gerade offline.");
+  expect(screen.getByTestId("membership-directory-status")).not.toHaveTextContent("anonym");
+  expect(screen.queryByTestId("membership-directory-consents")).toBeNull();
+});
+
 test("Einwilligungen aus der Mitgliederverwaltung: Stand, Zustimmen nur nach dem Lesen, Widerruf sofort (#329)", async () => {
   const user = userEvent.setup();
   const me = { membership, is_active_member: true, dolibarr: { connected: true, led_by_dolibarr: true, as_of: "2026-09-21T10:00:00+00:00", stale: false, functions: [], fee: { required: false, status: "not_required" }, link: { status: "verified" } } };

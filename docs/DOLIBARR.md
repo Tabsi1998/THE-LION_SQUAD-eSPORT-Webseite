@@ -475,15 +475,21 @@ weitere Mitglieder ohne Namen und Bild“); die Website merkt sich dafür nur di
 gesperrter Eintrag bleibt gesperrt, und was der Vorstand selbst offline schaltet, schaltet der Abgleich
 nicht wieder ein. Wird ein Mitglied in Dolibarr gelöscht, geht sein Profil offline, auch ohne
 verknüpftes Konto: Der Vollabgleich liest jedes Profil mit Mitgliedsnummer nach, das er nicht mehr in
-der Liste sieht, und das Nachlesen per Webhook macht dasselbe. Ohne ausgewählte Einwilligung ändert der
-Abgleich am Verzeichnis nichts.
+der Liste sieht, und das Nachlesen per Webhook macht dasselbe. Ein neues Profil, das der Vorstand anlegt,
+wartet offline, bis der Abgleich das Mitglied mit Einwilligung findet (über Konto oder Namen). Profile,
+die nach dem Vollabgleich keinem Mitglied zugeordnet sind (etwa alte Karten ohne Nummer und Konto), gehen
+ebenfalls offline (Grund „keine Einwilligung“). Alte, früher selbst eingetragene und damals ausgetragene
+Einträge (ohne Grund) schaltet der Abgleich nicht von selbst ein – das macht der Vorstand, sobald die
+Einwilligung da ist. Ohne ausgewählte Einwilligung ändert der Abgleich am Verzeichnis nichts.
 
 **Profil in Dolibarr pflegen (ab Vereine 1.1):** Auf der Mitgliedskarte, Reiter *Verein*, Abschnitt
 *Website-Profil*, pflegt der Vorstand wahlweise Gamertag, Kurztext, Spiele und Plattformen; das Foto
 ist das Foto der Mitgliedskarte. Eine Quelle je Feld (#1536): Ist ein Feld auf der Website leer, füllt
 es der Abgleich von dort (das Foto als Datei unter den Uploads, nur wenn es sich geändert hat), und
 solange es niemand auf der Website ändert, folgt es weiter Dolibarr. Was auf der Website gepflegt ist,
-überschreibt der Abgleich nicht; leert der Vorstand das Feld, kommt wieder der Stand aus Dolibarr. Die Einwilligung dafür wählt ihr im Modul unter *Einrichtung >
+überschreibt der Abgleich nicht; leert der Vorstand das Feld, kommt wieder der Stand aus Dolibarr.
+Profile von vor dieser Regel wissen nicht, welche Felder aus Dolibarr kamen – dort gilt ein befülltes Feld
+als gepflegt und folgt Dolibarr erst wieder, wenn der Vorstand es leert. Die Einwilligung dafür wählt ihr im Modul unter *Einrichtung >
 Einwilligungen*; die Website nimmt dieselbe für das Verzeichnis, wenn hier keine eigene gewählt ist.
 Ein Modul ohne diese Funktion ändert nichts – dann gilt nur, was auf der Website steht.
 

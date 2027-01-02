@@ -695,6 +695,7 @@ function DirectoryCard() {
   else if (entry.anonymous) status = entry.consent_state === "withdrawn"
     ? "Du hast deine Einwilligung zur Nennung auf der Website widerrufen. Im Mitgliederverzeichnis zählst du deshalb nur anonym, ohne Namen und Bild."
     : "Ohne deine Einwilligung zur Nennung auf der Website zählst du im Mitgliederverzeichnis nur anonym, ohne Namen und Bild.";
+  else if (entry.consent_state === "given") status = "Dein Eintrag ist gerade offline. Wenn du Fragen dazu hast, melde dich beim Vorstand.";
 
   return (
     <div className="mt-6 border border-white/10 rounded-sm bg-[#121212] p-5" data-testid="membership-directory-card">
