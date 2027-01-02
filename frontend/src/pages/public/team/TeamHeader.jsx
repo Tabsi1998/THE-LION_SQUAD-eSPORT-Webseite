@@ -2,8 +2,9 @@ import { Link } from "react-router-dom";
 import { Crown, Lock } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/api";
 import { MascotBadge } from "@/components/tls/Logo";
-import { bandBackground, teamColorHex, TEAM_COLORS } from "@/lib/teamColors";
+import { bandBackground, teamColorHex } from "@/lib/teamColors";
 import { initials, orderedFaces, ROLE_SHORT_LABELS } from "@/lib/teamPage";
+import { Avatar } from "@/components/tls/Avatar";
 import { GuestBadge } from "@/components/tls/league/GuestBadge";
 import { BreakableName } from "@/components/tls/BreakableName";
 
@@ -12,16 +13,6 @@ import { BreakableName } from "@/components/tls/BreakableName";
 // als Reihe von Gesichtern mit Rolle darunter, du mit Ecken-Klammern. Keine Krone über dem Logo, kein Riesen-Schriftzug -
 // die Platz-1-Krone der Team-Rangliste bleibt als kleines goldenes Zeichen neben dem Level (Gold = Ehre).
 // Band: Handy 120 px, Tablet 140 px, PC 160 px über die Containerbreite; Logo am Handy 72 px, sonst 96 px.
-
-function faceTone(name) {
-  // Fester Ton je Name (FNV-1a), damit nicht alle Gesichter ohne Bild dieselbe Farbe haben.
-  let hash = 2166136261;
-  for (const ch of String(name || "")) {
-    hash ^= ch.charCodeAt(0);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  }
-  return TEAM_COLORS[hash % TEAM_COLORS.length].hex;
-}
 
 export function TeamCrest({ team, hex }) {
   return (
@@ -58,8 +49,9 @@ export function TeamFaces({ team, userId }) {
             <li key={face.id} className="tls-face shrink-0 text-center" data-testid={`team-face-${face.id}`}>
               <Link to={face.username ? `/u/${encodeURIComponent(face.username)}` : "#"} className="group flex w-full flex-col items-center gap-1.5" aria-label={`${name}, ${face.roleLabel}${mine ? " (du)" : ""}`}>
                 <span className="relative inline-flex">
-                  <span className="w-14 h-14 rounded-full overflow-hidden flex items-center justify-center tls-type-small font-black text-white ring-1 ring-white/15 group-hover:ring-brand/60 transition" style={face.avatar_url ? undefined : { backgroundColor: faceTone(name) }}>
-                    {face.avatar_url ? <img src={resolveMediaUrl(face.avatar_url)} alt="" loading="lazy" className="w-full h-full object-cover" /> : initials(name)}
+                  {/* Bild oder derselbe Platzhalter wie überall (#1319): Farbe aus dem Konto, bleibt beim Umbenennen. */}
+                  <span className="inline-flex w-14 h-14 rounded-full ring-1 ring-white/15 group-hover:ring-brand/60 transition">
+                    <Avatar fill size={56} src={face.avatar_url} id={face.id} name={name} testId={`team-face-avatar-${face.id}`} />
                   </span>
                   {mine ? <YouCorners /> : null}
                 </span>

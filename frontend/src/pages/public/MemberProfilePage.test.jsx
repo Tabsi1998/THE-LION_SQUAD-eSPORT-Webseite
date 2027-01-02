@@ -16,6 +16,7 @@ vi.mock("@/hooks/useDocumentTitle", () => ({ useDocumentTitle: () => {} }));
 vi.mock("@/hooks/useCanonicalSlugRedirect", () => ({ useCanonicalSlugRedirect: () => {}, useRequestSlug: (slug) => slug }));
 
 const { default: MemberProfilePage } = await import("./MemberProfilePage");
+const { avatarTone } = await import("@/lib/avatarPlaceholder");
 
 const ANNI = { profile_id: "p1", display_name: "Anni", profile_url: "/members/anni" };
 const BENNY = { profile_id: "p2", display_name: "Benny", profile_url: "/members/benny" };
@@ -87,6 +88,17 @@ test("ohne Biografie kein Platzhaltertext", async () => {
   renderProfile();
   expect(await screen.findByTestId("member-references")).toBeInTheDocument();
   expect(screen.queryByText(/Noch keine Biografie/)).toBeNull();
+});
+
+// Plattformkonto ohne Bild (#1319): derselbe Platzhalter wie überall statt des grauen Personen-Symbols, mit Krone -
+// die Seite zeigt die Mitgliedschaft ohnehin.
+test("Plattformkonto ohne Bild: Buchstaben in der Farbe des Kontos, Krone der Mitgliedschaft", async () => {
+  profileData = { ...PODIUM_PROFILE, linked_account: { id: "u-anni", username: "anni", display_name: "Anni Probe", profile_url: "/u/anni" } };
+  renderProfile();
+  const letters = await screen.findByTestId("member-account-avatar-initials");
+  expect(letters).toHaveTextContent("AP");
+  expect(letters).toHaveAttribute("data-tone", avatarTone({ id: "u-anni" }).key);
+  expect(screen.getByTestId("member-account-avatar-crown")).toBeInTheDocument();
 });
 
 // ---------------------------------------------------------------- Kopf

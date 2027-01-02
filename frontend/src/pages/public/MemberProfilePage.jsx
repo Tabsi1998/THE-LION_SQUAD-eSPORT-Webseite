@@ -3,11 +3,11 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Crown, ExternalLink, Gamepad2, Monitor, Radio, User as UserIcon } from "lucide-react";
 import { PublicLayout } from "@/components/tls/PublicLayout";
 import { LazyImg } from "@/components/tls/LazyImg";
-import { SizedImage } from "@/components/tls/SizedImage";
 import { Breadcrumbs } from "@/components/tls/Breadcrumbs";
 import { RichContent } from "@/components/tls/RichContent";
 import { StreamEmbed } from "@/components/tls/StreamEmbed";
 import { AccountLevelPill, AccountLevelProgress, accountLevelFrameClass } from "@/components/tls/AccountLevel";
+import { Avatar } from "@/components/tls/Avatar";
 import { LevelAvatarFrame } from "@/components/tls/LevelAvatarFrame";
 import { MemberReferences } from "@/components/tls/references/MemberReferences";
 import { api } from "@/lib/api";
@@ -172,11 +172,8 @@ function LinkedAccountCard({ account }) {
       >
         <div className="flex items-center gap-3">
           <LevelAvatarFrame level={level} prestige={prestige} size="list" className="shrink-0">
-            {account.avatar_url ? (
-              <SizedImage src={account.avatar_url} size={72} alt="" className="w-full h-full" />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-quiet"><UserIcon className="w-6 h-6" /></div>
-            )}
+            {/* Bild oder derselbe Platzhalter wie überall (#1319); die Seite zeigt die Mitgliedschaft, daher die Krone. */}
+            <Avatar fill size={72} src={account.avatar_url} id={account.id} name={account.display_name || account.username} member testId="member-account-avatar" />
           </LevelAvatarFrame>
           <div className="min-w-0 flex-1">
             <div className="font-black tls-wrap tls-wrap--name text-white group-hover:text-brand">{account.display_name || account.username}</div>
